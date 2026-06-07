@@ -2762,14 +2762,18 @@ with tab_results:
                         if not prom_series.empty:
                             pmin = float(prom_series.min())
                             pmax = float(prom_series.max())
-                            min_prominence_filter = st.slider(
-                                "Minimum prominence (m)",
-                                min_value=pmin,
-                                max_value=pmax,
-                                value=pmin,
-                                step=max((pmax - pmin) / 200.0, 0.001),
-                                format="%.3f",
-                            )
+                            if pmax > pmin:
+                                min_prominence_filter = st.slider(
+                                    "Minimum prominence (m)",
+                                    min_value=pmin,
+                                    max_value=pmax,
+                                    value=pmin,
+                                    step=max((pmax - pmin) / 200.0, 0.001),
+                                    format="%.3f",
+                                )
+                            else:
+                                st.caption(f"Prominence: {pmin:.3f} m (all candidates equal)")
+                                min_prominence_filter = pmin
                 with shape_col2:
                     if "compactness" in df.columns:
                         min_compactness_filter = st.slider(
