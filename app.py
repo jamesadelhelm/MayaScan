@@ -33,7 +33,7 @@ PRESET_VALUES: dict[str, dict[str, object]] = {
         "cfg_consensus_percentiles": "95,96,97",
         "cfg_consensus_min_support": 2,
         "cfg_consensus_radius_m": 12.0,
-        "cfg_min_peak": 0.50,
+        "cfg_min_peak": 0.30,
         "cfg_min_area_m2": 25.0,
         "cfg_max_area_m2": 1200.0,
         "cfg_min_extent": 0.38,

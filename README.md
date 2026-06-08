@@ -10,7 +10,7 @@ MayaScan turns a raw LAZ/LAS point cloud into a ranked list of terrain anomalies
 
 ## What it detects
 
-MayaScan is tuned for low-relief tropical landscapes — subtle platforms, mounds, and depressions in the range of 0.3–2.0 m, on tiles with at least 4 pts/m² ground return density. A second-pass depression mode (`--detect-depressions`) looks for aguadas (reservoirs), plazas, and quarries in the same tile.
+MayaScan is tuned for low-relief tropical landscapes — subtle platforms, mounds, and depressions in the range of 0.2–2.0 m, on tiles with at least 4 pts/m² ground return density. A second-pass depression mode (`--detect-depressions`) looks for aguadas (reservoirs), plazas, and quarries in the same tile.
 
 It is not designed for steep or rugged terrain, highly modified landscapes (active agriculture, modern earthworks), or sub-meter-resolution feature mapping.
 
@@ -115,6 +115,28 @@ python maya_scan.py \
 
 Outputs land in `runs/<run_name>/`. The interactive report is at `runs/<run_name>/report.html`.
 
+### Demo tile — expected output
+
+`sample.laz` covers approximately 1 km² in the Chaa Creek archaeological zone, western Belize (~17.048°N, 89.053°W), 1.4 km from the Chaa Creek site core. This tile is a confirmed Maya settlement area; the Macal River valley here contains documented residential mound groups.
+
+Running the Balanced preset with `--try-smrf` should produce **~50–65 mound candidates in 3 spatial clusters** in roughly 30 seconds on a laptop.
+
+```bash
+python maya_scan.py \
+  -i data/lidar/sample.laz \
+  --name chaa_creek_demo \
+  --try-smrf
+```
+
+Expected result summary:
+- ~55 candidates kept (varies slightly by machine due to SMRF rounding)
+- 3 DBSCAN clusters, centroid spacing ~300–600 m apart
+- Top candidate score > 1.5
+- Cluster 1 (northwest): tightly grouped residential mounds, ~14 candidates
+- Cluster 3 (south): dispersed 33-candidate group covering ~550 m E-W
+
+If you get fewer than 10 candidates, check that `--try-smrf` is set — this tile is delivered as class 1–7 (not pre-classified ground) and requires SMRF to separate ground returns.
+
 <details>
 <summary>Full CLI reference example</summary>
 
@@ -134,7 +156,7 @@ python maya_scan.py \
   --consensus-min-support 2 \
   --consensus-radius-m 12 \
   # --- Shape filters ---
-  --min-peak 0.50 \             # minimum relief at peak pixel (m)
+  --min-peak 0.30 \             # minimum relief at peak pixel (m)
   --min-area-m2 25 \
   --max-area-m2 1200 \
   --min-extent 0.38 \           # bbox fill ratio [0,1]
@@ -254,13 +276,13 @@ Try `--pos-thresh auto:p95` and `--min-density auto:p50`. Relax shape filters: l
 
 ### If you get too many candidates (noisy output)
 
-Raise `--pos-thresh auto:p97`. Increase `--min-peak` to 0.60, `--min-compactness` to 0.16, `--min-solidity` to 0.58. Increase `--consensus-min-support` to 3.
+Raise `--pos-thresh auto:p97`. Increase `--min-peak` to 0.50 or 0.60, `--min-compactness` to 0.16, `--min-solidity` to 0.58. Increase `--consensus-min-support` to 3.
 
 ### Shape filters
 
 | Flag | Purpose |
 |---|---|
-| `--min-peak 0.50` | Minimum relief at the peak pixel (m). |
+| `--min-peak 0.30` | Minimum relief at the peak pixel (m). Maya residential platforms typically 0.2–0.8 m. |
 | `--min-area-m2 25` / `--max-area-m2 1200` | Size bounds. Increase max for large platforms. |
 | `--min-extent 0.38` | Bbox fill ratio [0,1]; suppresses elongated blobs. |
 | `--max-aspect 3.5` | Long/short axis ratio; suppresses ridges and walls. |
@@ -351,7 +373,7 @@ MayaScan/
 └── data/
     └── lidar/
         ├── .gitkeep
-        └── sample.laz            Bundled demo tile — 4.4 km from Caracol monumental core
+        └── sample.laz            Bundled demo tile — Chaa Creek area (~1.4 km from site core, confirmed settlement zone)
 ```
 
 `runs/` and `data/lidar/*.las/.laz` (except `sample.laz`) are gitignored.

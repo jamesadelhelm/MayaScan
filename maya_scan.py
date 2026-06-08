@@ -33,7 +33,7 @@ python maya_scan.py \
   --pos-thresh auto:p96 \
   --min-density auto:p60 \
   --density-sigma 40 \
-  --min-peak 0.50 \
+  --min-peak 0.30 \
   --min-area-m2 25 \
   --min-extent 0.38 \
   --max-aspect 3.5 \
@@ -193,7 +193,7 @@ class Params:
     min_density_spec: str = "auto:p60"
 
     # Post-filters (shape/physics)
-    min_peak_relief_m: float = 0.50        # e.g. 0.4 to cut noise
+    min_peak_relief_m: float = 0.30        # Maya residential platforms: 0.2–0.8 m
     min_area_m2: float = 25.0              # e.g. 30
     max_area_m2: float = 1200.0            # upper bound to suppress very large terrain blobs (<=0 disables)
     min_extent: float = 0.38               # bbox fill, 0..1 (e.g. 0.35)
