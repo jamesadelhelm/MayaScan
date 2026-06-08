@@ -117,9 +117,9 @@ Outputs land in `runs/<run_name>/`. The interactive report is at `runs/<run_name
 
 ### Demo tile — expected output
 
-`sample.laz` covers approximately 1 km² in the Chaa Creek archaeological zone, western Belize (~17.048°N, 89.053°W), 1.4 km from the Chaa Creek site core. This tile is a confirmed Maya settlement area; the Macal River valley here contains documented residential mound groups.
+`sample.laz` covers approximately 1 km² in the Chaa Creek area, western Belize (~17.048°N, 89.053°W), roughly 1.4 km from the Chaa Creek site. The tile includes the Macal River valley and adjacent terrain; Chaa Creek is a documented Maya site but **the specific candidates found in this tile have not been validated against published site maps or field surveys** — some are likely river-bank features, tree-throw mounds, or natural terrain.
 
-Running the Balanced preset with `--try-smrf` should produce **~50–65 mound candidates in 3 spatial clusters** in roughly 30 seconds on a laptop.
+Running the Balanced preset with `--try-smrf` should produce **~50–65 terrain anomaly candidates in 2–3 spatial groups** in roughly 30 seconds on a laptop.
 
 ```bash
 python maya_scan.py \
@@ -128,14 +128,14 @@ python maya_scan.py \
   --try-smrf
 ```
 
-Expected result summary:
+Expected pipeline output:
 - ~55 candidates kept (varies slightly by machine due to SMRF rounding)
-- 3 DBSCAN clusters, centroid spacing ~300–600 m apart
+- 2–3 DBSCAN clusters
 - Top candidate score > 1.5
-- Cluster 1 (northwest): tightly grouped residential mounds, ~14 candidates
-- Cluster 3 (south): dispersed 33-candidate group covering ~550 m E-W
 
 If you get fewer than 10 candidates, check that `--try-smrf` is set — this tile is delivered as class 1–7 (not pre-classified ground) and requires SMRF to separate ground returns.
+
+**To verify the pipeline finds real structures**, use the [synthetic validation](#synthetic-validation) test, which runs against planted mounds at known positions.
 
 <details>
 <summary>Full CLI reference example</summary>
@@ -373,7 +373,7 @@ MayaScan/
 └── data/
     └── lidar/
         ├── .gitkeep
-        └── sample.laz            Bundled demo tile — Chaa Creek area (~1.4 km from site core, confirmed settlement zone)
+        └── sample.laz            Bundled demo tile — Chaa Creek area, western Belize (~17.048°N, 89.053°W)
 ```
 
 `runs/` and `data/lidar/*.las/.laz` (except `sample.laz`) are gitignored.
