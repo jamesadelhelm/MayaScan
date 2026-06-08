@@ -21,6 +21,7 @@ LOGO_PATH = REPO_ROOT / "assets" / "mayascan_logo.svg"
 PRESET_BALANCED = "Balanced (Recommended)"
 PRESET_STRICT = "Strict (Low false positives)"
 PRESET_EXPLORATORY = "Exploratory (High recall)"
+PRESET_KARST = "Karst / Low-relief terrain"
 
 PRESET_VALUES: dict[str, dict[str, object]] = {
     PRESET_BALANCED: {
@@ -99,6 +100,36 @@ PRESET_VALUES: dict[str, dict[str, object]] = {
         "cfg_max_peak_offset": 0.70,
         "cfg_tpi_radius_m": 50.0,
         "cfg_max_tpi": 0.0,
+        "cfg_cluster_eps": "auto",
+        "cfg_min_samples": 3,
+        "cfg_report_top_n": 30,
+        "cfg_label_top_n": 60,
+    },
+    PRESET_KARST: {
+        # Tuned for low-relief karst limestone plateaux (e.g. Caracol Vaca Plateau).
+        # Structures are subtle (0.2–0.5 m above ground), sinkholes create LRM noise,
+        # and courtyard compounds produce irregular platform shapes.
+        "cfg_pos_thresh": "auto:p94",
+        "cfg_min_density": "auto:p50",
+        "cfg_density_sigma": 30.0,
+        "cfg_max_slope_deg": 20.0,
+        "cfg_consensus_enabled": True,
+        "cfg_consensus_percentiles": "93,94,95",
+        "cfg_consensus_min_support": 2,
+        "cfg_consensus_radius_m": 12.0,
+        "cfg_min_peak": 0.28,
+        "cfg_min_area_m2": 15.0,
+        "cfg_max_area_m2": 2000.0,
+        "cfg_min_extent": 0.30,
+        "cfg_max_aspect": 4.0,
+        "cfg_edge_buffer_m": 8.0,
+        "cfg_min_spacing_m": 10.0,
+        "cfg_min_prominence": 0.04,
+        "cfg_min_compactness": 0.12,
+        "cfg_min_solidity": 0.45,
+        "cfg_max_peak_offset": 0.65,
+        "cfg_tpi_radius_m": 50.0,
+        "cfg_max_tpi": 0.0,      # disabled — karst creates confusing local TPI
         "cfg_cluster_eps": "auto",
         "cfg_min_samples": 3,
         "cfg_report_top_n": 30,
