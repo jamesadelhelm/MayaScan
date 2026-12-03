@@ -26,7 +26,9 @@ LiDAR has changed Maya archaeology by revealing structures under forest canopy, 
 - **Streamlit app:** presets, run comparison, score breakdowns, and analyst labels
 - **Reproducible runs:** every resolved parameter and threshold is saved to `run_params.json`
 
-![Interactive HTML report](assets/report.png)
+| Streamlit app | HTML report |
+|---|---|
+| ![Streamlit app showing the candidate map after a run](assets/app.png) | ![HTML report with summary metrics and candidate map](assets/report.png) |
 
 ## How it works
 

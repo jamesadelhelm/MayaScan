@@ -694,15 +694,15 @@ def assess_run_quality(used: dict, df: pd.DataFrame | None) -> dict[str, object]
     ratio = (float(passed) / float(total)) if total else 0.0
 
     if ratio >= 0.75:
-        label = "Strong signal"
+        label = "Output in expected ranges"
         tone = "#0f766e"
         bg = "#ecfdf5"
     elif ratio >= 0.45:
-        label = "Moderate signal"
+        label = "Output partly in expected ranges"
         tone = "#b45309"
         bg = "#fffbeb"
     else:
-        label = "Weak / noisy signal"
+        label = "Output outside expected ranges"
         tone = "#b91c1c"
         bg = "#fef2f2"
 
@@ -2034,7 +2034,7 @@ with st.sidebar:
         key="run_mayascan_btn",
         disabled=st.session_state.is_running or not input_ready,
     )
-    st.markdown("### 8) Compare presets")
+    st.markdown("### 10) Compare presets")
     compare_presets = st.multiselect(
         "Presets to compare",
         options=list(PRESET_VALUES.keys()),
@@ -2556,7 +2556,7 @@ with tab_results:
                         "Tooltip": quality_check_help.get(check_label, "Quality heuristic check."),
                     }
                 )
-            quality_summary = f"Triage quality: {quality['label']} ({quality['passed']}/{quality['total']} parameter checks)"
+            quality_summary = f"Settings check: {quality['label']} ({quality['passed']}/{quality['total']} parameter checks)"
             with st.expander(quality_summary, expanded=False):
                 st.warning(
                     "These checks measure whether parameter settings produced a plausible output range. "
