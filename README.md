@@ -32,17 +32,17 @@ LiDAR has changed Maya archaeology by revealing structures under forest canopy, 
 
 ## How it works
 
-```mermaid
-flowchart LR
-    A[LAZ / LAS] --> B[QC + ground model<br/>PDAL, SMRF]
-    B --> C[Multi-scale<br/>Local Relief Model]
-    C --> D[Region extraction<br/>multi-threshold consensus]
-    D --> E[Shape, slope, TPI<br/>and density filters]
-    E --> F[Scoring +<br/>DBSCAN clustering]
-    F --> G[GeoTIFF · GeoJSON · KML<br/>HTML report · Streamlit]
-```
+| Step | What happens | Code |
+|---|---|---|
+| 1. Check the input | Measure point density and coverage; warn about unusable data | [`pointcloud.py`](mayascan/pointcloud.py) |
+| 2. Build the ground | Turn the point cloud into an elevation grid, optionally removing vegetation first | [`pointcloud.py`](mayascan/pointcloud.py) |
+| 3. Isolate relief | Subtract the broad landscape so that small bumps stand out | [`terrain.py`](mayascan/terrain.py) |
+| 4. Find regions | Outline raised areas and measure their size and shape | [`regions.py`](mayascan/regions.py) |
+| 5. Filter and score | Drop ridges, slopes, and noise; rank what is left | [`scoring.py`](mayascan/scoring.py) |
+| 6. Group | Cluster nearby candidates | [`clustering.py`](mayascan/clustering.py) |
+| 7. Report | Write maps, GIS files, and reports for a person to review | [`exports.py`](mayascan/exports.py), [`html_report.py`](mayascan/html_report.py) |
 
-Details, the scoring formula, and every parameter are in [docs/METHODS.md](docs/METHODS.md).
+[`pipeline.py`](mayascan/pipeline.py) runs these steps in order. The formulas and every parameter are in [docs/METHODS.md](docs/METHODS.md).
 
 ## Quick start
 
@@ -58,7 +58,7 @@ python maya_scan.py -i data/lidar/sample.laz --name demo \
   --pos-thresh 0.35 --min-peak 0.2 --min-density 0
 ```
 
-The run takes a few seconds and writes about 12 candidates to `runs/demo/`. Open `runs/demo/report.html` to review them. The fixed thresholds are needed because the tile mixes flat plateau with steep bluffs.
+The run takes 5 to 20 seconds (the first is slowest) and writes about 12 candidates to `runs/demo/`. Open `runs/demo/report.html` to review them. The fixed thresholds are needed because the tile mixes flat plateau with steep bluffs.
 
 For the app, which opens on the demo tile with matching settings (click **Run MayaScan** in the sidebar):
 
@@ -100,8 +100,10 @@ python benchmarks/run_synthetic.py
 ```
 
 ```
-maya_scan.py     Pipeline and CLI
-app.py           Streamlit review app
+maya_scan.py     Command-line entry point
+app.py           Streamlit entry point
+mayascan/        Pipeline package
+webapp/          Streamlit app package
 presets.py       Detection presets shared by the app and benchmarks
 tests/           Unit and integration tests
 benchmarks/      Synthetic and real-terrain benchmarks

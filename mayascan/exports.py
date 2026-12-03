@@ -1,0 +1,256 @@
+"""GIS exports: GeoJSON, KML, and CSV."""
+from __future__ import annotations
+
+import csv
+import html
+import json
+from pathlib import Path
+from typing import Any, Dict, List
+
+import numpy as np
+from pyproj import Transformer
+from rasterio.transform import xy as pix2map_xy
+
+from mayascan.candidate import Candidate
+
+
+def write_geojson(candidates: List[Candidate], out_path: Path) -> None:
+    feats = []
+    for c in candidates:
+        feats.append(
+            {
+                "type": "Feature",
+                "geometry": {"type": "Point", "coordinates": [c.lon, c.lat]},
+                "properties": {
+                    "cand_id": c.cand_id,
+                    "score": c.score,
+                    "density": c.density,
+                    "peak_relief_m": c.peak_relief_m,
+                    "mean_relief_m": c.mean_relief_m,
+                    "area_m2": c.area_m2,
+                    "extent": c.extent,
+                    "aspect": c.aspect,
+                    "consensus_support": c.consensus_support,
+                    "prominence_m": c.prominence_m,
+                    "compactness": c.compactness,
+                    "solidity": c.solidity,
+                    "peak_offset_ratio": c.peak_offset_ratio,
+                    "width_m": c.width_m,
+                    "height_m": c.height_m,
+                    "cluster_id": c.cluster_id,
+                    "dist_to_core_km": c.dist_to_core_km,
+                    "feature_type": c.feature_type,
+                },
+            }
+        )
+    out_path.write_text(json.dumps({"type": "FeatureCollection", "features": feats}, indent=2), encoding="utf-8")
+
+
+def write_regions_geojson(
+    candidates: List[Candidate],
+    dtm_transform: Any,
+    transformer_ll: Transformer,
+    out_path: Path,
+) -> None:
+    """
+    Export candidate detected regions as bounding-box Polygon features.
+    Polygons are the pixel-space bounding boxes of connected components,
+    converted to WGS84 corner coordinates. Useful for visual QA in QGIS/ArcGIS
+    and for comparing detected shape to the LRM raster.
+    """
+    feats = []
+    for c in candidates:
+        # Corner pixels of the bounding box; each corner is the pixel *center*.
+        # We offset by ±0.5 pixel to represent the outer edge of the bounding cells.
+        # pix2map_xy expects (row, col) = (y, x).
+        x0, y0, x1, y1 = c.bbox_px_x0, c.bbox_px_y0, c.bbox_px_x1, c.bbox_px_y1
+        # Four outer corners (top-left, top-right, bottom-right, bottom-left)
+        # using pixel-edge offsets so the polygon encloses the full pixel footprint.
+        corners_rc = [
+            (y0 - 0.5, x0 - 0.5),
+            (y0 - 0.5, x1 + 0.5),
+            (y1 + 0.5, x1 + 0.5),
+            (y1 + 0.5, x0 - 0.5),
+        ]
+        ring = []
+        for (row, col) in corners_rc:
+            x_map, y_map = pix2map_xy(dtm_transform, row, col)
+            lon, lat = transformer_ll.transform(x_map, y_map)
+            ring.append([round(float(lon), 8), round(float(lat), 8)])
+        ring.append(ring[0])  # close the ring
+
+        feats.append(
+            {
+                "type": "Feature",
+                "geometry": {"type": "Polygon", "coordinates": [ring]},
+                "properties": {
+                    "cand_id": c.cand_id,
+                    "score": c.score,
+                    "density": c.density,
+                    "peak_relief_m": c.peak_relief_m,
+                    "area_m2": c.area_m2,
+                    "width_m": c.width_m,
+                    "height_m": c.height_m,
+                    "extent": c.extent,
+                    "aspect": c.aspect,
+                    "compactness": c.compactness,
+                    "solidity": c.solidity,
+                    "peak_offset_ratio": c.peak_offset_ratio,
+                    "prominence_m": c.prominence_m,
+                    "consensus_support": c.consensus_support,
+                    "cluster_id": c.cluster_id,
+                    "dist_to_core_km": c.dist_to_core_km,
+                    "feature_type": c.feature_type,
+                    "centroid_lon": c.lon,
+                    "centroid_lat": c.lat,
+                },
+            }
+        )
+
+    out_path.write_text(json.dumps({"type": "FeatureCollection", "features": feats}, indent=2), encoding="utf-8")
+
+
+def write_csv(candidates: List[Candidate], out_path: Path) -> None:
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    with out_path.open("w", newline="", encoding="utf-8") as f:
+        w = csv.writer(f)
+        w.writerow(
+            [
+                "cand_id",
+                "score",
+                "density",
+                "peak_relief_m",
+                "mean_relief_m",
+                "area_m2",
+                "extent",
+                "aspect",
+                "consensus_support",
+                "prominence_m",
+                "compactness",
+                "solidity",
+                "peak_offset_ratio",
+                "width_m",
+                "height_m",
+                "lon",
+                "lat",
+                "cluster_id",
+                "dist_to_core_km",
+                "feature_type",
+            ]
+        )
+        for c in candidates:
+            w.writerow(
+                [
+                    c.cand_id,
+                    f"{c.score:.6f}",
+                    f"{c.density:.6f}",
+                    f"{c.peak_relief_m:.4f}",
+                    f"{c.mean_relief_m:.4f}",
+                    f"{c.area_m2:.2f}",
+                    f"{c.extent:.4f}",
+                    f"{c.aspect:.3f}",
+                    c.consensus_support,
+                    f"{c.prominence_m:.4f}",
+                    f"{c.compactness:.4f}",
+                    f"{c.solidity:.4f}",
+                    f"{c.peak_offset_ratio:.4f}",
+                    f"{c.width_m:.2f}",
+                    f"{c.height_m:.2f}",
+                    f"{c.lon:.8f}",
+                    f"{c.lat:.8f}",
+                    c.cluster_id,
+                    "" if c.dist_to_core_km is None else f"{c.dist_to_core_km:.4f}",
+                    c.feature_type,
+                ]
+            )
+
+
+def write_clusters_csv(candidates: List[Candidate], out_path: Path) -> None:
+    clusters: Dict[int, List[Candidate]] = {}
+    for c in candidates:
+        if c.cluster_id == -1:
+            continue
+        clusters.setdefault(c.cluster_id, []).append(c)
+
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    with out_path.open("w", newline="", encoding="utf-8") as f:
+        w = csv.writer(f)
+        w.writerow(["cluster_id", "n", "mean_score", "mean_density", "centroid_lon", "centroid_lat"])
+        for cid in sorted(clusters.keys()):
+            pts = clusters[cid]
+            n = len(pts)
+            mean_score = float(np.mean([p.score for p in pts])) if n else 0.0
+            mean_dens = float(np.mean([p.density for p in pts])) if n else 0.0
+            clon = float(np.mean([p.lon for p in pts])) if n else 0.0
+            clat = float(np.mean([p.lat for p in pts])) if n else 0.0
+            w.writerow([cid, n, f"{mean_score:.6f}", f"{mean_dens:.6f}", f"{clon:.8f}", f"{clat:.8f}"])
+
+
+def _kml_escape(s: str) -> str:
+    return html.escape(s)
+
+
+def write_kml(candidates: List[Candidate], out_path: Path, label_top_n: int) -> None:
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+
+    sorted_c = sorted(candidates, key=lambda c: c.score, reverse=True)
+    top = sorted_c[: max(0, int(label_top_n))]
+    rest = sorted_c[max(0, int(label_top_n)) :]
+
+    kml = [
+        '<?xml version="1.0" encoding="UTF-8"?>',
+        '<kml xmlns="http://www.opengis.net/kml/2.2">',
+        "<Document>",
+        "<name>MayaScan Candidates</name>",
+        '<Style id="topPin">',
+        "<IconStyle><scale>1.1</scale><Icon><href>http://maps.google.com/mapfiles/kml/pushpin/ylw-pushpin.png</href></Icon></IconStyle>",
+        "<LabelStyle><scale>1.0</scale></LabelStyle>",
+        "</Style>",
+        '<Style id="dot">',
+        "<IconStyle><scale>0.35</scale><Icon><href>http://maps.google.com/mapfiles/kml/shapes/placemark_circle.png</href></Icon></IconStyle>",
+        "<LabelStyle><scale>0</scale></LabelStyle>",
+        "</Style>",
+    ]
+
+    def placemark(c: Candidate, labeled: bool, style: str) -> List[str]:
+        desc = (
+            f"cand_id={c.cand_id}<br/>"
+            f"score={c.score:.4f}<br/>"
+            f"density={c.density:.4f}<br/>"
+            f"peak_relief_m={c.peak_relief_m:.3f}<br/>"
+            f"area_m2={c.area_m2:.0f}<br/>"
+            f"extent={c.extent:.3f}<br/>"
+            f"aspect={c.aspect:.2f}<br/>"
+            f"consensus_support={c.consensus_support}<br/>"
+            f"prominence_m={c.prominence_m:.3f}<br/>"
+            f"compactness={c.compactness:.3f}<br/>"
+            f"solidity={c.solidity:.3f}<br/>"
+            f"cluster_id={c.cluster_id}"
+        )
+        if c.dist_to_core_km is not None:
+            desc += f"<br/>dist_to_core_km={c.dist_to_core_km:.3f}"
+
+        name = f"Candidate {c.cand_id} (score={c.score:.2f})" if labeled else ""
+
+        return [
+            "<Placemark>",
+            f"<name>{_kml_escape(name)}</name>",
+            f"<styleUrl>#{style}</styleUrl>",
+            f"<description><![CDATA[{desc}]]></description>",
+            f"<Point><coordinates>{c.lon:.8f},{c.lat:.8f},0</coordinates></Point>",
+            "</Placemark>",
+        ]
+
+    kml.append("<Folder><name>Top Ranked (labeled)</name>")
+    for c in top:
+        kml.extend(placemark(c, labeled=True, style="topPin"))
+    kml.append("</Folder>")
+
+    kml.append("<Folder><name>All Candidates (unlabeled)</name>")
+    for c in rest:
+        kml.extend(placemark(c, labeled=False, style="dot"))
+    kml.append("</Folder>")
+
+    kml.append("</Document></kml>")
+    out_path.write_text("\n".join(kml), encoding="utf-8")
+

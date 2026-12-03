@@ -1,0 +1,38 @@
+"""The candidate record passed between pipeline stages."""
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Optional
+
+
+@dataclass
+class Candidate:
+    cand_id: int
+    px_x: float
+    px_y: float
+    peak_relief_m: float
+    mean_relief_m: float
+    area_m2: float
+    density: float
+    extent: float              # bbox fill (0..1)
+    aspect: float              # >=1
+    consensus_support: int     # number of threshold runs that support this region
+    prominence_m: float        # mean relief over region minus local ring mean
+    compactness: float         # 4*pi*A/P^2 in [0,1]
+    solidity: float            # A / convex_hull_A in [0,1]
+    peak_offset_ratio: float   # dist(centroid, peak_pixel) / sqrt(area_pix); low = dome-like
+    width_m: float
+    height_m: float
+    score: float
+    lon: float
+    lat: float
+    cluster_id: int = -1
+    dist_to_core_km: Optional[float] = None  # distance to densest candidate within the same cluster
+    img_relpath: Optional[str] = None
+    feature_type: str = "mound"  # "mound" or "depression"
+    # Bounding-box in raster pixel coords (used for polygon export)
+    bbox_px_x0: int = 0
+    bbox_px_y0: int = 0
+    bbox_px_x1: int = 0
+    bbox_px_y1: int = 0
+

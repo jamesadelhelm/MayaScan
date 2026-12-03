@@ -18,13 +18,13 @@ import matplotlib.pyplot as plt  # noqa: E402
 import pandas as pd  # noqa: E402
 from pyproj import Transformer  # noqa: E402
 
-import maya_scan as ms  # noqa: E402
 from benchmarks.effigy_mounds import KNOWN_MOUNDS  # noqa: E402
+from mayascan.terrain import hillshade, load_raster  # noqa: E402
 
 
 def main(run_dir: Path) -> None:
-    dtm, prof = ms.load_raster(run_dir / "dtm.tif")
-    lrm, _ = ms.load_raster(run_dir / "lrm.tif")
+    dtm, prof = load_raster(run_dir / "dtm.tif")
+    lrm, _ = load_raster(run_dir / "lrm.tif")
     to_map = Transformer.from_crs("EPSG:4326", prof["crs"], always_xy=True)
     inv = ~prof["transform"]
 
@@ -36,7 +36,7 @@ def main(run_dir: Path) -> None:
     mound_px = [to_px(lon, lat) for _, lat, lon in KNOWN_MOUNDS]
 
     fig, axes = plt.subplots(1, 2, figsize=(14, 6.4), constrained_layout=True)
-    axes[0].imshow(ms.hillshade(dtm, 1.0), cmap="gray")
+    axes[0].imshow(hillshade(dtm, 1.0), cmap="gray")
     axes[0].set_title("Hillshade of the LiDAR ground model")
     im = axes[1].imshow(lrm, cmap="RdBu_r", vmin=-1, vmax=1)
     axes[1].set_title("Multi-scale Local Relief Model")

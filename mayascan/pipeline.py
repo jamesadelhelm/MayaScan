@@ -1,0 +1,496 @@
+"""Pipeline stages, from point cloud to reports."""
+from __future__ import annotations
+
+import json
+import math
+import shutil
+import sys
+import time
+from contextlib import contextmanager
+from dataclasses import dataclass, field, replace
+from pathlib import Path
+from typing import Any, Dict, Iterator, List, Optional, Tuple
+
+import numpy as np
+from pyproj import CRS, Transformer
+from rasterio.transform import xy as pix2map_xy
+
+from mayascan.argtypes import ensure_path_within
+from mayascan.candidate import Candidate
+from mayascan.clustering import (
+    assign_cluster_core_distances,
+    cluster_candidates_meters,
+    dedupe_candidates_by_spacing,
+)
+from mayascan.exports import write_clusters_csv, write_csv, write_geojson, write_kml, write_regions_geojson
+from mayascan.geo import check_utm_zone_boundary, project_points_to_meters
+from mayascan.html_report import write_html_report
+from mayascan.log import LOG, configure_runtime_cache_dirs, setup_logging
+from mayascan.params import Params
+from mayascan.plots import generate_candidate_panels, make_plots
+from mayascan.pointcloud import build_dtm_from_laz, check_point_cloud_density, pdal_version
+from mayascan.regions import detect_candidates
+from mayascan.reports import update_manifest, write_report_md, write_report_pdf, write_run_params_json
+from mayascan.scoring import (
+    candidate_from_region,
+    depression_score,
+    in_edge_buffer,
+    mound_score,
+    passes_position_filters,
+    passes_shape_filters,
+)
+from mayascan.terrain import (
+    build_multiscale_lrm,
+    check_dtm_coverage,
+    compute_slope_degrees,
+    compute_tpi,
+    load_raster,
+    looks_height_normalized,
+    res_m_from_profile,
+    write_float_geotiff,
+)
+from mayascan.validation import chance_hit_rate, load_known_sites, validate_candidates, write_validation_json
+
+
+@dataclass
+class Terrain:
+    """DTM and the rasters derived from it."""
+
+    dtm: np.ndarray
+    profile: Dict[str, Any]
+    res_m: float
+    coverage: float
+    height_normalized: bool
+    slope_deg: np.ndarray
+    tpi: np.ndarray
+    lrm: np.ndarray
+
+    @property
+    def transform(self) -> Any:
+        return self.profile["transform"]
+
+
+@dataclass
+class Detections:
+    """Candidates plus the thresholds and drop counts that produced them."""
+
+    candidates: List[Candidate]
+    density: np.ndarray
+    pos_thresh: float
+    min_density: float
+    next_id: int
+    dropped: Dict[str, int] = field(default_factory=dict)
+
+
+def _warn(msg: str) -> None:
+    LOG.warning(msg)
+    print(f"WARNING: {msg}", file=sys.stderr)
+
+
+@contextmanager
+def _timed(metrics: Dict[str, float], key: str) -> Iterator[None]:
+    t0 = time.perf_counter()
+    yield
+    metrics[key] = float(time.perf_counter() - t0)
+
+
+def _prepare_run_dir(runs_dir: Path, run_name: str, overwrite: bool) -> Path:
+    out_dir = (runs_dir / run_name).resolve()
+    ensure_path_within(runs_dir, out_dir)
+    if out_dir.exists():
+        if not overwrite:
+            raise RuntimeError(
+                f"Run dir already exists: {out_dir}\n"
+                f"Use --overwrite if you want to delete/recreate it."
+            )
+        shutil.rmtree(out_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    return out_dir
+
+
+def _build_terrain(dtm_path: Path, out_dir: Path, params: Params) -> Terrain:
+    dtm, profile = load_raster(dtm_path)
+    res_m = res_m_from_profile(profile)
+
+    valid_pix, total_pix, coverage = check_dtm_coverage(dtm)
+    LOG.info("DTM coverage: %d / %d valid pixels (%.1f%%)", valid_pix, total_pix, coverage * 100.0)
+    if coverage < 0.05:
+        raise RuntimeError(
+            f"DTM has only {coverage * 100:.1f}% valid pixels — ground classification likely "
+            "failed or the tile has too few ground returns. "
+            "Try --try-smrf, inspect the point cloud, or check that the input has Class 2 returns."
+        )
+    if coverage < 0.70:
+        _warn(
+            f"DTM coverage is low ({coverage * 100:.1f}% valid pixels). "
+            "Results may be unreliable in data-sparse areas."
+        )
+
+    height_normalized = looks_height_normalized(dtm)
+    if height_normalized:
+        _warn(
+            "Ground surface is ~0 m with almost no relief. This input looks "
+            "height-normalized (Z = height above ground), which contains no "
+            "topography; candidates would be normalization residuals. Use a "
+            "point cloud with true elevations."
+        )
+
+    slope_deg = compute_slope_degrees(dtm, res_m=float(res_m))
+    tpi = compute_tpi(dtm, radius_m=float(params.tpi_radius_m), res_m=float(res_m))
+    tpi_path = out_dir / "tpi.tif"
+    write_float_geotiff(tpi_path, tpi, profile, nodata=float("nan"))
+    LOG.info("TPI written: %s  (radius=%.0f m)", tpi_path, params.tpi_radius_m)
+    lrm = build_multiscale_lrm(dtm, params)
+    lrm_path = out_dir / "lrm.tif"
+    write_float_geotiff(lrm_path, lrm, profile, nodata=float("nan"))
+
+    return Terrain(dtm, profile, res_m, coverage, height_normalized, slope_deg, tpi, lrm)
+
+
+def _edge_buffer_pix(params: Params, res_m: float) -> int:
+    return int(math.ceil(max(0.0, float(params.edge_buffer_m)) / max(1e-9, float(res_m))))
+
+
+def _region_lonlat(region: Dict[str, Any], terrain: Terrain, to_lonlat: Transformer) -> Tuple[float, float]:
+    x_map, y_map = pix2map_xy(terrain.transform, region["cy"], region["cx"])
+    return to_lonlat.transform(x_map, y_map)
+
+
+def _find_mounds(
+    terrain: Terrain,
+    regions: List[Dict[str, Any]],
+    density: np.ndarray,
+    pos_thresh: float,
+    min_density: float,
+    dropped_consensus: int,
+    src_crs: CRS,
+    to_lonlat: Transformer,
+    params: Params,
+) -> Detections:
+    dropped = {"edge": 0, "consensus": dropped_consensus, "density": 0, "post": 0, "spacing": 0}
+    edge_pix = _edge_buffer_pix(params, terrain.res_m)
+    candidates: List[Candidate] = []
+
+    for region in regions:
+        if in_edge_buffer(region, edge_pix, density.shape):
+            dropped["edge"] += 1
+            continue
+        dens = float(region.get("density_mean", np.nan))
+        if not np.isfinite(dens) or dens < float(min_density):
+            dropped["density"] += 1
+            continue
+        if not (passes_shape_filters(region, params) and passes_position_filters(region, terrain.tpi, params)):
+            dropped["post"] += 1
+            continue
+        lon, lat = _region_lonlat(region, terrain, to_lonlat)
+        candidates.append(
+            candidate_from_region(region, len(candidates) + 1, mound_score(region, params), lon, lat)
+        )
+
+    next_id = len(candidates) + 1
+    if candidates and params.min_candidate_spacing_m > 0:
+        candidates, dropped["spacing"] = dedupe_candidates_by_spacing(
+            candidates=candidates,
+            src_crs=src_crs,
+            dtm_transform=terrain.transform,
+            min_spacing_m=float(params.min_candidate_spacing_m),
+        )
+        for i, c in enumerate(candidates, start=1):
+            c.cand_id = i
+
+    LOG.info("Dropped by edge buffer (%.1f m): %d", params.edge_buffer_m, dropped["edge"])
+    LOG.info("Dropped by consensus support: %d", dropped["consensus"])
+    LOG.info("Dropped by density (region mean < min_density): %d", dropped["density"])
+    LOG.info("Dropped by post-filters: %d", dropped["post"])
+    LOG.info("Dropped by spacing de-dup (%.1f m): %d", params.min_candidate_spacing_m, dropped["spacing"])
+    LOG.info("Kept candidates after density + post-filters: %d", len(candidates))
+    return Detections(candidates, density, pos_thresh, min_density, next_id, dropped)
+
+
+def _find_depressions(
+    terrain: Terrain, out_dir: Path, first_id: int, to_lonlat: Transformer, params: Params
+) -> List[Candidate]:
+    """Second pass on the inverted LRM: aguadas, plazas, quarries."""
+    LOG.info("Step 2b: Depression detection pass (inverted LRM)")
+    neg_lrm = np.where(np.isfinite(terrain.lrm), -terrain.lrm, np.nan)
+    dep_params = replace(
+        params,
+        pos_relief_threshold_spec=params.neg_relief_threshold_spec,
+        min_peak_relief_m=params.min_depression_depth_m,
+        min_density_spec="0",
+        consensus_enabled=False,
+    )
+    regions, density, _, _, _ = detect_candidates(
+        lrm=neg_lrm,
+        dtm_slope_deg=terrain.slope_deg,
+        profile=terrain.profile,
+        params=dep_params,
+        out_density_tif=out_dir / "depression_density.tif",
+    )
+    edge_pix = _edge_buffer_pix(params, terrain.res_m)
+    found: List[Candidate] = []
+    dropped = 0
+    for region in regions:
+        if in_edge_buffer(region, edge_pix, density.shape) or not passes_shape_filters(region, dep_params):
+            dropped += 1
+            continue
+        lon, lat = _region_lonlat(region, terrain, to_lonlat)
+        score = depression_score(region, dep_params)
+        found.append(candidate_from_region(region, first_id + len(found), score, lon, lat, "depression"))
+
+    LOG.info("Depression candidates added: %d (dropped edge/shape: %d)", len(found), dropped)
+    return found
+
+
+def _cluster_mounds(mounds: List[Candidate], terrain: Terrain, src_crs: CRS, params: Params) -> Optional[CRS]:
+    """Assign cluster IDs in place. Returns the metric CRS used, or None without mounds."""
+    if not mounds:
+        return None
+    pts = [pix2map_xy(terrain.transform, c.px_y, c.px_x) for c in mounds]
+    xs = np.array([float(x) for x, _ in pts], dtype=float)
+    ys = np.array([float(y) for _, y in pts], dtype=float)
+
+    xs_m, ys_m, used_crs = project_points_to_meters(src_crs, xs, ys)
+    LOG.info("Clustering CRS: %s", used_crs.to_string())
+
+    for c, lab in zip(mounds, cluster_candidates_meters(xs_m, ys_m, params)):
+        c.cluster_id = int(lab)
+    assign_cluster_core_distances(mounds, xs_m, ys_m)
+
+    n_clusters = len({c.cluster_id for c in mounds if c.cluster_id != -1})
+    LOG.info("Clusters found: %d (noise=%d)", n_clusters, sum(1 for c in mounds if c.cluster_id == -1))
+    return used_crs
+
+
+def _validate(
+    candidates: List[Candidate], terrain: Terrain, sites_file: str, match_radius_m: float, out_dir: Path
+) -> Optional[Dict[str, Any]]:
+    val_path = Path(sites_file).expanduser().resolve()
+    LOG.info("Step 3b: Validating against known sites: %s", val_path)
+    try:
+        known_sites = load_known_sites(val_path)
+        LOG.info("Loaded %d known site locations", len(known_sites))
+        results = validate_candidates(candidates, known_sites, match_radius_m=match_radius_m)
+        chance = chance_hit_rate(candidates, np.isfinite(terrain.dtm), match_radius_m, float(terrain.res_m))
+        results["chance_hit_rate"] = round(chance, 4)
+        LOG.info(
+            "Chance baseline: a random point is within %.0f m of a candidate %.1f%% of the time",
+            match_radius_m, chance * 100.0,
+        )
+        val_json_path = out_dir / "validation_results.json"
+        write_validation_json(results, val_json_path)
+        LOG.info(
+            "Validation: %d/%d known sites hit (recall=%.1f%%) | mean rank of hits=%.1f | written: %s",
+            int(results["hits"]),
+            int(results["known_sites"]),
+            float(results["recall"]) * 100.0,
+            float(results["mean_rank_of_hits"] or 0),
+            val_json_path,
+        )
+        return results
+    except Exception as exc:
+        LOG.warning("Validation failed: %s", exc)
+        print(f"WARNING: validation failed: {exc}", file=sys.stderr)
+        return None
+
+
+def _export_gis(
+    candidates: List[Candidate], terrain: Terrain, to_lonlat: Transformer, out_dir: Path, params: Params
+) -> None:
+    path = out_dir / "candidates.geojson"
+    write_geojson(candidates, path)
+    LOG.info("Wrote GeoJSON (centroids): %s", path)
+
+    path = out_dir / "candidate_regions.geojson"
+    write_regions_geojson(candidates, terrain.transform, to_lonlat, path)
+    LOG.info("Wrote GeoJSON (region polygons): %s", path)
+
+    path = out_dir / "candidates.kml"
+    write_kml(candidates, path, label_top_n=params.kml_label_top_n)
+    LOG.info("Wrote KML: %s", path)
+
+    path = out_dir / "candidates.csv"
+    write_csv(candidates, path)
+    LOG.info("Wrote CSV: %s", path)
+
+    path = out_dir / "clusters.csv"
+    write_clusters_csv(candidates, path)
+    LOG.info("Wrote clusters CSV: %s", path)
+
+
+def _write_documents(out_dir: Path, run_name: str, input_path: Path, det: Detections, params: Params) -> None:
+    md_path = write_report_md(
+        out_dir=out_dir,
+        run_name=run_name,
+        input_path=input_path,
+        dtm_path=out_dir / "dtm.tif",
+        lrm_path=out_dir / "lrm.tif",
+        density_path=out_dir / "mound_density.tif",
+        candidates=det.candidates,
+        clusters_csv=out_dir / "clusters.csv",
+        params=params,
+        pos_thresh=det.pos_thresh,
+        min_density=det.min_density,
+    )
+    LOG.info("Wrote report.md: %s", md_path)
+
+    report_pdf = out_dir / "report.pdf"
+    write_report_pdf(md_path, report_pdf)
+    if report_pdf.exists():
+        LOG.info("Wrote report.pdf: %s", report_pdf)
+
+
+def run_pipeline(
+    params: Params,
+    input_path: Path,
+    runs_dir: Path,
+    run_name: str,
+    overwrite: bool = False,
+    try_smrf: bool = False,
+    validate_against: Optional[str] = None,
+    match_radius_m: float = 25.0,
+    cutout_top_n: Optional[int] = None,
+) -> Path:
+    """Run every stage on one tile and return the run directory."""
+    out_dir = _prepare_run_dir(runs_dir, run_name, overwrite)
+    setup_logging(out_dir)
+    configure_runtime_cache_dirs(out_dir)
+    pdal_ver = pdal_version()
+    LOG.info("PDAL detected: %s", pdal_ver)
+    run_t0 = time.perf_counter()
+    metrics: Dict[str, float] = {}
+
+    LOG.info("Step 0: Point cloud QC + DTM build")
+    dtm_path = out_dir / "dtm.tif"
+    with _timed(metrics, "step0_dtm_sec"):
+        point_density = check_point_cloud_density(input_path, params.dtm_resolution_m)
+        build_dtm_from_laz(
+            laz_path=input_path,
+            out_dtm_tif=dtm_path,
+            tmp_dir=out_dir / "_tmp",
+            resolution_m=params.dtm_resolution_m,
+            try_smrf=bool(try_smrf),
+            smrf_scalar=params.smrf_scalar,
+            smrf_slope=params.smrf_slope,
+            smrf_threshold=params.smrf_threshold,
+            smrf_window=params.smrf_window,
+        )
+    LOG.info("DTM written: %s", dtm_path)
+
+    LOG.info("Step 1: Building multi-scale LRM")
+    with _timed(metrics, "step1_lrm_sec"):
+        terrain = _build_terrain(dtm_path, out_dir, params)
+    LOG.info("LRM written: %s", out_dir / "lrm.tif")
+
+    LOG.info("Step 2: Detecting candidate structures")
+    LOG.info(
+        "Consensus config: enabled=%s | percentiles=%s | min_support=%d | radius=%.1fm",
+        str(params.consensus_enabled),
+        ",".join(f"{p:g}" for p in params.consensus_percentiles),
+        int(params.consensus_min_support),
+        float(params.consensus_match_radius_m),
+    )
+    with _timed(metrics, "step2_detect_sec"):
+        regions, density, pos_thresh, min_density, diag = detect_candidates(
+            lrm=terrain.lrm,
+            dtm_slope_deg=terrain.slope_deg,
+            profile=terrain.profile,
+            params=params,
+            out_density_tif=out_dir / "mound_density.tif",
+        )
+
+    crs_any = terrain.profile.get("crs")
+    if crs_any is None:
+        raise RuntimeError("DTM has no CRS; cannot export lon/lat")
+    src_crs = CRS.from_user_input(crs_any)
+    to_lonlat = Transformer.from_crs(src_crs, "EPSG:4326", always_xy=True)
+    check_utm_zone_boundary(terrain.dtm, terrain.profile, src_crs)
+
+    det = _find_mounds(
+        terrain, regions, density, pos_thresh, min_density,
+        int(diag.get("consensus_dropped", 0)), src_crs, to_lonlat, params,
+    )
+    mounds = det.candidates
+    depressions = (
+        _find_depressions(terrain, out_dir, det.next_id, to_lonlat, params) if params.detect_depressions else []
+    )
+
+    LOG.info("Step 3: Clustering + settlement pattern analysis (meters)")
+    with _timed(metrics, "step3_cluster_sec"):
+        clustering_crs = _cluster_mounds(mounds, terrain, src_crs, params)
+    det.candidates = candidates = mounds + depressions
+
+    validation_results = None
+    if validate_against is not None:
+        validation_results = _validate(candidates, terrain, validate_against, match_radius_m, out_dir)
+
+    LOG.info("Step 4: Exporting GIS products")
+    with _timed(metrics, "step4_export_sec"):
+        _export_gis(candidates, terrain, to_lonlat, out_dir, params)
+
+    LOG.info("Step 5: Writing plots")
+    with _timed(metrics, "step5_plots_sec"):
+        make_plots(out_dir, terrain.lrm, det.density, candidates)
+
+    LOG.info("Step 6: Writing reports")
+    with _timed(metrics, "step6_reports_sec"):
+        _write_documents(out_dir, run_name, input_path, det, params)
+
+    if params.html_report:
+        LOG.info("Step 7: Generating HTML report + cutouts")
+        with _timed(metrics, "step7_html_sec"):
+            if candidates:
+                generate_candidate_panels(
+                    out_dir=out_dir,
+                    run_name=run_name,
+                    dtm=terrain.dtm,
+                    lrm=terrain.lrm,
+                    params=params,
+                    candidates=candidates,
+                    top_n=params.report_top_n if cutout_top_n is None else int(cutout_top_n),
+                    res_m=float(terrain.res_m),
+                )
+            html_out = write_html_report(
+                out_dir=out_dir,
+                run_name=run_name,
+                input_path=input_path,
+                candidates=candidates,
+                params=params,
+                pos_thresh=det.pos_thresh,
+                min_density=det.min_density,
+                validation_results=validation_results,
+            )
+            LOG.info("Wrote report.html: %s", html_out)
+
+    metrics["total_runtime_sec"] = float(time.perf_counter() - run_t0)
+    params_json = write_run_params_json(
+        out_dir=out_dir,
+        run_name=run_name,
+        input_path=input_path,
+        params=params,
+        pos_thresh=det.pos_thresh,
+        min_density=det.min_density,
+        src_crs=src_crs,
+        clustering_crs=clustering_crs,
+        pdal_ver=pdal_ver,
+        dropped_edge=det.dropped["edge"],
+        dropped_consensus=det.dropped["consensus"],
+        dropped_density=det.dropped["density"],
+        dropped_post=det.dropped["post"],
+        dropped_spacing=det.dropped["spacing"],
+        candidate_count=len(candidates),
+        stage_metrics=metrics,
+        dtm_coverage=terrain.coverage,
+        point_density=point_density,
+        height_normalized=terrain.height_normalized,
+    )
+    LOG.info("Wrote run_params.json: %s", params_json)
+
+    update_manifest(runs_dir, run_name, out_dir, input_path)
+
+    LOG.info("DONE. Output folder: %s", out_dir)
+    LOG.info("Quick open: %s", out_dir / "candidates.kml")
+    if params.html_report:
+        LOG.info("HTML report: %s", out_dir / "report.html")
+    LOG.info("Runtime summary (sec): %s", json.dumps(metrics, sort_keys=True))
+    return out_dir
