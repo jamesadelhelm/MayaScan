@@ -1,16 +1,17 @@
 #!/usr/bin/env python3
 """
-Real-LiDAR validation: Effigy Mounds National Monument, Iowa.
+Real-terrain benchmark: Effigy Mounds National Monument, Iowa.
 
-Uses USGS 3DEP QL2 LiDAR (IA_Eastern_3_2019, ~13 pts/m²) streamed via
-EPT over the North Unit blufftop containing the Great Bear and Little Bear
-effigy mounds. Validates that maya_scan.py detects both documented mounds
-within a 100 m match radius.
+Streams USGS 3DEP LiDAR (IA_Eastern_3_2019, ~13 pts/m²) and scores the pipeline
+against two mound positions from OpenStreetMap at several match radii. Each
+recall figure is printed next to its chance baseline: the fraction of the tile
+that lies within that radius of any candidate.
 
-Requires network access and PDAL with EPT support.
+This is a benchmark, not a pass/fail test. Requires network access and PDAL
+with EPT support.
 
 Run:
-    python tests/test_real_validation.py
+    python benchmarks/effigy_mounds.py
 """
 import json
 import os
@@ -40,8 +41,7 @@ SCAN_ARGS = [
     "--min-density", "0",     # disable density gate (QL2 data is clean enough)
 ]
 
-MATCH_RADIUS_M = 100   # conservative; OSM nodes may not be at mound centroids
-MIN_RECALL = 1.0       # both mounds must be found
+MATCH_RADII_M = (25, 50, 100)
 
 
 def download_tile(out_path: pathlib.Path) -> None:
@@ -71,74 +71,49 @@ def download_tile(out_path: pathlib.Path) -> None:
     print(f"  Downloaded {mb:.1f} MB → {out_path}")
 
 
-def run_scan(laz_path: pathlib.Path, run_dir: pathlib.Path, truth_csv: pathlib.Path) -> dict:
+def run_scan(laz_path: pathlib.Path, run_dir: pathlib.Path, truth_csv: pathlib.Path, radius_m: int) -> dict:
+    name = f"effigy_r{radius_m}"
     cmd = [
         sys.executable, "maya_scan.py",
         "-i", str(laz_path),
-        "--name", "effigy_mounds_real_test",
+        "--name", name,
         "--runs-dir", str(run_dir),
-        "--overwrite",
+        "--overwrite", "--no-html",
         "--validate-against", str(truth_csv),
-        "--validate-match-radius-m", str(MATCH_RADIUS_M),
+        "--validate-match-radius-m", str(radius_m),
         *SCAN_ARGS,
     ]
-    print("Running maya_scan.py …")
-    result = subprocess.run(cmd, capture_output=True, text=True, cwd=pathlib.Path(__file__).parent.parent)
+    result = subprocess.run(
+        cmd, capture_output=True, text=True, cwd=pathlib.Path(__file__).parent.parent, check=False
+    )
     if result.returncode != 0:
-        print(result.stdout[-3000:])
         raise RuntimeError(f"maya_scan.py failed:\n{result.stderr[-2000:]}")
-
-    results_json = run_dir / "effigy_mounds_real_test" / "validation_results.json"
-    with open(results_json) as f:
-        return json.load(f)
+    return json.loads((run_dir / name / "validation_results.json").read_text())
 
 
 def main() -> None:
-    repo = pathlib.Path(__file__).parent.parent
-    tmpdir = pathlib.Path(tempfile.mkdtemp(prefix="effigy_test_"))
-
-    # Write truth CSV
-    truth_csv = tmpdir / "effigy_truth.csv"
-    with open(truth_csv, "w") as f:
-        f.write("name,lat,lon\n")
-        for name, lat, lon in KNOWN_MOUNDS:
-            f.write(f"{name},{lat},{lon}\n")
-
-    laz_path = tmpdir / "effigy_north_unit.laz"
-    run_dir = tmpdir / "runs"
-    run_dir.mkdir()
-
-    try:
+    with tempfile.TemporaryDirectory(prefix="effigy_") as tmp:
+        tmpdir = pathlib.Path(tmp)
+        truth_csv = tmpdir / "truth.csv"
+        truth_csv.write_text(
+            "name,lat,lon\n" + "".join(f"{n},{lat},{lon}\n" for n, lat, lon in KNOWN_MOUNDS)
+        )
+        laz_path = tmpdir / "effigy_north_unit.laz"
         download_tile(laz_path)
-        results = run_scan(laz_path, run_dir, truth_csv)
-    finally:
-        import shutil
-        shutil.rmtree(tmpdir, ignore_errors=True)
 
-    # ── Report ─────────────────────────────────────────────────────────────────
-    print()
-    print("=== Effigy Mounds real-LiDAR validation ===")
-    print(f"Dataset : USGS 3DEP IA_Eastern_3_2019 (QL2, ~13 pts/m²)")
-    print(f"Site    : Effigy Mounds National Monument, Iowa")
-    print(f"Radius  : {MATCH_RADIUS_M} m")
-    print()
-    for site in results["per_site"]:
-        status = "HIT" if site["hit"] else "MISS"
-        if site["hit"]:
-            print(f"  [{status}] {site['name']}: rank {site['matched_rank']}, "
-                  f"dist {site['dist_m']:.0f} m, score {site['matched_score']:.2f}")
-        else:
-            print(f"  [{status}] {site['name']}: no candidate within {MATCH_RADIUS_M} m")
-    print()
-    recall = results["recall"]
-    n_hits = results["hits"]
-    n_known = results["known_sites"]
-    print(f"Recall: {n_hits}/{n_known} = {recall*100:.0f}%")
+        results = [(r, run_scan(laz_path, tmpdir / "runs", truth_csv, r)) for r in MATCH_RADII_M]
 
-    if recall < MIN_RECALL:
-        print(f"\nFAIL: recall {recall*100:.0f}% < required {MIN_RECALL*100:.0f}%")
-        sys.exit(1)
-    print("\nPASS")
+    print()
+    print("| Match radius | Recall | Chance baseline | Candidates |")
+    print("|---|---|---|---|")
+    for radius, res in results:
+        print(
+            f"| {radius} m | {res['hits']}/{res['known_sites']} "
+            f"| {res['chance_hit_rate']:.1%} | {res['total_candidates']} |"
+        )
+    print()
+    for site in results[0][1]["per_site"]:
+        print(f"{site['name']}: nearest candidate {site['dist_m']} m away")
 
 
 if __name__ == "__main__":

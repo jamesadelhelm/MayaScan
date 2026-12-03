@@ -58,11 +58,11 @@ import json
 import logging
 import math
 import os
-import time
 import re
 import shutil
 import subprocess
 import sys
+import time
 from dataclasses import asdict, dataclass, replace
 from datetime import datetime, timezone
 from pathlib import Path
@@ -70,10 +70,19 @@ from typing import Any, Dict, List, Optional, Tuple
 
 import numpy as np
 import rasterio
-from rasterio.transform import xy as pix2map_xy
-from scipy.ndimage import binary_closing, binary_dilation, binary_erosion, binary_opening, gaussian_filter, label as cc_label
-from scipy.spatial import ConvexHull, QhullError
 from pyproj import CRS, Transformer
+from rasterio.transform import xy as pix2map_xy
+from scipy.ndimage import (
+    binary_closing,
+    binary_dilation,
+    binary_opening,
+    distance_transform_edt,
+    gaussian_filter,
+)
+from scipy.ndimage import (
+    label as cc_label,
+)
+from scipy.spatial import ConvexHull, QhullError
 
 # Optional deps
 try:
@@ -258,9 +267,12 @@ _AUTO_PERCENTILE_RE = re.compile(r"^auto:p([0-9]+(?:\.[0-9]+)?)$", re.IGNORECASE
 
 def _parse_float_arg(raw: str, field: str) -> float:
     try:
-        return float(raw)
+        value = float(raw)
     except (TypeError, ValueError) as exc:
-        raise argparse.ArgumentTypeError(f"{field} must be a number, got '{raw}'.") from exc
+        raise argparse.ArgumentTypeError(f"{field} must be numeric, got {raw!r}.") from exc
+    if not math.isfinite(value):
+        raise argparse.ArgumentTypeError(f"{field} must be finite, got {raw!r}.")
+    return value
 
 
 def _arg_positive_float(raw: str) -> float:
@@ -628,6 +640,23 @@ def check_dtm_coverage(dtm: np.ndarray) -> Tuple[int, int, float]:
     valid = int(np.sum(np.isfinite(dtm)))
     frac = float(valid) / max(1, total)
     return valid, total, frac
+
+
+def looks_height_normalized(dtm: np.ndarray) -> bool:
+    """
+    Heuristic: does this DTM hold height-above-ground instead of elevation?
+
+    Some public archives distribute point clouds whose Z values have already had
+    the ground surface subtracted.  Such tiles contain no topography, so an LRM
+    built from them only measures normalization residuals.  Their ground surface
+    sits at ~0 m with almost no range.  Genuinely flat terrain at sea level also
+    matches, so callers should warn rather than abort.
+    """
+    vals = dtm[np.isfinite(dtm)]
+    if vals.size == 0:
+        return False
+    p1, p50, p99 = np.percentile(vals, [1, 50, 99])
+    return bool(abs(p50) < 0.5 and (p99 - p1) < 5.0)
 
 
 def hillshade(dtm: np.ndarray, res_m: float, azimuth_deg: float = 315.0, altitude_deg: float = 45.0) -> np.ndarray:
@@ -1776,11 +1805,11 @@ def write_report_md(
     md.append(f"- DTM: `{dtm_path}`")
     md.append(f"- LRM: `{lrm_path}`")
     md.append(f"- Density raster: `{density_path}`")
-    md.append(f"- Candidates: `candidates.csv`, `candidates.geojson`, `candidates.kml`")
+    md.append("- Candidates: `candidates.csv`, `candidates.geojson`, `candidates.kml`")
     md.append(f"- Clusters: `{clusters_csv.name}`")
     md.append("- Run metadata: `run_params.json`")
-    md.append(f"- Plots: `plots/`")
-    md.append(f"- HTML: `report.html` + `html/img/`")
+    md.append("- Plots: `plots/`")
+    md.append("- HTML: `report.html` + `html/img/`")
     md.append("")
     md.append("## Parameters used (key)")
     md.append(f"- pos_relief_threshold: **{pos_thresh:.4f} m** (spec: `{params.pos_relief_threshold_spec}`)")
@@ -1907,6 +1936,7 @@ def write_run_params_json(
     stage_metrics: Optional[Dict[str, float]] = None,
     dtm_coverage: Optional[float] = None,
     point_density: Optional[float] = None,
+    height_normalized: Optional[bool] = None,
 ) -> Path:
     input_file_meta: Dict[str, Any] = {}
     try:
@@ -1928,6 +1958,7 @@ def write_run_params_json(
         "clustering_crs": None if clustering_crs is None else clustering_crs.to_string(),
         "dtm_coverage_fraction": None if dtm_coverage is None else round(float(dtm_coverage), 6),
         "point_density_per_m2": None if point_density is None else round(float(point_density), 4),
+        "suspected_height_normalized": height_normalized,
         "resolved_thresholds": {
             "pos_relief_m": float(pos_thresh),
             "min_density": float(min_density),
@@ -2160,7 +2191,7 @@ details.card summary {{ cursor: pointer; font-weight: 600; }}
 
 </head><body><div class='wrap'>
 <h1>MayaScan Report — {html.escape(run_name)}</h1>
-<div class='small'>Timestamp: <b>{ts}</b> &nbsp;|&nbsp; Input: <code>{html.escape(str(input_path))}</code></div>
+<div class='small'>Timestamp: <b>{ts}</b> &nbsp;|&nbsp; Input: <code>{html.escape(input_path.name)}</code></div>
 <div style='background:#fef3c7;border:1px solid #d97706;border-radius:6px;padding:10px 14px;margin:10px 0;font-size:0.82em;color:#78350f'>
   <strong>Triage aid — not confirmed sites.</strong>
   Candidates are terrain anomalies ranked by geomorphic metrics. Scores are relative within this run only and have no absolute meaning.
@@ -2405,6 +2436,8 @@ knownSites.forEach(s => {{
     if validation_results:
         vr = validation_results
         recall_pct = float(vr["recall"]) * 100.0
+        chance = vr.get("chance_hit_rate")
+        chance_txt = "—" if chance is None else f"{float(chance) * 100.0:.1f}%"
         badge_color = "#16a34a" if recall_pct >= 70 else "#d97706" if recall_pct >= 40 else "#dc2626"
         doc += f"""
 <div class='hr'></div>
@@ -2412,12 +2445,14 @@ knownSites.forEach(s => {{
 <div class='small' style='margin-bottom:10px'>
   Known-site locations loaded from <code>--validate-against</code>.
   A candidate within <b>{vr['match_radius_m']:.0f} m</b> of a site counts as a hit.
+  Chance baseline is how often a random point would also count as a hit.
   Green/red dashed circles on the map show hit/miss status.
 </div>
-<div class='kpis' style='grid-template-columns:repeat(5,minmax(0,1fr))'>
+<div class='kpis'>
   <div class='kpi'><span class='k'>Known sites</span><span class='v'>{vr['known_sites']}</span></div>
   <div class='kpi'><span class='k'>Hits</span><span class='v' style='color:{badge_color}'>{vr['hits']}</span></div>
   <div class='kpi'><span class='k'>Recall</span><span class='v' style='color:{badge_color}'>{recall_pct:.1f}%</span></div>
+  <div class='kpi'><span class='k'>Chance baseline</span><span class='v'>{chance_txt}</span></div>
   <div class='kpi'><span class='k'>Mean hit rank</span><span class='v'>{vr['mean_rank_of_hits'] or '—'}</span></div>
   <div class='kpi'><span class='k'>Median hit rank</span><span class='v'>{vr['median_rank_of_hits'] or '—'}</span></div>
 </div>
@@ -2526,6 +2561,32 @@ def _haversine_m(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
     dlam = math.radians(lon2 - lon1)
     a = math.sin(dphi / 2) ** 2 + math.cos(phi1) * math.cos(phi2) * math.sin(dlam / 2) ** 2
     return 2.0 * R * math.asin(min(1.0, math.sqrt(a)))
+
+
+def chance_hit_rate(
+    candidates: List[Candidate],
+    valid_mask: np.ndarray,
+    match_radius_m: float,
+    res_m: float,
+) -> float:
+    """
+    Probability that a uniformly random point on valid terrain lies within
+    match_radius_m of some candidate.
+
+    This is the recall a set of meaningless reference points would be expected
+    to score.  Recall is only evidence of detection when it clearly exceeds it.
+    """
+    n_valid = int(np.count_nonzero(valid_mask))
+    if not candidates or n_valid == 0:
+        return 0.0
+    h, w = valid_mask.shape
+    away = np.ones((h, w), dtype=bool)
+    for c in candidates:
+        row = min(h - 1, max(0, int(round(c.px_y))))
+        col = min(w - 1, max(0, int(round(c.px_x))))
+        away[row, col] = False
+    dist_m = distance_transform_edt(away) * float(res_m)
+    return float(np.count_nonzero((dist_m <= match_radius_m) & valid_mask) / n_valid)
 
 
 def validate_candidates(
@@ -2674,7 +2735,7 @@ def main() -> None:
 
     # clustering knobs
     ap.add_argument("--cluster-eps", type=_arg_cluster_eps_spec, default=None, help="DBSCAN eps in meters or 'auto' (default auto)")
-    ap.add_argument("--min-samples", type=_arg_positive_int, default=None, help="DBSCAN min_samples (default 3)")
+    ap.add_argument("--min-samples", type=_arg_positive_int, default=None, help="DBSCAN min_samples (default 4)")
 
     ap.add_argument("--label-top-n", type=_arg_nonnegative_int, default=None, help="Override KML labeled top-N")
     ap.add_argument("--report-top-n", type=_arg_nonnegative_int, default=None, help="Override report top-N table size")
@@ -2880,6 +2941,17 @@ def main() -> None:
         msg = (
             f"DTM coverage is low ({dtm_coverage * 100:.1f}% valid pixels). "
             "Results may be unreliable in data-sparse areas."
+        )
+        LOG.warning(msg)
+        print(f"WARNING: {msg}", file=sys.stderr)
+
+    height_normalized = looks_height_normalized(dtm)
+    if height_normalized:
+        msg = (
+            "Ground surface is ~0 m with almost no relief. This input looks "
+            "height-normalized (Z = height above ground), which contains no "
+            "topography; candidates would be normalization residuals. Use a "
+            "point cloud with true elevations."
         )
         LOG.warning(msg)
         print(f"WARNING: {msg}", file=sys.stderr)
@@ -3176,6 +3248,14 @@ def main() -> None:
             validation_results = validate_candidates(
                 candidates, known_sites, match_radius_m=float(args.validate_match_radius_m)
             )
+            chance = chance_hit_rate(
+                candidates, np.isfinite(dtm), float(args.validate_match_radius_m), float(res_m)
+            )
+            validation_results["chance_hit_rate"] = round(chance, 4)
+            LOG.info(
+                "Chance baseline: a random point is within %.0f m of a candidate %.1f%% of the time",
+                float(args.validate_match_radius_m), chance * 100.0,
+            )
             val_json_path = out_dir / "validation_results.json"
             write_validation_json(validation_results, val_json_path)
             LOG.info(
@@ -3283,6 +3363,7 @@ def main() -> None:
         stage_metrics=stage_metrics,
         dtm_coverage=dtm_coverage,
         point_density=point_density,
+        height_normalized=height_normalized,
     )
     LOG.info("Wrote run_params.json: %s", params_json)
 

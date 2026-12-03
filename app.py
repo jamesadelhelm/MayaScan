@@ -2,141 +2,27 @@
 import base64
 import json
 import re
+import subprocess
 import sys
 import time
 import zipfile
-import subprocess
-from pathlib import Path
 from datetime import datetime, timezone
+from pathlib import Path
 from typing import Any, Dict
 
 import pandas as pd
 import streamlit as st
 import streamlit.components.v1 as components
 
+from presets import (
+    PRESET_BALANCED,
+    PRESET_STRICT,
+    PRESET_VALUES,
+)
+
 REPO_ROOT = Path(__file__).resolve().parent
 SCRIPT_PATH = REPO_ROOT / "maya_scan.py"
 LOGO_PATH = REPO_ROOT / "assets" / "mayascan_logo.svg"
-
-PRESET_BALANCED = "Balanced (Recommended)"
-PRESET_STRICT = "Strict (Low false positives)"
-PRESET_EXPLORATORY = "Exploratory (High recall)"
-PRESET_KARST = "Karst / Low-relief terrain"
-
-PRESET_VALUES: dict[str, dict[str, object]] = {
-    PRESET_BALANCED: {
-        "cfg_pos_thresh": "auto:p96",
-        "cfg_min_density": "auto:p60",
-        "cfg_density_sigma": 40.0,
-        "cfg_max_slope_deg": 20.0,
-        "cfg_consensus_enabled": True,
-        "cfg_consensus_percentiles": "95,96,97",
-        "cfg_consensus_min_support": 2,
-        "cfg_consensus_radius_m": 12.0,
-        "cfg_min_peak": 0.30,
-        "cfg_min_area_m2": 25.0,
-        "cfg_max_area_m2": 1200.0,
-        "cfg_min_extent": 0.38,
-        "cfg_max_aspect": 3.5,
-        "cfg_edge_buffer_m": 10.0,
-        "cfg_min_spacing_m": 15.0,
-        "cfg_min_prominence": 0.10,
-        "cfg_min_compactness": 0.20,
-        "cfg_min_solidity": 0.50,
-        "cfg_max_peak_offset": 0.60,
-        "cfg_tpi_radius_m": 50.0,
-        "cfg_max_tpi": 2.0,
-        "cfg_cluster_eps": "auto",
-        "cfg_min_samples": 4,
-        "cfg_report_top_n": 30,
-        "cfg_label_top_n": 60,
-    },
-    PRESET_STRICT: {
-        "cfg_pos_thresh": "auto:p97",
-        "cfg_min_density": "auto:p65",
-        "cfg_density_sigma": 45.0,
-        "cfg_max_slope_deg": 18.0,
-        "cfg_consensus_enabled": True,
-        "cfg_consensus_percentiles": "95,96,97",
-        "cfg_consensus_min_support": 2,
-        "cfg_consensus_radius_m": 10.0,
-        "cfg_min_peak": 0.60,
-        "cfg_min_area_m2": 35.0,
-        "cfg_max_area_m2": 900.0,
-        "cfg_min_extent": 0.42,
-        "cfg_max_aspect": 3.0,
-        "cfg_edge_buffer_m": 12.0,
-        "cfg_min_spacing_m": 18.0,
-        "cfg_min_prominence": 0.14,
-        "cfg_min_compactness": 0.22,
-        "cfg_min_solidity": 0.58,
-        "cfg_max_peak_offset": 0.50,
-        "cfg_tpi_radius_m": 50.0,
-        "cfg_max_tpi": 1.5,
-        "cfg_cluster_eps": "auto",
-        "cfg_min_samples": 5,
-        "cfg_report_top_n": 30,
-        "cfg_label_top_n": 60,
-    },
-    PRESET_EXPLORATORY: {
-        "cfg_pos_thresh": "auto:p95",
-        "cfg_min_density": "auto:p50",
-        "cfg_density_sigma": 35.0,
-        "cfg_max_slope_deg": 22.0,
-        "cfg_consensus_enabled": True,
-        "cfg_consensus_percentiles": "94,95,96",
-        "cfg_consensus_min_support": 2,
-        "cfg_consensus_radius_m": 14.0,
-        "cfg_min_peak": 0.35,
-        "cfg_min_area_m2": 15.0,
-        "cfg_max_area_m2": 1800.0,
-        "cfg_min_extent": 0.30,
-        "cfg_max_aspect": 4.5,
-        "cfg_edge_buffer_m": 8.0,
-        "cfg_min_spacing_m": 10.0,
-        "cfg_min_prominence": 0.05,
-        "cfg_min_compactness": 0.12,
-        "cfg_min_solidity": 0.40,
-        "cfg_max_peak_offset": 0.70,
-        "cfg_tpi_radius_m": 50.0,
-        "cfg_max_tpi": 0.0,
-        "cfg_cluster_eps": "auto",
-        "cfg_min_samples": 3,
-        "cfg_report_top_n": 30,
-        "cfg_label_top_n": 60,
-    },
-    PRESET_KARST: {
-        # Tuned for low-relief karst limestone plateaux (e.g. Caracol Vaca Plateau).
-        # Structures are subtle (0.2–0.5 m above ground), sinkholes create LRM noise,
-        # and courtyard compounds produce irregular platform shapes.
-        "cfg_pos_thresh": "auto:p94",
-        "cfg_min_density": "auto:p50",
-        "cfg_density_sigma": 30.0,
-        "cfg_max_slope_deg": 20.0,
-        "cfg_consensus_enabled": True,
-        "cfg_consensus_percentiles": "93,94,95",
-        "cfg_consensus_min_support": 2,
-        "cfg_consensus_radius_m": 12.0,
-        "cfg_min_peak": 0.28,
-        "cfg_min_area_m2": 15.0,
-        "cfg_max_area_m2": 2000.0,
-        "cfg_min_extent": 0.30,
-        "cfg_max_aspect": 4.0,
-        "cfg_edge_buffer_m": 8.0,
-        "cfg_min_spacing_m": 10.0,
-        "cfg_min_prominence": 0.04,
-        "cfg_min_compactness": 0.12,
-        "cfg_min_solidity": 0.45,
-        "cfg_max_peak_offset": 0.65,
-        "cfg_tpi_radius_m": 50.0,
-        "cfg_max_tpi": 0.0,      # disabled — karst creates confusing local TPI
-        "cfg_cluster_eps": "auto",
-        "cfg_min_samples": 3,
-        "cfg_report_top_n": 30,
-        "cfg_label_top_n": 60,
-    },
-}
-
 
 def apply_preset_to_session(preset_name: str, *, update_selector: bool = True) -> None:
     values = PRESET_VALUES.get(preset_name, PRESET_VALUES[PRESET_BALANCED])
@@ -1824,7 +1710,7 @@ with st.sidebar:
         value=st.session_state.get("cfg_resolution_m", 1.0),
         step=0.25, key="cfg_resolution_m",
         help=(
-            "Ground model pixel size. Default 1.0 m works well for most Caracol-density tiles. "
+            "Ground model pixel size. Default 1.0 m works well for tiles above ~4 ground pts/m². "
             "Increase to 2–5 m only for very sparse point clouds (<2 pts/m²)."
         ),
     )
@@ -2116,7 +2002,7 @@ with st.sidebar:
         "Known sites file (path or leave blank)",
         value=st.session_state.get("cfg_validate_against", ""),
         key="cfg_validate_against",
-        placeholder="data/caracol_structures_osm.csv",
+        placeholder="data/known_sites.csv",
         help=(
             "Path to a CSV with columns name,lat,lon or a GeoJSON FeatureCollection of Point features. "
             "Relative paths are resolved from the MayaScan project root."

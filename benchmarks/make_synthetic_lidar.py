@@ -2,20 +2,21 @@
 """
 Generate a synthetic LAS point cloud with Gaussian mounds at known positions.
 
-Usage: python tests/make_synthetic_lidar.py
+Usage: python benchmarks/make_synthetic_lidar.py
 Outputs:
-  data/lidar/synthetic_mounds.laz    -- point cloud (all ground, class 2)
+  data/lidar/synthetic_mounds.las    -- point cloud (all ground, class 2)
   data/synthetic_mounds_truth.csv    -- name,lat,lon truth table
 """
-import math
-import pathlib
-import numpy as np
-import laspy
 import csv
+import pathlib
+
+import laspy
+import numpy as np
 
 # ── Parameters ───────────────────────────────────────────────────────────────
 SEED = 42
-GRID_SPACING = 0.5        # m  (4 pts/m² per axis → 4 pts/m²)
+GRID_SPACING = 0.5        # m  (→ 4 ground pts/m²)
+BASE_Z = 100.0            # m  elevation of the flat background plain
 NOISE_Z = 0.03            # m  background terrain noise
 
 TILE_X0 = 282000.0        # UTM 16N easting origin (matches Caracol sample tile)
@@ -55,7 +56,7 @@ def gaussian(x, y, cx, cy, amp, sig):
 
 
 def build_terrain(xs, ys, rng):
-    z = rng.normal(0, NOISE_Z, size=xs.shape)
+    z = rng.normal(BASE_Z, NOISE_Z, size=xs.shape)
 
     for ex, ey, amp, sig in MOUNDS:
         z += gaussian(xs, ys, TILE_X0 + ex, TILE_Y0 + ey, amp, sig)
@@ -112,7 +113,9 @@ def main():
     las.write(str(tmp_path))
 
     # Use PDAL to embed the UTM 16N CRS so MayaScan can export WGS84 coordinates
-    import json, subprocess, tempfile
+    import json
+    import subprocess
+    import tempfile
     pipeline = {
         "pipeline": [
             {"type": "readers.las", "filename": str(tmp_path), "override_srs": "EPSG:32616"},
