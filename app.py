@@ -16,6 +16,7 @@ import streamlit.components.v1 as components
 
 from presets import (
     PRESET_BALANCED,
+    PRESET_MIXED,
     PRESET_STRICT,
     PRESET_VALUES,
 )
@@ -1599,7 +1600,7 @@ else:
         st.session_state.cfg_compare_presets = [PRESET_BALANCED, PRESET_STRICT]
 
 if "cfg_preset" not in st.session_state:
-    st.session_state.cfg_preset = PRESET_BALANCED
+    st.session_state.cfg_preset = PRESET_MIXED
 if "cfg_pos_thresh" not in st.session_state:
     apply_preset_to_session(st.session_state.cfg_preset)
 if "cfg_preset_prev" not in st.session_state:
@@ -1614,7 +1615,7 @@ for _k, _v in PRESET_VALUES.get(st.session_state.cfg_preset, PRESET_VALUES[PRESE
 # -----------------------------
 with st.sidebar:
     st.markdown("### 1) Input")
-    mode = st.radio("Source", ["Upload .laz/.las", "Use local path"], horizontal=False)
+    mode = st.radio("Source", ["Upload .laz/.las", "Use local path"], index=1, horizontal=False)
 
     uploaded = None
     input_local = ""

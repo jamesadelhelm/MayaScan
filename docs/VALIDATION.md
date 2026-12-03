@@ -12,11 +12,13 @@ Every number here is reproducible from a script in [`benchmarks/`](../benchmarks
 | Strict | 0/15 (0%) | 0 | 0.0% |
 | Exploratory | 8/15 (53%) | 0 | 0.6% |
 | Karst / low-relief | 12/15 (80%) | 0 | 0.9% |
+| Demo / mixed terrain | 3/15 (20%) | 0 | 0.2% |
 
 - In the default run, matched candidates are within 0.4 m of the true center.
 - On the default run, five of the misses were removed by the candidate-density gate, which penalizes isolated features.
 - Strict finds nothing because its 0.60 m minimum peak relief exceeds almost every planted mound.
-- Earlier versions of this README reported 14/15. That figure could not be reproduced: the documented command scored 2/15 on the commits from that period and 9/15 today.
+- The demo preset uses a fixed 0.35 m threshold chosen for the bundled bluff tile, which is too high for most planted mounds.
+- Earlier versions of the README reported 14/15. That figure could not be reproduced: the documented command scored 2/15 on the commits from that period and 9/15 today.
 
 This shows that detection, shape filtering, and georeferencing are consistent. It says nothing about real sites: the mounds are idealized, on flat ground.
 
@@ -34,7 +36,7 @@ This shows that detection, shape filtering, and georeferencing are consistent. I
 
 ![Bundled demo tile: candidates versus known mounds](../assets/demo_effigy.png)
 
-The likely cause is visible in the right-hand panel. Near bluff edges the relief signal reaches several meters, which swamps 1 m mounds and pushes percentile thresholds above 3 m. The shipped presets find neither mound on this tile.
+The likely cause is visible in the right-hand panel. Near bluff edges the relief signal reaches several meters, which swamps 1 m mounds and pushes percentile thresholds above 3 m. The percentile-based presets find neither mound on this tile.
 
 ## Why there is no Maya benchmark
 

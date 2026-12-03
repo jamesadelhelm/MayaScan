@@ -52,3 +52,16 @@ def test_sample_tile_writes_all_outputs(tmp_path):
     params = json.loads((out / "run_params.json").read_text())
     assert params["suspected_height_normalized"] is False
     assert params["candidate_accounting"]["kept_candidates"] > 0
+
+
+def test_app_first_run_produces_candidates(tmp_path):
+    testing = pytest.importorskip("streamlit.testing.v1")
+    app = testing.AppTest.from_file(str(REPO / "app.py"), default_timeout=300).run()
+    next(t for t in app.text_input if t.label == "Runs directory").set_value(str(tmp_path))
+    app.run()
+    next(b for b in app.button if b.label == "▶ Run MayaScan").click().run()
+
+    assert not app.exception
+    assert not app.error
+    (csv_path,) = tmp_path.glob("*/candidates.csv")
+    assert len(csv_path.read_text().splitlines()) > 5

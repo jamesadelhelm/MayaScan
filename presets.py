@@ -9,6 +9,7 @@ PRESET_BALANCED = "Balanced (Recommended)"
 PRESET_STRICT = "Strict (Low false positives)"
 PRESET_EXPLORATORY = "Exploratory (High recall)"
 PRESET_KARST = "Karst / Low-relief terrain"
+PRESET_MIXED = "Demo / Mixed terrain"
 
 PRESET_VALUES: dict[str, dict[str, object]] = {
     PRESET_BALANCED: {
@@ -121,4 +122,14 @@ PRESET_VALUES: dict[str, dict[str, object]] = {
         "cfg_report_top_n": 30,
         "cfg_label_top_n": 60,
     },
+}
+
+# Fixed relief threshold for tiles that mix flat ground with steep bluffs, where
+# percentile thresholds are dominated by the slopes. Used for the bundled tile.
+PRESET_VALUES[PRESET_MIXED] = {
+    **PRESET_VALUES[PRESET_BALANCED],
+    "cfg_pos_thresh": "0.35",
+    "cfg_min_density": "0",
+    "cfg_min_peak": 0.20,
+    "cfg_max_tpi": 0.0,
 }

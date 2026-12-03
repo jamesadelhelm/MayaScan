@@ -58,11 +58,13 @@ python maya_scan.py -i data/lidar/sample.laz --name demo \
 
 The run takes a few seconds and writes about 12 candidates to `runs/demo/`. Open `runs/demo/report.html` to review them. The fixed thresholds are needed because the tile mixes flat plateau with steep bluffs.
 
-For the app:
+For the app, which opens on the demo tile with matching settings (click **Run MayaScan** in the sidebar):
 
 ```bash
 streamlit run app.py
 ```
+
+The Karst and Balanced presets are better starting points for flat, low-relief tiles.
 
 ## Results
 
