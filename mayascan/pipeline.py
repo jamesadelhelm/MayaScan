@@ -22,7 +22,14 @@ from mayascan.clustering import (
     cluster_candidates_meters,
     dedupe_candidates_by_spacing,
 )
-from mayascan.exports import write_clusters_csv, write_csv, write_geojson, write_kml, write_regions_geojson
+from mayascan.exports import (
+    write_candidates_gpkg,
+    write_clusters_csv,
+    write_csv,
+    write_geojson,
+    write_kml,
+    write_regions_geojson,
+)
 from mayascan.geo import check_utm_zone_boundary, project_points_to_meters
 from mayascan.html_report import write_html_report
 from mayascan.log import LOG, configure_runtime_cache_dirs, setup_logging
@@ -49,7 +56,9 @@ from mayascan.terrain import (
     res_m_from_profile,
     write_float_geotiff,
 )
+from mayascan.threedep import AreaRequest
 from mayascan.validation import chance_hit_rate, load_known_sites, validate_candidates, write_validation_json
+from mayascan.views import ViewSettings, write_views
 
 
 @dataclass
@@ -305,6 +314,10 @@ def _export_gis(
     write_regions_geojson(candidates, terrain.transform, to_lonlat, path)
     LOG.info("Wrote GeoJSON (region polygons): %s", path)
 
+    path = out_dir / "candidates.gpkg"
+    write_candidates_gpkg(candidates, terrain.transform, to_lonlat, path)
+    LOG.info("Wrote GeoPackage (centroids + footprints): %s", path)
+
     path = out_dir / "candidates.kml"
     write_kml(candidates, path, label_top_n=params.kml_label_top_n)
     LOG.info("Wrote KML: %s", path)
@@ -342,7 +355,7 @@ def _write_documents(out_dir: Path, run_name: str, input_path: Path, det: Detect
 
 def run_pipeline(
     params: Params,
-    input_path: Path,
+    input_path: Optional[Path],
     runs_dir: Path,
     run_name: str,
     overwrite: bool = False,
@@ -350,8 +363,11 @@ def run_pipeline(
     validate_against: Optional[str] = None,
     match_radius_m: float = 25.0,
     cutout_top_n: Optional[int] = None,
+    area: Optional[AreaRequest] = None,
 ) -> Path:
-    """Run every stage on one tile and return the run directory."""
+    """Run every stage on one tile, or on 3DEP data for an area, and return the run directory."""
+    if (input_path is None) == (area is None):
+        raise ValueError("Pass exactly one of input_path or area.")
     out_dir = _prepare_run_dir(runs_dir, run_name, overwrite)
     setup_logging(out_dir)
     configure_runtime_cache_dirs(out_dir)
@@ -360,10 +376,24 @@ def run_pipeline(
     run_t0 = time.perf_counter()
     metrics: Dict[str, float] = {}
 
+    source: Optional[Dict[str, Any]] = None
+    if area is not None:
+        LOG.info("Step 0: Fetching USGS 3DEP point cloud for %s", area.bbox.as_text())
+        with _timed(metrics, "step0_fetch_sec"):
+            input_path, source = area.fetch()
+        if area.ground_only and try_smrf:
+            # Reclassifying USGS ground points can strip mound tops as "non-ground".
+            LOG.info("Skipping SMRF: the download already holds USGS-classified ground points only.")
+            try_smrf = False
+    if input_path is None:  # unreachable: checked at entry; narrows the type
+        raise ValueError("No input point cloud.")
+
     LOG.info("Step 0: Point cloud QC + DTM build")
     dtm_path = out_dir / "dtm.tif"
     with _timed(metrics, "step0_dtm_sec"):
-        point_density = check_point_cloud_density(input_path, params.dtm_resolution_m)
+        point_density = check_point_cloud_density(
+            input_path, params.dtm_resolution_m, ground_only=area is not None and area.ground_only
+        )
         build_dtm_from_laz(
             laz_path=input_path,
             out_dtm_tif=dtm_path,
@@ -381,6 +411,14 @@ def run_pipeline(
     with _timed(metrics, "step1_lrm_sec"):
         terrain = _build_terrain(dtm_path, out_dir, params)
     LOG.info("LRM written: %s", out_dir / "lrm.tif")
+
+    if params.terrain_views:
+        LOG.info("Step 1: Writing terrain views (hillshade, slope, sky-view factor, openness)")
+        with _timed(metrics, "step1_views_sec"):
+            write_views(
+                terrain.dtm, float(terrain.res_m), terrain.profile, out_dir / "views",
+                ViewSettings(directions=params.view_directions, radius_m=params.view_radius_m),
+            )
 
     LOG.info("Step 2: Detecting candidate structures")
     LOG.info(
@@ -483,6 +521,7 @@ def run_pipeline(
         dtm_coverage=terrain.coverage,
         point_density=point_density,
         height_normalized=terrain.height_normalized,
+        source=source,
     )
     LOG.info("Wrote run_params.json: %s", params_json)
 

@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import streamlit as st
 
-from presets import PRESET_BALANCED, PRESET_VALUES
+from mayascan.presets import PRESET_BALANCED, PRESET_VALUES
 
 
 def apply_preset_to_session(preset_name: str, *, update_selector: bool = True) -> None:

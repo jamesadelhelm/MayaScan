@@ -12,6 +12,14 @@ import numpy as np
 from mayascan.candidate import Candidate
 from mayascan.params import Params
 
+# Characters that could end a <script> element or start an HTML comment inside one.
+_SCRIPT_UNSAFE = str.maketrans({"<": "\\u003c", ">": "\\u003e", "&": "\\u0026", "\u2028": "\\u2028", "\u2029": "\\u2029"})
+
+
+def json_for_script(obj: Any) -> str:
+    """Serialize obj as JSON that is safe to place inside an inline <script> element."""
+    return json.dumps(obj).translate(_SCRIPT_UNSAFE)
+
 
 def write_html_report(
     out_dir: Path,
@@ -63,21 +71,21 @@ def write_html_report(
         )
 
     html_path = out_dir / "report.html"
-    s_points = json.dumps(points)
+    s_points = json_for_script(points)
 
     # Serialize known-site data for Leaflet overlay
     known_site_js: List[Dict[str, Any]] = []
     if validation_results:
         for s in validation_results.get("per_site", []):
             known_site_js.append({
-                "name": s["name"],
+                "name": html.escape(str(s["name"])),  # shown in popup HTML
                 "lat": s["lat"],
                 "lon": s["lon"],
                 "hit": s["hit"],
                 "matched_rank": s.get("matched_rank"),
                 "dist_m": s.get("dist_m"),
             })
-    s_known = json.dumps(known_site_js)
+    s_known = json_for_script(known_site_js)
 
     doc = f"""<!doctype html>
 <html><head><meta charset='utf-8'/>

@@ -11,8 +11,9 @@ from pathlib import Path
 import pandas as pd
 import streamlit as st
 
-from presets import PRESET_VALUES
-from webapp.config import REPO_ROOT
+from mayascan.presets import PRESET_VALUES
+from mayascan.threedep import BBox
+from webapp.config import MODE_3DEP, MODE_UPLOAD, REPO_ROOT
 from webapp.log_parsing import parse_values_used
 
 
@@ -95,8 +96,17 @@ def write_preset_compare_artifacts(
     return json_path, md_path
 
 
-def resolve_input_path(mode: str, uploaded, input_local: str) -> Path | None:
-    if mode == "Upload .laz/.las":
+def resolve_source_args(mode: str, uploaded, input_local: str, bbox_text: str = "") -> list[str] | None:
+    """Pipeline arguments that select the input: ["-i", path] or ["--bbox", box]. None after showing an error."""
+    if mode == MODE_3DEP:
+        try:
+            bbox = BBox.parse(bbox_text)
+        except ValueError as exc:
+            st.error(str(exc))
+            return None
+        return ["--bbox", bbox.as_text()]
+
+    if mode == MODE_UPLOAD:
         if uploaded is None:
             st.error("Please upload a .laz or .las file.")
             return None
@@ -106,7 +116,7 @@ def resolve_input_path(mode: str, uploaded, input_local: str) -> Path | None:
         upload_stamp = unique_stamp()
         input_path = data_dir / f"{upload_stamp}_{uploaded_safe}"
         input_path.write_bytes(uploaded.getvalue())
-        return input_path
+        return ["-i", str(input_path)]
 
     input_path = Path(input_local).expanduser()
     if not input_path.is_absolute():
@@ -114,7 +124,7 @@ def resolve_input_path(mode: str, uploaded, input_local: str) -> Path | None:
     if not input_path.exists():
         st.error(f"Input file not found: {input_path}")
         return None
-    return input_path
+    return ["-i", str(input_path)]
 
 
 def resolve_runs_dir(runs_dir_value: str) -> Path:

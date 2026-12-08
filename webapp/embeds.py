@@ -2,13 +2,13 @@
 from __future__ import annotations
 
 import base64
-import json
 import re
 from pathlib import Path
 
 import pandas as pd
 import streamlit as st
 
+from mayascan.html_report import json_for_script
 from webapp.runs import read_text_safely
 
 
@@ -157,7 +157,7 @@ def leaflet_map_html(df: pd.DataFrame) -> str:
             pts[c] = pd.to_numeric(pts[c], errors="coerce")
 
     pts = pts.dropna(subset=["lat", "lon"]).to_dict(orient="records")
-    data_json = json.dumps(pts)
+    data_json = json_for_script(pts)
 
     return f"""
 <div id="map" style="height:720px; border-radius:12px; overflow:hidden;"></div>

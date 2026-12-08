@@ -463,6 +463,18 @@ def render_files_tab(*, ui, candidates_csv, geojson, kml, labels_csv, report_htm
 
     with cols[1]:
         st.write("**GIS exports**")
+        gpkg = run_dir / "candidates.gpkg"
+        if gpkg.exists():
+            st.success("candidates.gpkg (QGIS / ArcGIS)")
+            st.download_button(
+                "Download candidates.gpkg",
+                data=gpkg.read_bytes(),
+                file_name=gpkg.name,
+                mime="application/geopackage+sqlite3",
+            )
+        views_dir = run_dir / "views"
+        if views_dir.is_dir() and any(views_dir.glob("*.tif")):
+            st.caption(f"Terrain view GeoTIFFs (hillshade, slope, sky-view factor, openness): `{views_dir}`")
         if geojson.exists():
             st.success("candidates.geojson")
             st.download_button(

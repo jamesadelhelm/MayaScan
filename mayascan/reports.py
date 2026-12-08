@@ -51,7 +51,9 @@ def write_report_md(
     md.append(f"- DTM: `{dtm_path}`")
     md.append(f"- LRM: `{lrm_path}`")
     md.append(f"- Density raster: `{density_path}`")
-    md.append("- Candidates: `candidates.csv`, `candidates.geojson`, `candidates.kml`")
+    md.append("- Candidates: `candidates.gpkg`, `candidates.csv`, `candidates.geojson`, `candidates.kml`")
+    if params.terrain_views:
+        md.append("- Terrain views: `views/` (hillshade, slope, sky-view factor, openness GeoTIFFs)")
     md.append(f"- Clusters: `{clusters_csv.name}`")
     md.append("- Run metadata: `run_params.json`")
     md.append("- Plots: `plots/`")
@@ -183,6 +185,7 @@ def write_run_params_json(
     dtm_coverage: Optional[float] = None,
     point_density: Optional[float] = None,
     height_normalized: Optional[bool] = None,
+    source: Optional[Dict[str, Any]] = None,
 ) -> Path:
     input_file_meta: Dict[str, Any] = {}
     try:
@@ -199,6 +202,7 @@ def write_run_params_json(
         "run_name": run_name,
         "input_path": str(input_path),
         "input_file": input_file_meta,
+        "source": source,
         "pdal_version": pdal_ver,
         "source_crs": src_crs.to_string(),
         "clustering_crs": None if clustering_crs is None else clustering_crs.to_string(),

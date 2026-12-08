@@ -2,7 +2,9 @@
 
 ## How it works
 
-1. **Point cloud QC** — PDAL reports estimated point density. MayaScan warns below 4 pts/m², more strongly below 1 pt/m². It aborts if under 5% of the DTM is populated, and warns if the tile looks height-normalized (see [VALIDATION.md](VALIDATION.md)).
+0. **Data (with `--bbox`)** — MayaScan downloads the public index of USGS 3DEP point cloud boundaries ([hobuinc/usgs-lidar](https://github.com/hobuinc/usgs-lidar), cached for 30 days), picks the dataset that covers the most of the box, preferring the newest and then the densest, and streams only the points inside the box from the `usgs-lidar-public` Entwine Point Tile bucket with PDAL. By default it keeps only USGS-classified ground points (class 2), reprojects to the UTM zone of the box centre, and caches the LAZ so reruns are fast. SMRF is skipped on this ground-only data because reclassifying it can remove mound tops. `--all-classes` keeps every class except noise (7, 18) and runs SMRF instead. The dataset name, URL, year, box and coverage are recorded under `source` in `run_params.json`.
+
+1. **Point cloud QC** — PDAL reports estimated point density. For all-return data MayaScan warns below 4 pts/m², more strongly below 1 pt/m². For ground-only data the thresholds are 1 and 0.25 ground pts/m². Both scale with the DTM cell area. It aborts if under 5% of the DTM is populated, and warns if the tile looks height-normalized (see [VALIDATION.md](VALIDATION.md)).
 
 2. **Ground model** — PDAL builds a DTM at the requested resolution (default 1 m/px) from the minimum return per cell. If `--try-smrf` is set, PDAL's SMRF classifier runs first to isolate ground returns from unclassified or vegetation-heavy data. SMRF parameters (`--smrf-scalar`, `--smrf-slope`, `--smrf-threshold`, `--smrf-window`) can be tuned for non-standard terrain.
 
@@ -22,7 +24,9 @@
 
 10. **Clustering** — Mound candidates are clustered with DBSCAN using an automatic or fixed radius. Each candidate is annotated with its cluster ID and distance to the densest member of its cluster.
 
-11. **Reporting** — Every run writes a run folder with GIS exports, diagnostic plots, a `run_params.json` for reproducibility, and an HTML report with an interactive Leaflet map.
+11. **Terrain views** — Unless `--no-views` is set, MayaScan writes standard LiDAR-prospection visualizations to `views/` as GeoTIFFs: hillshade (315°, 35° sun), a 16-direction mean hillshade, slope, sky-view factor, and positive and negative openness (Kokalj & Hesse, *Airborne laser scanning raster data visualization: a guide to good practice*, 2017). Sky-view factor and openness search 16 directions out to `--view-radius-m` (default 10 m), stepping pixel by pixel as the Relief Visualization Toolbox does. On a plane, openness is 90°; mounds read above 90° in positive openness and below 90° in negative openness. These views do not depend on the detector, so features it misses can still be found by eye.
+
+12. **Reporting** — Every run writes a run folder with GIS exports (GeoPackage with centroid and footprint layers, GeoJSON, KML, CSV), diagnostic plots, a `run_params.json` for reproducibility, and an HTML report with an interactive Leaflet map.
 
 ## Scoring
 

@@ -12,7 +12,7 @@ from mayascan.cli import _OVERRIDES, build_parser, params_from_args
 from mayascan.exports import write_csv, write_geojson, write_kml
 from mayascan.geo import _utm_epsg_from_lonlat, project_points_to_meters
 from mayascan.params import Params
-from presets import PRESET_VALUES
+from mayascan.presets import PRESET_VALUES
 from tests.test_validation import make_candidate
 
 

@@ -1,0 +1,273 @@
+"""Finding and downloading USGS 3DEP LiDAR for an area of interest.
+
+USGS publishes every 3DEP point cloud as an Entwine Point Tile (EPT) dataset in the
+public ``usgs-lidar-public`` bucket. An index of dataset boundaries is maintained at
+https://github.com/hobuinc/usgs-lidar. MayaScan downloads that index (cached), picks
+the dataset that best covers the requested box, and streams only the points inside
+it with PDAL.
+"""
+from __future__ import annotations
+
+import json
+import os
+import re
+import time
+import urllib.request
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any
+
+from pyproj import Geod, Transformer
+from shapely.geometry import box, shape
+
+from mayascan.geo import _utm_epsg_from_lonlat
+from mayascan.log import LOG, run_cmd
+
+INDEX_URL = "https://raw.githubusercontent.com/hobuinc/usgs-lidar/master/boundaries/resources.geojson"
+INDEX_MAX_AGE_S = 30 * 24 * 3600
+EPT_SRS = "EPSG:3857"
+_GEOD = Geod(ellps="WGS84")
+_YEAR_RE = re.compile(r"(?<!\d)(19[89]\d|20[0-4]\d)(?!\d)")
+# Newer USGS work units end in a letter and a two-digit fiscal year, e.g. OH_StatewideP3_7_B21.
+_FY_SUFFIX_RE = re.compile(r"_[A-Z](\d{2})$")
+
+
+@dataclass(frozen=True)
+class BBox:
+    """Area of interest in WGS84 degrees."""
+
+    min_lon: float
+    min_lat: float
+    max_lon: float
+    max_lat: float
+
+    @classmethod
+    def parse(cls, text: str) -> BBox:
+        """Parse ``min_lon,min_lat,max_lon,max_lat``."""
+        parts = [p.strip() for p in str(text).split(",")]
+        if len(parts) != 4:
+            raise ValueError("Bounding box must be min_lon,min_lat,max_lon,max_lat (4 numbers).")
+        try:
+            min_lon, min_lat, max_lon, max_lat = (float(p) for p in parts)
+        except ValueError as exc:
+            raise ValueError(f"Bounding box values must be numbers, got {text!r}.") from exc
+        bbox = cls(min_lon, min_lat, max_lon, max_lat)
+        bbox.validate()
+        return bbox
+
+    def validate(self) -> None:
+        if not (-180.0 <= self.min_lon < self.max_lon <= 180.0):
+            raise ValueError("Bounding box longitudes must satisfy -180 <= min_lon < max_lon <= 180.")
+        if not (-90.0 <= self.min_lat < self.max_lat <= 90.0):
+            raise ValueError("Bounding box latitudes must satisfy -90 <= min_lat < max_lat <= 90.")
+
+    @property
+    def center(self) -> tuple[float, float]:
+        return (self.min_lon + self.max_lon) / 2.0, (self.min_lat + self.max_lat) / 2.0
+
+    @property
+    def area_km2(self) -> float:
+        area_m2, _ = _GEOD.geometry_area_perimeter(self.polygon())
+        return abs(area_m2) / 1e6
+
+    def polygon(self) -> Any:
+        return box(self.min_lon, self.min_lat, self.max_lon, self.max_lat)
+
+    def as_text(self) -> str:
+        return f"{self.min_lon:.6f},{self.min_lat:.6f},{self.max_lon:.6f},{self.max_lat:.6f}"
+
+
+@dataclass(frozen=True)
+class Dataset:
+    """One 3DEP point cloud dataset and how well it covers the area of interest."""
+
+    name: str
+    url: str
+    points: int
+    year: int | None
+    coverage: float  # fraction of the bbox inside the dataset boundary
+    density_per_m2: float  # average over the whole dataset
+
+    def estimated_points(self, bbox: BBox) -> int:
+        return int(self.density_per_m2 * bbox.area_km2 * 1e6 * self.coverage)
+
+
+def default_cache_dir() -> Path:
+    base = os.environ.get("XDG_CACHE_HOME") or str(Path.home() / ".cache")
+    return Path(base) / "mayascan"
+
+
+def load_index(cache_dir: Path | None = None, url: str = INDEX_URL, max_age_s: float = INDEX_MAX_AGE_S) -> dict:
+    """Return the 3DEP boundary index, downloading it when the cached copy is missing or old."""
+    cache_dir = cache_dir or default_cache_dir()
+    path = cache_dir / "3dep_resources.geojson"
+    fresh = path.exists() and (time.time() - path.stat().st_mtime) < max_age_s
+    if not fresh:
+        LOG.info("Downloading 3DEP dataset index: %s", url)
+        cache_dir.mkdir(parents=True, exist_ok=True)
+        try:
+            with urllib.request.urlopen(url, timeout=60) as resp:  # noqa: S310 - fixed https URL
+                data = resp.read()
+            json.loads(data)  # refuse to cache a truncated or error page
+            tmp = path.with_suffix(".tmp")
+            tmp.write_bytes(data)
+            tmp.replace(path)
+        except (OSError, ValueError) as exc:
+            if not path.exists():
+                raise RuntimeError(f"Could not download the 3DEP index from {url}: {exc}") from exc
+            LOG.warning("Could not refresh the 3DEP index (%s); using the cached copy.", exc)
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def dataset_year(name: str) -> int | None:
+    years = [int(y) for y in _YEAR_RE.findall(name)]
+    if years:
+        return max(years)
+    m = _FY_SUFFIX_RE.search(name)
+    return 2000 + int(m.group(1)) if m else None
+
+
+def find_datasets(bbox: BBox, index: dict) -> list[Dataset]:
+    """Datasets that overlap bbox, best first: most coverage, then newest, then densest."""
+    aoi = bbox.polygon()
+    found: list[Dataset] = []
+    for feat in index.get("features", []):
+        geom = feat.get("geometry")
+        props = feat.get("properties") or {}
+        if not geom or "url" not in props:
+            continue
+        boundary = shape(geom)
+        if not boundary.intersects(aoi):
+            continue
+        coverage = boundary.intersection(aoi).area / aoi.area
+        area_m2, _ = _GEOD.geometry_area_perimeter(boundary)
+        points = int(props.get("count") or 0)
+        density = points / abs(area_m2) if area_m2 else 0.0
+        name = str(props.get("name", ""))
+        found.append(Dataset(name, str(props["url"]), points, dataset_year(name), coverage, density))
+
+    found.sort(key=lambda d: (round(d.coverage, 3), d.year or 0, d.density_per_m2), reverse=True)
+    return found
+
+
+def choose_dataset(bbox: BBox, index: dict, name: str | None = None) -> Dataset:
+    datasets = find_datasets(bbox, index)
+    if not datasets:
+        raise RuntimeError(
+            f"No USGS 3DEP point cloud covers {bbox.as_text()}. "
+            "3DEP covers the United States and its territories; check the order (lon before lat)."
+        )
+    if name:
+        for d in datasets:
+            if d.name == name:
+                return d
+        names = ", ".join(d.name for d in datasets)
+        raise RuntimeError(f"Dataset {name!r} does not overlap this box. Overlapping datasets: {names}")
+    best = datasets[0]
+    if best.coverage < 0.98:
+        LOG.warning(
+            "Best 3DEP dataset %s covers only %.0f%% of the box; the rest will be empty.",
+            best.name, best.coverage * 100.0,
+        )
+    return best
+
+
+def ept_pipeline(bbox: BBox, dataset: Dataset, out_path: Path, out_epsg: int, ground_only: bool = True) -> dict:
+    """PDAL pipeline that streams the box from the EPT dataset into a LAZ in UTM."""
+    to_ept = Transformer.from_crs("EPSG:4326", EPT_SRS, always_xy=True)
+    xs, ys = to_ept.transform(
+        [bbox.min_lon, bbox.max_lon, bbox.min_lon, bbox.max_lon],
+        [bbox.min_lat, bbox.min_lat, bbox.max_lat, bbox.max_lat],
+    )
+    bounds = f"([{min(xs):.2f},{max(xs):.2f}],[{min(ys):.2f},{max(ys):.2f}])"
+
+    stages: list[dict[str, Any]] = [{"type": "readers.ept", "filename": dataset.url, "bounds": bounds}]
+    if ground_only:
+        stages.append({"type": "filters.range", "limits": "Classification[2:2]"})
+    else:
+        # Drop low and high noise; keep everything else for ground classification.
+        stages.append({"type": "filters.range", "limits": "Classification![7:7],Classification![18:18]"})
+    stages += [
+        {"type": "filters.reprojection", "in_srs": EPT_SRS, "out_srs": f"EPSG:{out_epsg}"},
+        {"type": "writers.las", "filename": str(out_path), "compression": "laszip", "a_srs": f"EPSG:{out_epsg}"},
+    ]
+    return {"pipeline": stages}
+
+
+def fetch_point_cloud(
+    bbox: BBox,
+    dataset: Dataset,
+    out_path: Path,
+    ground_only: bool = True,
+) -> Path:
+    """Stream the points inside bbox to out_path (LAZ, UTM). Reuses an existing download."""
+    if out_path.exists() and out_path.stat().st_size > 0:
+        LOG.info("Using cached download: %s", out_path)
+        return out_path
+
+    epsg = _utm_epsg_from_lonlat(*bbox.center)
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    partial = out_path.with_name(out_path.stem + ".partial.laz")
+    pipe_path = out_path.with_name(out_path.stem + ".pipeline.json")
+    pipe_path.write_text(json.dumps(ept_pipeline(bbox, dataset, partial, epsg, ground_only), indent=2), encoding="utf-8")
+
+    LOG.info(
+        "Streaming %s (%s) for %s -> EPSG:%d, about %s points",
+        dataset.name, "ground only" if ground_only else "all classes", bbox.as_text(), epsg,
+        f"{dataset.estimated_points(bbox):,}",
+    )
+    t0 = time.perf_counter()
+    try:
+        run_cmd(["pdal", "pipeline", str(pipe_path)])
+    finally:
+        pipe_path.unlink(missing_ok=True)
+    if not partial.exists() or partial.stat().st_size == 0:
+        raise RuntimeError(
+            "The download produced no points. If the dataset is not ground-classified, "
+            "retry with --all-classes --try-smrf."
+        )
+    partial.replace(out_path)
+    LOG.info(
+        "Downloaded %.1f MB in %.0f s: %s",
+        out_path.stat().st_size / 1e6, time.perf_counter() - t0, out_path,
+    )
+    return out_path
+
+
+def download_name(bbox: BBox, dataset: Dataset, ground_only: bool) -> str:
+    """Stable file name so repeated runs on the same box reuse the download."""
+    box_part = "_".join(f"{v:.5f}" for v in (bbox.min_lon, bbox.min_lat, bbox.max_lon, bbox.max_lat))
+    box_part = box_part.replace("-", "m").replace(".", "p")
+    return f"{dataset.name}__{box_part}__{'ground' if ground_only else 'all'}.laz"
+
+
+def source_metadata(bbox: BBox, dataset: Dataset, ground_only: bool) -> dict[str, Any]:
+    """Provenance written into run_params.json."""
+    return {
+        "provider": "USGS 3DEP (usgs-lidar-public EPT)",
+        "dataset": dataset.name,
+        "url": dataset.url,
+        "dataset_year": dataset.year,
+        "bbox_wgs84": [bbox.min_lon, bbox.min_lat, bbox.max_lon, bbox.max_lat],
+        "bbox_area_km2": round(bbox.area_km2, 4),
+        "coverage_fraction": round(dataset.coverage, 4),
+        "classes": "ground (2)" if ground_only else "all except noise (7, 18)",
+    }
+
+
+@dataclass(frozen=True)
+class AreaRequest:
+    """A request to run on 3DEP data for a bounding box instead of a local file."""
+
+    bbox: BBox
+    dataset: str | None = None
+    ground_only: bool = True
+    cache_dir: Path = field(default_factory=default_cache_dir)
+
+    def fetch(self) -> tuple[Path, dict[str, Any]]:
+        """Download (or reuse) the point cloud. Returns its path and provenance metadata."""
+        index = load_index(self.cache_dir)
+        dataset = choose_dataset(self.bbox, index, self.dataset)
+        path = self.cache_dir / "3dep" / download_name(self.bbox, dataset, self.ground_only)
+        fetch_point_cloud(self.bbox, dataset, path, self.ground_only)
+        return path, source_metadata(self.bbox, dataset, self.ground_only)

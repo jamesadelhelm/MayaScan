@@ -70,6 +70,11 @@ class Params:
     kml_label_top_n: int = 50
     report_top_n: int = 25
 
+    # Terrain visualizations written to views/ (hillshade, slope, sky-view factor, openness)
+    terrain_views: bool = True
+    view_radius_m: float = 10.0
+    view_directions: int = 16
+
     # Cutouts / HTML
     html_report: bool = True
     cutout_size_m: float = 140.0  # square window width in meters

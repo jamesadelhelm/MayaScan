@@ -6,3 +6,11 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parent.parent
 SCRIPT_PATH = REPO_ROOT / "maya_scan.py"
 LOGO_PATH = REPO_ROOT / "assets" / "mayascan_logo.svg"
+
+# Input sources offered in the sidebar.
+MODE_UPLOAD = "Upload .laz/.las"
+MODE_LOCAL = "Use local path"
+MODE_3DEP = "USGS 3DEP area"
+SOURCE_MODES = [MODE_UPLOAD, MODE_LOCAL, MODE_3DEP]
+DEMO_BBOX = "-91.192,43.088,-91.177,43.097"  # Effigy Mounds National Monument, Iowa
+MAX_3DEP_AREA_KM2 = 10.0

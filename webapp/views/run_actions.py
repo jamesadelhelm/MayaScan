@@ -9,7 +9,7 @@ from types import SimpleNamespace
 
 import streamlit as st
 
-from presets import PRESET_BALANCED, PRESET_STRICT, PRESET_VALUES
+from mayascan.presets import PRESET_BALANCED, PRESET_STRICT, PRESET_VALUES
 from webapp.command import build_cmd
 from webapp.config import REPO_ROOT
 from webapp.input_checks import parse_consensus_percentiles_csv, validate_auto_or_numeric, validate_cluster_eps
@@ -22,8 +22,8 @@ from webapp.runs import (
     normalize_compare_presets,
     preset_slug,
     read_run_summary,
-    resolve_input_path,
     resolve_runs_dir,
+    resolve_source_args,
     sanitize_run_name,
     unique_stamp,
     write_preset_compare_artifacts,
@@ -99,8 +99,8 @@ def run_from_ui(ui: SimpleNamespace, tab_runlogs):
     if ui.consensus_enabled and consensus_vals is not None:
         consensus_percentiles_spec = ",".join(f"{v:g}" for v in consensus_vals)
 
-    input_path = resolve_input_path(ui.mode, ui.uploaded, ui.input_local)
-    if input_path is None:
+    source_args = resolve_source_args(ui.mode, ui.uploaded, ui.input_local, ui.bbox)
+    if source_args is None:
         return None, None, None
 
     run_dir = runs_dir_path / safe_run_name
@@ -115,7 +115,7 @@ def run_from_ui(ui: SimpleNamespace, tab_runlogs):
         st.session_state.pending_cfg_run_name = safe_run_name
 
     cmd = build_cmd(
-        input_path=input_path,
+        source_args=source_args,
         run_name=safe_run_name,
         runs_dir=runs_dir_path,
         overwrite=ui.overwrite,
@@ -246,8 +246,8 @@ def compare_from_ui(ui: SimpleNamespace, tab_runlogs, selected_compare_presets: 
         st.error("Select at least two presets for comparison.")
         return None
 
-    input_path = resolve_input_path(ui.mode, ui.uploaded, ui.input_local)
-    if input_path is None:
+    source_args = resolve_source_args(ui.mode, ui.uploaded, ui.input_local, ui.bbox)
+    if source_args is None:
         return None
 
     compare_stamp = unique_stamp()
@@ -259,7 +259,7 @@ def compare_from_ui(ui: SimpleNamespace, tab_runlogs, selected_compare_presets: 
         run_dir_i = runs_dir_path / run_name_i
 
         cmd_i = build_cmd(
-            input_path=input_path,
+            source_args=source_args,
             run_name=run_name_i,
             runs_dir=runs_dir_path,
             overwrite=ui.overwrite,
@@ -395,7 +395,7 @@ def compare_from_ui(ui: SimpleNamespace, tab_runlogs, selected_compare_presets: 
 
     compare_payload: dict[str, object] = {
         "timestamp_utc": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S"),
-        "input_path": str(input_path),
+        "input": " ".join(source_args),
         "base_name": safe_base_name,
         "baseline_preset": baseline.get("preset"),
         "presets": [str(x) for x in selected_compare_presets],

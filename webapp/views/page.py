@@ -5,8 +5,8 @@ import base64
 
 import streamlit as st
 
-from presets import PRESET_BALANCED, PRESET_MIXED, PRESET_STRICT, PRESET_VALUES
-from webapp.config import LOGO_PATH, SCRIPT_PATH
+from mayascan.presets import PRESET_BALANCED, PRESET_MIXED, PRESET_STRICT, PRESET_VALUES
+from webapp.config import DEMO_BBOX, LOGO_PATH, SCRIPT_PATH
 from webapp.preset_state import apply_preset_to_session
 from webapp.runs import next_default_run_name, normalize_compare_presets, sanitize_run_name
 
@@ -92,6 +92,8 @@ def init_session_state() -> None:
         st.session_state.last_compare_summary = None
     if "cfg_portfolio_mode" not in st.session_state:
         st.session_state.cfg_portfolio_mode = False
+    if "cfg_bbox" not in st.session_state:
+        st.session_state.cfg_bbox = DEMO_BBOX
     if "cfg_annotation_mode" not in st.session_state:
         st.session_state.cfg_annotation_mode = False
     if "cfg_run_name" not in st.session_state:

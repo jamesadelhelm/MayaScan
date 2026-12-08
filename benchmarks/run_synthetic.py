@@ -16,7 +16,7 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO))
 
-from presets import PRESET_VALUES  # noqa: E402
+from mayascan.presets import PRESET_VALUES  # noqa: E402
 
 LAS = REPO / "data" / "lidar" / "synthetic_mounds.las"
 TRUTH = REPO / "data" / "synthetic_mounds_truth.csv"

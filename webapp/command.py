@@ -8,7 +8,7 @@ from webapp.config import REPO_ROOT, SCRIPT_PATH
 
 
 def build_cmd(
-    input_path: Path,
+    source_args: list[str],
     run_name: str,
     runs_dir: Path,
     overwrite: bool,
@@ -49,7 +49,7 @@ def build_cmd(
     validate_match_radius_m: float = 25.0,
 ):
     cmd = [sys.executable, str(SCRIPT_PATH)]
-    cmd += ["-i", str(input_path)]
+    cmd += list(source_args)  # ["-i", path] or ["--bbox", box]
     cmd += ["--name", run_name]
     cmd += ["--runs-dir", str(runs_dir)]
 
@@ -132,7 +132,7 @@ def parse_cmd_settings(cmd: list[str]) -> dict:
     out: dict[str, object] = {}
     if not cmd:
         return out
-    boolean_flags = {"--overwrite", "--try-smrf", "--no-html", "--no-consensus"}
+    boolean_flags = {"--overwrite", "--try-smrf", "--no-html", "--no-consensus", "--detect-depressions"}
 
     i = 0
     while i < len(cmd):

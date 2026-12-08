@@ -35,7 +35,7 @@ def query_point_cloud_info(laz_path: Path) -> Dict[str, Any]:
         return {}
 
 
-def check_point_cloud_density(laz_path: Path, dtm_resolution_m: float) -> Optional[float]:
+def check_point_cloud_density(laz_path: Path, dtm_resolution_m: float, ground_only: bool = False) -> Optional[float]:
     """
     Return approximate point density (pts/m²) or None if unavailable.
     Warns if density is too low for the chosen DTM resolution.
@@ -66,25 +66,32 @@ def check_point_cloud_density(laz_path: Path, dtm_resolution_m: float) -> Option
         int(num_points), area_m2, density,
     )
 
-    if density < 1.0:
+    # Thresholds: all returns need about 4 pts/m² for a 1 m DTM; ground-only data needs
+    # about one ground point per DTM cell. Both scale with cell area.
+    cell_m2 = float(dtm_resolution_m) ** 2
+    kind = "ground points" if ground_only else "points"
+    very_low, marginal = ((0.25, 1.0) if ground_only else (1.0, 4.0))
+    very_low, marginal = very_low / cell_m2, marginal / cell_m2
+
+    if density < very_low:
         msg = (
-            f"Point cloud density is very low ({density:.2f} pts/m²). "
-            f"A reliable {dtm_resolution_m:.1f} m DTM typically needs ≥4 pts/m². "
+            f"Point density is very low ({density:.2f} {kind}/m²). "
+            f"A reliable {dtm_resolution_m:.1f} m DTM typically needs ≥{marginal:g} {kind}/m². "
             "Results are likely unreliable — consider a coarser resolution or "
             "a better-covered tile."
         )
         LOG.warning(msg)
         print(f"WARNING: {msg}", file=sys.stderr)
-    elif density < 4.0:
+    elif density < marginal:
         msg = (
-            f"Point cloud density is marginal ({density:.2f} pts/m²) for a "
-            f"{dtm_resolution_m:.1f} m DTM. Consider --resolution-m 2 or "
+            f"Point density is marginal ({density:.2f} {kind}/m²) for a "
+            f"{dtm_resolution_m:.1f} m DTM. Consider a coarser --resolution-m or "
             "verify point coverage before interpreting results."
         )
         LOG.warning(msg)
         print(f"WARNING: {msg}", file=sys.stderr)
     else:
-        LOG.info("Point cloud density adequate for %.1f m resolution (%.2f pts/m²)", dtm_resolution_m, density)
+        LOG.info("Point density adequate for %.1f m resolution (%.2f %s/m²)", dtm_resolution_m, density, kind)
 
     return density
 

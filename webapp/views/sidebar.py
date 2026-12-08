@@ -5,22 +5,50 @@ from types import SimpleNamespace
 
 import streamlit as st
 
-from presets import PRESET_VALUES
+from mayascan.presets import PRESET_VALUES
+from mayascan.threedep import BBox
+from webapp.config import MAX_3DEP_AREA_KM2, MODE_3DEP, MODE_UPLOAD, SOURCE_MODES
 from webapp.preset_state import apply_preset_to_session, preset_matches_session
 from webapp.runs import list_existing_runs, normalize_compare_presets, resolve_runs_dir, summarize_run_option
+
+
+def _bbox_feedback(text: str) -> bool:
+    """Show the parsed area or the problem; return whether the box can be run."""
+    try:
+        bbox = BBox.parse(text)
+    except ValueError as exc:
+        st.caption(f"⚠️ {exc}")
+        return False
+    if bbox.area_km2 > MAX_3DEP_AREA_KM2:
+        st.caption(f"⚠️ {bbox.area_km2:.1f} km² is larger than the {MAX_3DEP_AREA_KM2:g} km² limit.")
+        return False
+    st.caption(f"{bbox.area_km2:.2f} km². The download is cached, so reruns on the same box are fast.")
+    return True
 
 
 def render_sidebar() -> SimpleNamespace:
     """Draw the sidebar and return the widget values the page needs."""
     with st.sidebar:
         st.markdown("### 1) Input")
-        mode = st.radio("Source", ["Upload .laz/.las", "Use local path"], index=1, horizontal=False)
+        mode = st.radio("Source", SOURCE_MODES, index=1, horizontal=False)
 
         uploaded = None
         input_local = ""
-        if mode == "Upload .laz/.las":
+        bbox_text = ""
+        bbox_ok = False
+        if mode == MODE_UPLOAD:
             uploaded = st.file_uploader("LAZ/LAS file", type=["laz", "las"])
             st.caption("Saved into `data/lidar/` for this run.")
+        elif mode == MODE_3DEP:
+            bbox_text = st.text_input(
+                "Bounding box (min_lon, min_lat, max_lon, max_lat)",
+                key="cfg_bbox",
+                help=(
+                    "WGS84 degrees, longitude first. MayaScan finds the USGS 3DEP dataset that covers the box "
+                    "and downloads its ground points. Covers the United States and territories."
+                ),
+            )
+            bbox_ok = _bbox_feedback(bbox_text)
         else:
             input_local = st.text_input("Local path", value="data/lidar/sample.laz")
 
@@ -420,10 +448,17 @@ def render_sidebar() -> SimpleNamespace:
         )
 
         st.divider()
-        input_ready = (uploaded is not None) if mode == "Upload .laz/.las" else bool(str(input_local).strip())
+        if mode == MODE_UPLOAD:
+            input_ready = uploaded is not None
+        elif mode == MODE_3DEP:
+            input_ready = bbox_ok
+        else:
+            input_ready = bool(str(input_local).strip())
         if not input_ready:
-            if mode == "Upload .laz/.las":
+            if mode == MODE_UPLOAD:
                 st.caption("Upload a `.laz/.las` file to enable run actions.")
+            elif mode == MODE_3DEP:
+                st.caption("Enter a valid bounding box to enable run actions.")
             else:
                 st.caption("Enter a local input path to enable run actions.")
 
@@ -456,6 +491,7 @@ def render_sidebar() -> SimpleNamespace:
 
     return SimpleNamespace(
         annotation_mode=annotation_mode,
+        bbox=bbox_text,
         cluster_eps=cluster_eps,
         compare_btn=compare_btn,
         compare_presets=compare_presets,

@@ -12,9 +12,11 @@ from pyproj import Transformer
 from rasterio.transform import xy as pix2map_xy
 
 from mayascan.candidate import Candidate
+from mayascan.gpkg import Layer, write_gpkg
 
 
-def write_geojson(candidates: List[Candidate], out_path: Path) -> None:
+def point_features(candidates: List[Candidate]) -> List[Dict[str, Any]]:
+    """Candidate centroids as GeoJSON Point features (WGS84)."""
     feats = []
     for c in candidates:
         feats.append(
@@ -43,17 +45,21 @@ def write_geojson(candidates: List[Candidate], out_path: Path) -> None:
                 },
             }
         )
+    return feats
+
+
+def write_geojson(candidates: List[Candidate], out_path: Path) -> None:
+    feats = point_features(candidates)
     out_path.write_text(json.dumps({"type": "FeatureCollection", "features": feats}, indent=2), encoding="utf-8")
 
 
-def write_regions_geojson(
+def footprint_features(
     candidates: List[Candidate],
     dtm_transform: Any,
     transformer_ll: Transformer,
-    out_path: Path,
-) -> None:
+) -> List[Dict[str, Any]]:
     """
-    Export candidate detected regions as bounding-box Polygon features.
+    Candidate detected regions as bounding-box Polygon features.
     Polygons are the pixel-space bounding boxes of connected components,
     converted to WGS84 corner coordinates. Useful for visual QA in QGIS/ArcGIS
     and for comparing detected shape to the LRM raster.
@@ -106,8 +112,38 @@ def write_regions_geojson(
                 },
             }
         )
+    return feats
 
+
+def write_regions_geojson(
+    candidates: List[Candidate],
+    dtm_transform: Any,
+    transformer_ll: Transformer,
+    out_path: Path,
+) -> None:
+    feats = footprint_features(candidates, dtm_transform, transformer_ll)
     out_path.write_text(json.dumps({"type": "FeatureCollection", "features": feats}, indent=2), encoding="utf-8")
+
+
+def write_candidates_gpkg(
+    candidates: List[Candidate],
+    dtm_transform: Any,
+    transformer_ll: Transformer,
+    out_path: Path,
+) -> Path:
+    """GeoPackage with a centroid layer and a footprint layer, for QGIS or ArcGIS."""
+    return write_gpkg(
+        out_path,
+        [
+            Layer("candidates", "Point", point_features(candidates), "MayaScan candidate centroids"),
+            Layer(
+                "candidate_footprints",
+                "Polygon",
+                footprint_features(candidates, dtm_transform, transformer_ll),
+                "Bounding boxes of the detected regions",
+            ),
+        ],
+    )
 
 
 def write_csv(candidates: List[Candidate], out_path: Path) -> None:

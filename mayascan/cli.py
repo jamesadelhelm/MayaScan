@@ -20,6 +20,15 @@ from mayascan.argtypes import (
 )
 from mayascan.params import Params
 from mayascan.pipeline import run_pipeline
+from mayascan.threedep import AreaRequest, BBox, default_cache_dir, find_datasets, load_index
+
+
+def arg_bbox(raw: str) -> BBox:
+    try:
+        return BBox.parse(raw)
+    except ValueError as exc:
+        raise argparse.ArgumentTypeError(str(exc)) from exc
+
 
 # CLI destination -> Params field, for options that simply override a default.
 _OVERRIDES = {
@@ -60,16 +69,47 @@ _OVERRIDES = {
     "label_top_n": "kml_label_top_n",
     "report_top_n": "report_top_n",
     "cutout_size_m": "cutout_size_m",
+    "view_radius_m": "view_radius_m",
 }
 
 
 def build_parser() -> argparse.ArgumentParser:
-    ap = argparse.ArgumentParser(description="MayaScan: LiDAR archaeology discovery pipeline")
+    ap = argparse.ArgumentParser(
+        prog="mayascan",
+        usage="%(prog)s (-i FILE | --bbox MIN_LON,MIN_LAT,MAX_LON,MAX_LAT) --name NAME [options]",
+        description="MayaScan: find and visualize subtle earthworks in airborne LiDAR.",
+        epilog=(
+            "Examples:\n"
+            "  mayascan -i tile.laz --name demo\n"
+            "  mayascan --bbox -91.188,43.090,-91.179,43.096 --list-datasets\n"
+            "  mayascan --bbox -91.188,43.090,-91.179,43.096 --name effigy"
+        ),
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
 
-    ap.add_argument("-i", "--input", required=True, help="Input LAZ/LAS file")
-    ap.add_argument("--name", required=True, help="Run name (folder under runs/)")
+    source = ap.add_mutually_exclusive_group(required=True)
+    source.add_argument("-i", "--input", help="Input LAZ/LAS file")
+    source.add_argument(
+        "--bbox",
+        type=arg_bbox,
+        help="Area to download from USGS 3DEP instead of a file: min_lon,min_lat,max_lon,max_lat (WGS84)",
+    )
+    ap.add_argument("--name", help="Run name (folder under runs/); required unless --list-datasets")
     ap.add_argument("--runs-dir", default="runs", help="Runs base directory")
     ap.add_argument("--overwrite", action="store_true", help="Allow deleting an existing run folder")
+
+    fetch = ap.add_argument_group("USGS 3DEP download (with --bbox)")
+    fetch.add_argument("--list-datasets", action="store_true", help="List 3DEP datasets covering --bbox and exit")
+    fetch.add_argument("--dataset", default=None, help="3DEP dataset name to use (default: best coverage, newest)")
+    fetch.add_argument(
+        "--all-classes",
+        action="store_true",
+        help="Download all point classes except noise and classify ground with SMRF (default: USGS ground class only)",
+    )
+    fetch.add_argument(
+        "--max-area-km2", type=arg_positive_float, default=10.0, help="Refuse boxes larger than this (default 10 km²)"
+    )
+    fetch.add_argument("--cache-dir", default=None, help="Where downloads are kept (default ~/.cache/mayascan)")
 
     ap.add_argument("--resolution-m", type=arg_positive_float, default=None, help="DTM raster resolution in meters (default 1.0)")
     ap.add_argument("--try-smrf", action="store_true", help="Try PDAL SMRF ground classification before DTM")
@@ -139,8 +179,12 @@ def build_parser() -> argparse.ArgumentParser:
     ap.add_argument("--label-top-n", type=arg_nonnegative_int, default=None, help="Override KML labeled top-N")
     ap.add_argument("--report-top-n", type=arg_nonnegative_int, default=None, help="Override report top-N table size")
 
-    # HTML / cutouts
+    # HTML / cutouts / views
     ap.add_argument("--no-html", action="store_true", help="Disable HTML report + cutout images")
+    ap.add_argument(
+        "--no-views", action="store_true", help="Skip terrain view GeoTIFFs (hillshade, slope, sky-view factor, openness)"
+    )
+    ap.add_argument("--view-radius-m", type=arg_positive_float, default=None, help="Search radius for sky-view factor and openness (default 10 m)")
 
     # Validation
     ap.add_argument(
@@ -183,12 +227,51 @@ def params_from_args(args: argparse.Namespace) -> Params:
             params.cluster_eps_m = float(args.cluster_eps)
     if args.no_html:
         params.html_report = False
+    if args.no_views:
+        params.terrain_views = False
     return params
 
 
-def main() -> None:
+def _print_datasets(bbox: BBox, cache_dir: Path) -> None:
+    datasets = find_datasets(bbox, load_index(cache_dir))
+    print(f"Box {bbox.as_text()} ({bbox.area_km2:.2f} km²)")
+    if not datasets:
+        print("No USGS 3DEP dataset covers this box.")
+        return
+    print(f"{'dataset':<44} {'year':>5} {'coverage':>9} {'pts/m²':>7} {'est. points':>13}")
+    for d in datasets:
+        year = "" if d.year is None else str(d.year)
+        print(
+            f"{d.name:<44} {year:>5} {d.coverage:>8.0%} {d.density_per_m2:>7.1f} {d.estimated_points(bbox):>13,}"
+        )
+    print(f"\nDefault choice: {datasets[0].name}. Use --dataset NAME to pick another.")
+
+
+def main(argv: list[str] | None = None) -> None:
     ap = build_parser()
-    args = ap.parse_args()
+    args = ap.parse_args(argv)
+    cache_dir = Path(args.cache_dir).expanduser() if args.cache_dir else default_cache_dir()
+
+    if args.list_datasets:
+        if args.bbox is None:
+            ap.error("--list-datasets needs --bbox")
+        _print_datasets(args.bbox, cache_dir)
+        return
+    if not args.name:
+        ap.error("--name is required")
+
+    area = None
+    try_smrf = args.try_smrf
+    if args.bbox is not None:
+        if args.bbox.area_km2 > args.max_area_km2:
+            ap.error(
+                f"--bbox covers {args.bbox.area_km2:.1f} km², more than --max-area-km2 {args.max_area_km2:g}. "
+                "Use a smaller box or raise the limit."
+            )
+        area = AreaRequest(args.bbox, args.dataset, ground_only=not args.all_classes, cache_dir=cache_dir)
+        try_smrf = try_smrf or args.all_classes
+    elif args.dataset or args.all_classes:
+        ap.error("--dataset and --all-classes only apply with --bbox")
 
     try:
         run_name = sanitize_run_name(args.name)
@@ -199,12 +282,13 @@ def main() -> None:
 
     run_pipeline(
         params=params_from_args(args),
-        input_path=Path(args.input).expanduser().resolve(),
+        input_path=Path(args.input).expanduser().resolve() if args.input else None,
         runs_dir=Path(args.runs_dir).expanduser().resolve(),
         run_name=run_name,
         overwrite=args.overwrite,
-        try_smrf=args.try_smrf,
+        try_smrf=try_smrf,
         validate_against=args.validate_against,
         match_radius_m=float(args.validate_match_radius_m),
         cutout_top_n=args.cutout_top_n,
+        area=area,
     )

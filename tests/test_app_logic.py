@@ -1,6 +1,6 @@
 import pandas as pd
 
-from presets import PRESET_VALUES
+from mayascan.presets import PRESET_VALUES
 from webapp.input_checks import parse_consensus_percentiles_csv, validate_auto_or_numeric
 from webapp.log_parsing import parse_values_used
 from webapp.quality import assess_run_quality, quality_action_hints
