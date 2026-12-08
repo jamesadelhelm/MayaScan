@@ -147,6 +147,13 @@ def test_cli_bbox_builds_area_request(tmp_path, monkeypatch):
     assert area.cache_dir == tmp_path
 
 
+def test_negative_bbox_value_is_not_read_as_an_option():
+    from mayascan.cli import _attach_bbox_values
+
+    argv = ["--bbox", "-91.19,43.08,-91.17,43.09", "--name", "x", "-i", "-not-a-bbox"]
+    assert _attach_bbox_values(argv) == ["--bbox=-91.19,43.08,-91.17,43.09", "--name", "x", "-i", "-not-a-bbox"]
+
+
 def test_view_options_reach_params():
     from mayascan.cli import params_from_args
 

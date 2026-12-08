@@ -247,9 +247,27 @@ def _print_datasets(bbox: BBox, cache_dir: Path) -> None:
     print(f"\nDefault choice: {datasets[0].name}. Use --dataset NAME to pick another.")
 
 
+def _attach_bbox_values(argv: list[str]) -> list[str]:
+    """Turn `--bbox -91.2,...` into `--bbox=-91.2,...`.
+
+    US longitudes are negative, and argparse before Python 3.14 reads a value that
+    starts with "-" and contains commas as another option.
+    """
+    out: list[str] = []
+    i = 0
+    while i < len(argv):
+        if argv[i] == "--bbox" and i + 1 < len(argv) and argv[i + 1].startswith("-") and "," in argv[i + 1]:
+            out.append(f"--bbox={argv[i + 1]}")
+            i += 2
+            continue
+        out.append(argv[i])
+        i += 1
+    return out
+
+
 def main(argv: list[str] | None = None) -> None:
     ap = build_parser()
-    args = ap.parse_args(argv)
+    args = ap.parse_args(_attach_bbox_values(sys.argv[1:] if argv is None else list(argv)))
     cache_dir = Path(args.cache_dir).expanduser() if args.cache_dir else default_cache_dir()
 
     if args.list_datasets:
