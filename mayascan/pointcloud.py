@@ -218,10 +218,13 @@ class CloudHeader:
 
 def read_header(path: Path) -> CloudHeader:
     """Read a LAS/LAZ header with ``pdal info --metadata`` (fast: no points are read)."""
-    proc = subprocess.run(
-        ["pdal", "info", "--metadata", str(path)],
-        stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, timeout=120,
-    )
+    try:
+        proc = subprocess.run(
+            ["pdal", "info", "--metadata", str(path)],
+            stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, timeout=120,
+        )
+    except (OSError, subprocess.TimeoutExpired) as exc:  # PDAL missing, or a header that never comes back
+        raise RuntimeError(f"Could not read the header of {path}: {exc}") from exc
     if proc.returncode != 0:
         raise RuntimeError(f"Could not read the header of {path}: {(proc.stderr or '').strip()[:300]}")
     meta = json.loads(proc.stdout or "{}").get("metadata", {})
