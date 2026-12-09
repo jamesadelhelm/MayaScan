@@ -37,8 +37,22 @@ jobs:
       - uses: conda-incubator/setup-miniconda@v3
         with:
           miniforge-version: latest
-          python-version: "3.12"
+          environment-file: environment.yml
           activate-environment: mayascan
-      - run: conda install -y -c conda-forge pdal
       - run: pip install -r requirements-dev.txt
+      - run: mayascan --version && pdal --version
       - run: pytest -m integration
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t mayascan .
+      - run: docker run --rm mayascan --version
+      - name: Scan the bundled tile inside the image
+        run: |
+          mkdir -p out
+          docker run --rm -v "$PWD/out":/work mayascan \
+            -i /opt/mayascan/data/lidar/sample.laz --name demo --runs-dir /work/runs --no-html
+          test -s out/runs/demo/candidates.csv
+          test "$(wc -l < out/runs/demo/candidates.csv)" -gt 10

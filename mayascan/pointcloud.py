@@ -14,6 +14,19 @@ from pyproj import CRS, Transformer
 from mayascan.geo import _utm_epsg_from_lonlat
 from mayascan.log import LOG, run_cmd
 
+PDAL_INSTALL_HINT = (
+    "PDAL is not installed or not on PATH. Install it with `conda install -c conda-forge pdal` "
+    "(or `brew install pdal` on macOS), create the full environment with `conda env create -f environment.yml`, "
+    "or run the Docker image (see the README)."
+)
+
+
+def pdal_available() -> bool:
+    """Whether the ``pdal`` command can be run."""
+    import shutil
+
+    return shutil.which("pdal") is not None
+
 
 def pdal_version() -> str:
     try:

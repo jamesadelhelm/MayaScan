@@ -1,0 +1,37 @@
+# Changelog
+
+Recall figures are from the US mound benchmark's held-out test sites at the default output, next to what the same number of random candidates would find. See [docs/VALIDATION.md](docs/VALIDATION.md).
+
+## 0.3.0 (2026-12-09)
+
+Detection
+- Mounds are found by topographic prominence: how far the ground drops from a summit before it joins higher ground. Held-out recall 68% against 9% for random candidates, up from 15% for the local relief model.
+- Mounds on slopes are found by fitting a dome above the local surface. Rows of conical mounds on sloping ridge crests at Effigy Mounds are now detected. Linear mounds on slopes are still mostly missed.
+- Results no longer depend on where a raster or survey tile ends: DTM grids are snapped to whole cells, PDAL's search radius can no longer tie, and nodata beyond the edge of the data is treated like the raster edge. Held-out recall 71% against 9%.
+
+Data and scale
+- Areas over 10 km² are surveyed in overlapping tiles and merged into one candidate list, one report, and DTM and terrain-view mosaics.
+- A folder of LAS/LAZ files is surveyed as one area (`-i folder/`).
+- Files in feet (such as US State Plane), in degrees, or in a mix of coordinate systems are converted to metres.
+- Survey tiles run in parallel (`--jobs`), and interrupted surveys continue where they stopped (`--resume`).
+- The app runs large boxes and folders as surveys and opens their results.
+
+Installation
+- `environment.yml` installs everything, PDAL included, with conda. A Dockerfile runs the command and the app with nothing else installed.
+- `mayascan --version`, and a clear message with install instructions when PDAL is missing.
+
+Benchmarks
+- `benchmarks/us_mounds.py`: 188 mounds mapped at 27 US sites, split into tuning and held-out test sites.
+- `benchmarks/slope_mounds.py`: synthetic mounds planted into real DTMs by slope class.
+
+## 0.2.0 (2026-12-08)
+
+- `mayascan --bbox` streams USGS 3DEP ground points for any US area.
+- Terrain views as GeoTIFFs: hillshade, multi-direction hillshade, slope, sky-view factor, openness.
+- GeoPackage export of candidate points and footprints.
+- Installable `mayascan` command.
+
+## 0.1.0
+
+- Local relief model detector, Streamlit app, HTML and Markdown reports.
+- The Belize demo and the early recall claims were retracted in December 2026; see [docs/VALIDATION.md](docs/VALIDATION.md).

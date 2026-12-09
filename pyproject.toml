@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "mayascan"
-version = "0.2.0"
+version = "0.3.0"
 description = "Find and visualize subtle earthworks in airborne LiDAR, from a local file or any USGS 3DEP area."
 readme = "README.md"
 requires-python = ">=3.10"
@@ -52,4 +52,7 @@ ignore = ["B905"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]
-markers = ["integration: end-to-end runs that need the PDAL CLI"]
+markers = [
+    "integration: end-to-end runs that need the PDAL CLI",
+    "needs_pdal_check: runs the real PDAL availability check",
+]

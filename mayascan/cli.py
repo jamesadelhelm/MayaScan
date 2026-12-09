@@ -5,6 +5,7 @@ import argparse
 import sys
 from pathlib import Path
 
+from mayascan import __version__
 from mayascan.argtypes import (
     arg_cluster_eps_spec,
     arg_ge_one_float,
@@ -20,6 +21,7 @@ from mayascan.argtypes import (
 )
 from mayascan.params import DETECTORS, Params
 from mayascan.pipeline import InputError, run_pipeline
+from mayascan.pointcloud import PDAL_INSTALL_HINT, pdal_available
 from mayascan.survey import DEFAULT_TILE_M, TILE_ABOVE_KM2, default_jobs, run_folder_survey, run_survey
 from mayascan.threedep import AreaRequest, BBox, default_cache_dir, find_datasets, load_index
 
@@ -92,6 +94,7 @@ def build_parser() -> argparse.ArgumentParser:
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
 
+    ap.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     source = ap.add_mutually_exclusive_group(required=True)
     source.add_argument(
         "-i", "--input",
@@ -326,6 +329,8 @@ def main(argv: list[str] | None = None) -> None:
         return
     if not args.name:
         ap.error("--name is required")
+    if not pdal_available():
+        ap.error(PDAL_INSTALL_HINT)
 
     area = None
     try_smrf = args.try_smrf

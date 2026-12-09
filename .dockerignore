@@ -1,0 +1,13 @@
+.git
+venv
+runs
+build
+*.egg-info
+**/__pycache__
+.pytest_cache
+.ruff_cache
+data/lidar/*
+!data/lidar/sample.laz
+benchmarks
+tests
+docs

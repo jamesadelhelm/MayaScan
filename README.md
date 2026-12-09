@@ -54,14 +54,26 @@ The original Local Relief Model detector is still available with `--detector lrm
 
 ## Quick start
 
-Requires Python 3.10+ and [PDAL](https://pdal.io) (`brew install pdal`, or `conda install -c conda-forge pdal`).
+MayaScan needs Python 3.10+ and [PDAL](https://pdal.io). Pick one way to install:
 
 ```bash
 git clone https://github.com/jamesadelhelm/MayaScan.git
 cd MayaScan
+
+# 1. Conda: everything, PDAL included, in one environment
+conda env create -f environment.yml && conda activate mayascan
+
+# 2. Or pip, with PDAL installed separately (brew install pdal, or conda install -c conda-forge pdal)
 python -m venv venv && source venv/bin/activate
-pip install -e ".[app]"       # installs the `mayascan` command and the app
+pip install -e ".[app]"
+
+# 3. Or Docker, with nothing else to install
+docker build -t mayascan .
+docker run --rm -v "$PWD":/work mayascan -i /work/tile.laz --name demo --runs-dir /work/runs
+docker run --rm -p 8501:8501 -v "$PWD/runs":/opt/mayascan/runs mayascan app   # the app, at localhost:8501
 ```
+
+`mayascan --version` confirms the install. If PDAL is missing, `mayascan` says how to install it.
 
 ### Any area in the United States
 
@@ -186,6 +198,9 @@ tests/           Unit and integration tests
 benchmarks/      Synthetic and real-terrain benchmarks
 docs/            Methods and validation
 data/lidar/      Bundled demo tile
+environment.yml  Conda environment, PDAL included
+Dockerfile       Container with the command and the app
+CHANGELOG.md     What changed in each version
 ```
 
 Built with PDAL, NumPy, SciPy, Rasterio, PyProj, Shapely, scikit-learn, Pandas, Matplotlib, and Streamlit. LiDAR data: USGS 3D Elevation Program (public domain).

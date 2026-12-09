@@ -98,3 +98,16 @@ def test_cli_values_reach_params():
     assert (params.cluster_eps_mode, params.cluster_eps_m) == ("fixed", 80.0)
     assert params.consensus_percentiles == (90.0, 91.0)
     assert not params.consensus_enabled and params.detect_depressions and not params.html_report
+
+
+@pytest.mark.needs_pdal_check
+def test_cli_explains_how_to_install_pdal(monkeypatch, capsys):
+    from mayascan import __version__, cli
+
+    monkeypatch.setattr(cli, "pdal_available", lambda: False)
+    with pytest.raises(SystemExit):
+        cli.main(["-i", "data/lidar/sample.laz", "--name", "x"])
+    assert "conda install -c conda-forge pdal" in capsys.readouterr().err
+    with pytest.raises(SystemExit):
+        cli.main(["--version"])
+    assert __version__ in capsys.readouterr().out
