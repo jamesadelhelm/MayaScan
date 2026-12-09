@@ -56,3 +56,8 @@ jobs:
             -i /opt/mayascan/data/lidar/sample.laz --name demo --runs-dir /work/runs --no-html
           test -s out/runs/demo/candidates.csv
           test "$(wc -l < out/runs/demo/candidates.csv)" -gt 10
+      - name: Start the app inside the image
+        run: |
+          docker run -d --name app -p 8501:8501 mayascan app
+          for i in $(seq 1 30); do curl -fs http://localhost:8501/_stcore/health && exit 0; sleep 2; done
+          docker logs app; exit 1
