@@ -1,4 +1,4 @@
-"""Tiled surveys: tile planning, and a stubbed end-to-end survey with mounds on tile seams."""
+"""Tiled surveys of 3DEP boxes and of folders of LAS/LAZ files: planning, and stubbed end-to-end runs."""
 import csv
 import json
 import math
@@ -6,7 +6,7 @@ import math
 import numpy as np
 import pytest
 import rasterio
-from pyproj import Transformer
+from pyproj import CRS, Transformer
 from rasterio.transform import from_origin
 from shapely.geometry import Polygon, box
 
@@ -137,3 +137,135 @@ def test_survey_skips_tiles_without_data(tmp_path, monkeypatch):
 def test_survey_needs_the_prominence_detector(tmp_path):
     with pytest.raises(ValueError):
         survey.run_survey(Params(detector="lrm"), BOX, tmp_path, "x", dataset="TEST")
+
+
+# --- Folder surveys -----------------------------------------------------------------------------
+
+UTM15 = CRS.from_epsg(32615).to_wkt()
+
+
+def test_scan_rejects_files_a_survey_cannot_grid(tmp_path, monkeypatch):
+    headers = {}
+    monkeypatch.setattr(survey, "point_cloud_extent", lambda p: headers[p.name])
+    a, b = tmp_path / "a.laz", tmp_path / "b.laz"
+
+    headers.update({"a.laz": ((0, 0, 10, 10), UTM15, 5), "b.laz": ((10, 0, 20, 10), UTM15, 0)})
+    files, crs = survey.scan_point_clouds([a, b])
+    assert [f.path.name for f in files] == ["a.laz"] and crs.to_epsg() == 32615  # the empty file is left out
+
+    for bad, message in [
+        (None, "no coordinate system"),
+        (CRS.from_epsg(4326).to_wkt(), "projected CRS in metres"),
+        (CRS.from_epsg(2236).to_wkt(), "projected CRS in metres"),  # Florida East, US survey feet
+        (CRS.from_epsg(32616).to_wkt(), "share one CRS"),
+    ]:
+        headers["b.laz"] = ((10, 0, 20, 10), bad, 5)
+        with pytest.raises(ValueError, match=message):
+            survey.scan_point_clouds([a, b])
+    with pytest.raises(ValueError, match="No .las"):
+        survey.scan_point_clouds([])
+
+
+def test_folder_survey_crops_only_overlapping_files_and_skips_gaps(tmp_path, monkeypatch):
+    folder = tmp_path / "delivery"
+    (folder / "sub").mkdir(parents=True)
+    extents = {  # two adjacent files, then a gap, then a third
+        "west.laz": (640000.0, 4770000.0, 640300.0, 4770300.0),
+        "EAST.LAZ": (640300.0, 4770000.0, 640600.0, 4770300.0),
+        "sub/far.las": (642000.0, 4770000.0, 642300.0, 4770300.0),
+    }
+    for name in extents:
+        (folder / name).write_bytes(b"")
+    (folder / "notes.txt").write_text("not a point cloud")
+    mounds = [(640300.0, 4770150.0), (640150.0, 4770100.0), (642150.0, 4770150.0)]  # the first on the file seam
+
+    def header(path):
+        return extents[str(path.relative_to(folder))], UTM15, 1000
+
+    crops = []
+
+    def fake_crop(paths, rect, out_path):
+        crops.append(({str(p.relative_to(folder)) for p in paths}, rect))
+        return 1000
+
+    def fake_build_dtm(laz_path, out_dtm_tif, tmp_dir, resolution_m, try_smrf, bounds=None, **kwargs):
+        x0, y0, x1, y1 = bounds
+        w, h = int(round(x1 - x0)), int(round(y1 - y0))
+        xs, ys = np.meshgrid(x0 + 0.5 + np.arange(w), y1 - 0.5 - np.arange(h))
+        z = ground(xs, ys, mounds)
+        covered = np.zeros(z.shape, bool)
+        for ex in extents.values():
+            covered |= (xs >= ex[0]) & (xs < ex[2]) & (ys >= ex[1]) & (ys < ex[3])
+        z[~covered] = -9999.0
+        profile = {"driver": "GTiff", "height": h, "width": w, "count": 1, "dtype": "float32",
+                   "crs": "EPSG:32615", "transform": from_origin(x0, y1, 1.0, 1.0), "nodata": -9999.0}
+        with rasterio.open(out_dtm_tif, "w", **profile) as dst:
+            dst.write(z, 1)
+
+    monkeypatch.setattr(survey, "point_cloud_extent", header)
+    monkeypatch.setattr(survey, "crop_point_clouds", fake_crop)
+    monkeypatch.setattr(survey, "build_dtm_from_laz", fake_build_dtm)
+    monkeypatch.setattr(survey, "check_point_cloud_density", lambda *a, **k: 8.0)
+    monkeypatch.setattr(survey, "pdal_version", lambda: "pdal (stub)")
+
+    out = survey.run_folder_survey(
+        Params(view_radius_m=5.0, html_report=False), folder, tmp_path / "runs", "folder",
+        tile_m=300.0, overlap_m=100.0,
+    )
+    meta = json.loads((out / "run_params.json").read_text())
+    assert meta["crs"] == "EPSG:32615" and len(meta["input_files"]) == 3
+    tiles = {t["tile"]: t for t in meta["tiles"]}
+    assert len(tiles) == 8  # 2300 m wide in 300 m tiles, one row
+    for name, t in tiles.items():
+        core = t["core"]
+        extent = (core[0] - 100, core[1] - 100, core[2] + 100, core[3] + 100)
+        wanted = {n for n, ex in extents.items() if survey._overlaps(ex, extent)}
+        assert (t["status"] == "ok") == bool(wanted), name
+    for used, rect in crops:  # each crop reads exactly the files that reach its tile
+        assert used == {n for n, ex in extents.items() if survey._overlaps(ex, rect)}
+    assert {"west.laz", "EAST.LAZ"} in [u for u, _ in crops]  # a tile on the file seam reads both
+
+    rows = list(csv.DictReader((out / "candidates.csv").open()))
+    to_utm = Transformer.from_crs("EPSG:4326", "EPSG:32615", always_xy=True)
+    pts = [to_utm.transform(float(r["lon"]), float(r["lat"])) for r in rows]
+    for mx, my in mounds:
+        assert sum(math.hypot(p[0] - mx, p[1] - my) < 3.0 for p in pts) == 1, (mx, my)
+    assert len(rows) == len(mounds)
+    with rasterio.open(out / "dtm.vrt") as vrt:
+        assert vrt.crs.to_epsg() == 32615 and vrt.bounds.left == 640000.0 and vrt.bounds.right == 642300.0
+
+
+def test_folder_survey_checks_files_before_making_a_run(tmp_path):
+    (tmp_path / "empty").mkdir()
+    with pytest.raises(ValueError, match="No .las"):
+        survey.run_folder_survey(Params(), tmp_path / "empty", tmp_path / "runs", "x")
+    assert not (tmp_path / "runs").exists()
+
+
+def test_cli_surveys_an_input_folder(tmp_path, monkeypatch):
+    from mayascan import cli
+
+    seen = {}
+    monkeypatch.setattr(cli, "run_folder_survey", lambda **kw: seen.update(kw))
+    (tmp_path / "tiles").mkdir()
+    cli.main(["-i", str(tmp_path / "tiles"), "--name", "f", "--tile-km", "0.5"])
+    assert seen["folder"] == (tmp_path / "tiles").resolve() and seen["tile_m"] == 500.0
+    one = tmp_path / "one.laz"
+    one.write_bytes(b"")
+    with pytest.raises(SystemExit):
+        cli.main(["-i", str(one), "--name", "f", "--tile-km", "0.5"])
+
+
+def test_runs_never_overwrite_or_nest_in_the_input(tmp_path, monkeypatch):
+    from mayascan.pipeline import InputError, run_pipeline
+
+    folder = tmp_path / "data"
+    folder.mkdir()
+    (folder / "a.laz").write_bytes(b"keep me")
+    with pytest.raises(InputError, match="would contain the input"):
+        survey.run_folder_survey(Params(), folder, tmp_path, "data", overwrite=True)
+    with pytest.raises(InputError, match="inside the input folder"):
+        survey.run_folder_survey(Params(), folder, folder / "runs", "x")
+    with pytest.raises(InputError, match="would contain the input"):
+        run_pipeline(Params(), folder / "a.laz", tmp_path, "data", overwrite=True)
+    assert (folder / "a.laz").read_bytes() == b"keep me"

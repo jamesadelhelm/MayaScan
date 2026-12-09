@@ -192,3 +192,46 @@ def build_dtm_from_laz(
     if not out_dtm_tif.exists():
         raise RuntimeError(f"DTM did not get written (expected {out_dtm_tif})")
 
+
+
+def point_cloud_extent(path: Path) -> Tuple[Tuple[float, float, float, float], Optional[str], int]:
+    """A LAS/LAZ file's header extent (min_x, min_y, max_x, max_y), horizontal CRS as WKT, and point count.
+
+    Reads only the header, so it is fast on large files.
+    """
+    proc = subprocess.run(
+        ["pdal", "info", "--metadata", str(path)],
+        stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, timeout=120,
+    )
+    if proc.returncode != 0:
+        raise RuntimeError(f"Could not read the header of {path}: {(proc.stderr or '').strip()[:300]}")
+    meta = json.loads(proc.stdout or "{}").get("metadata", {})
+    try:
+        rect = (float(meta["minx"]), float(meta["miny"]), float(meta["maxx"]), float(meta["maxy"]))
+    except (KeyError, TypeError, ValueError) as exc:
+        raise RuntimeError(f"{path} has no extent in its header") from exc
+    srs = meta.get("srs") or {}
+    wkt = srs.get("horizontal") or srs.get("wkt") or None
+    return rect, wkt, int(meta.get("count") or 0)
+
+
+def crop_point_clouds(paths: List[Path], rect: Tuple[float, float, float, float], out_path: Path) -> int:
+    """Write the points of several LAS/LAZ files that fall inside ``rect`` to one LAZ file.
+
+    Returns the number of points written.
+    """
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    x0, y0, x1, y1 = rect
+    pipeline: List[Dict[str, Any]] = [{"type": "readers.las", "filename": str(p)} for p in paths]
+    pipeline += [
+        {"type": "filters.merge"},
+        {"type": "filters.crop", "bounds": f"([{x0},{x1}],[{y0},{y1}])"},
+        {"type": "writers.las", "filename": str(out_path), "compression": "laszip", "minor_version": 4},
+    ]
+    spec = out_path.with_suffix(".json")
+    spec.write_text(json.dumps({"pipeline": pipeline}, indent=2), encoding="utf-8")
+    run_cmd(["pdal", "pipeline", str(spec)])
+    if not out_path.exists():
+        raise RuntimeError(f"Cropped point cloud was not written ({out_path})")
+    _, _, count = point_cloud_extent(out_path)
+    return count

@@ -1,7 +1,10 @@
 """Surveys: areas larger than one tile, processed tile by tile on one grid.
 
-The area is cut into square tiles on a single UTM grid. Each tile is
-downloaded with an overlap around it, gridded onto the survey's grid, and run
+A survey covers either a WGS84 box of USGS 3DEP data or a folder of LAS/LAZ
+files. The area is cut into square tiles on one grid: the box's UTM zone, or
+the files' own projected CRS. Each tile's points (downloaded, or cropped from
+the files it overlaps) are taken with an overlap around it, gridded onto the
+survey's grid, and run
 through the prominence detector and terrain views. A candidate is kept only
 by the tile whose core (the tile without its overlap) contains it, so every
 place belongs to exactly one tile. The overlap is wider than the prominence
@@ -21,7 +24,7 @@ import time
 from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 from types import SimpleNamespace
-from typing import Any, Dict, List, Optional, Sequence, Tuple
+from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
 from xml.sax.saxutils import escape
 
 import numpy as np
@@ -37,6 +40,7 @@ from mayascan.html_report import write_html_report
 from mayascan.log import LOG, configure_runtime_cache_dirs, setup_logging
 from mayascan.params import Params
 from mayascan.pipeline import (
+    InputError,
     _build_terrain,
     _cluster_mounds,
     _export_gis,
@@ -44,7 +48,13 @@ from mayascan.pipeline import (
     _prepare_run_dir,
 )
 from mayascan.plots import generate_candidate_panels
-from mayascan.pointcloud import build_dtm_from_laz, check_point_cloud_density, pdal_version
+from mayascan.pointcloud import (
+    build_dtm_from_laz,
+    check_point_cloud_density,
+    crop_point_clouds,
+    pdal_version,
+    point_cloud_extent,
+)
 from mayascan.reports import update_manifest
 from mayascan.threedep import AreaRequest, BBox, choose_dataset, default_cache_dir, load_index
 from mayascan.views import ViewSettings, write_views
@@ -62,7 +72,7 @@ class Tile:
     col: int
     core: Rect     # the part of the survey this tile is responsible for
     extent: Rect   # core plus overlap: what is downloaded and gridded
-    bbox: BBox     # WGS84 box enclosing the extent, for the download
+    bbox: Optional[BBox] = None  # WGS84 box enclosing the extent, for 3DEP downloads
 
     @property
     def name(self) -> str:
@@ -71,10 +81,14 @@ class Tile:
 
 @dataclass(frozen=True)
 class SurveyPlan:
-    epsg: int
+    crs: CRS
     res_m: float
-    area: Rect     # the survey grid: the box's UTM envelope, snapped outward to whole cells
+    area: Rect     # the survey grid: the area's envelope, snapped outward to whole cells
     tiles: List[Tile]
+
+    @property
+    def epsg(self) -> Optional[int]:
+        return self.crs.to_epsg()
 
     @property
     def width(self) -> int:
@@ -98,26 +112,25 @@ def _ring(rect: Rect, n: int = 16) -> Tuple[np.ndarray, np.ndarray]:
     return xs, ys
 
 
-def plan_survey(
-    bbox: BBox, res_m: float = 1.0, tile_m: float = DEFAULT_TILE_M, overlap_m: float = DEFAULT_OVERLAP_M
+def _snap_down(v: float, step: float) -> float:
+    return math.floor(v / step + 1e-9) * step
+
+
+def _snap_up(v: float, step: float) -> float:
+    return math.ceil(v / step - 1e-9) * step
+
+
+def plan_grid(
+    envelope: Rect, crs: CRS, res_m: float, tile_m: float, overlap_m: float, with_lonlat: bool = False
 ) -> SurveyPlan:
-    """Cut a WGS84 box into tiles on one UTM grid."""
+    """Cut an envelope in a projected CRS into tiles on one grid of ``res_m`` cells."""
     if tile_m <= 0 or overlap_m < 0:
         raise ValueError("Tile size must be positive and overlap non-negative.")
-    epsg = _utm_epsg_from_lonlat(*bbox.center)
-    to_utm = Transformer.from_crs("EPSG:4326", f"EPSG:{epsg}", always_xy=True)
-    to_ll = Transformer.from_crs(f"EPSG:{epsg}", "EPSG:4326", always_xy=True)
-    xs, ys = to_utm.transform(*_ring((bbox.min_lon, bbox.min_lat, bbox.max_lon, bbox.max_lat)))
-
-    def snap_down(v: float, step: float) -> float:
-        return math.floor(v / step) * step
-
-    def snap_up(v: float, step: float) -> float:
-        return math.ceil(v / step) * step
-
-    area = (snap_down(min(xs), res_m), snap_down(min(ys), res_m), snap_up(max(xs), res_m), snap_up(max(ys), res_m))
-    tile_m = snap_up(tile_m, res_m)
-    overlap_m = snap_up(overlap_m, res_m)
+    area = (_snap_down(envelope[0], res_m), _snap_down(envelope[1], res_m),
+            _snap_up(envelope[2], res_m), _snap_up(envelope[3], res_m))
+    tile_m = _snap_up(tile_m, res_m)
+    overlap_m = _snap_up(overlap_m, res_m)
+    to_ll = Transformer.from_crs(crs, "EPSG:4326", always_xy=True) if with_lonlat else None
     n_cols = max(1, math.ceil((area[2] - area[0]) / tile_m - 1e-9))
     n_rows = max(1, math.ceil((area[3] - area[1]) / tile_m - 1e-9))
     tiles = []
@@ -129,11 +142,81 @@ def plan_survey(
             right = min(area[2], left + tile_m)
             core = (left, bottom, right, top)
             extent = (left - overlap_m, bottom - overlap_m, right + overlap_m, top + overlap_m)
-            pad = 2.0 * res_m  # so the download also covers the extent's corner cells
-            lons, lats = to_ll.transform(*_ring((extent[0] - pad, extent[1] - pad, extent[2] + pad, extent[3] + pad)))
-            tile_bbox = BBox(float(min(lons)), float(min(lats)), float(max(lons)), float(max(lats)))
+            tile_bbox = None
+            if to_ll is not None:
+                pad = 2.0 * res_m  # so the download also covers the extent's corner cells
+                lons, lats = to_ll.transform(*_ring((extent[0] - pad, extent[1] - pad, extent[2] + pad, extent[3] + pad)))
+                tile_bbox = BBox(float(min(lons)), float(min(lats)), float(max(lons)), float(max(lats)))
             tiles.append(Tile(r, c, core, extent, tile_bbox))
-    return SurveyPlan(epsg, float(res_m), area, tiles)
+    return SurveyPlan(crs, float(res_m), area, tiles)
+
+
+def plan_survey(
+    bbox: BBox, res_m: float = 1.0, tile_m: float = DEFAULT_TILE_M, overlap_m: float = DEFAULT_OVERLAP_M
+) -> SurveyPlan:
+    """Cut a WGS84 box into tiles on one UTM grid."""
+    crs = CRS.from_epsg(_utm_epsg_from_lonlat(*bbox.center))
+    to_utm = Transformer.from_crs("EPSG:4326", crs, always_xy=True)
+    xs, ys = to_utm.transform(*_ring((bbox.min_lon, bbox.min_lat, bbox.max_lon, bbox.max_lat)))
+    return plan_grid((min(xs), min(ys), max(xs), max(ys)), crs, res_m, tile_m, overlap_m, with_lonlat=True)
+
+
+@dataclass(frozen=True)
+class PointFile:
+    path: Path
+    extent: Rect
+    points: int
+
+
+def find_point_clouds(folder: Path) -> List[Path]:
+    """LAS/LAZ files in a folder and its subfolders, in a stable order."""
+    return sorted(p for p in folder.rglob("*") if p.is_file() and p.suffix.lower() in (".las", ".laz"))
+
+
+def _linear_unit(crs: CRS) -> str:
+    axes = crs.axis_info
+    return axes[0].unit_name if axes else ""
+
+
+def scan_point_clouds(paths: Sequence[Path]) -> Tuple[List[PointFile], CRS]:
+    """Read every file's header; all files must share one projected CRS in metres."""
+    if not paths:
+        raise InputError("No .las or .laz files found.")
+    files: List[PointFile] = []
+    crs: Optional[CRS] = None
+    for path in paths:
+        rect, wkt, count = point_cloud_extent(path)
+        if not wkt:
+            raise InputError(f"{path.name} has no coordinate system in its header. Assign one, e.g. with "
+                             "pdal translate --writers.las.a_srs EPSG:xxxx.")
+        file_crs = CRS.from_wkt(wkt)
+        if file_crs.is_geographic or _linear_unit(file_crs) not in ("metre", "meter"):
+            raise InputError(f"{path.name} is in {file_crs.name}; surveys need a projected CRS in metres "
+                             "(reproject with pdal translate and filters.reprojection).")
+        if crs is None:
+            crs = file_crs
+        elif not file_crs.equals(crs, ignore_axis_order=True):
+            raise InputError(f"{path.name} is in {file_crs.name} but {paths[0].name} is in {crs.name}; "
+                             "all files of a survey must share one CRS.")
+        if count > 0:
+            files.append(PointFile(path, rect, count))
+    if not files or crs is None:
+        raise InputError("None of the files contains points.")
+    return files, crs
+
+
+def plan_folder(
+    files: Sequence[PointFile], crs: CRS, res_m: float = 1.0,
+    tile_m: float = DEFAULT_TILE_M, overlap_m: float = DEFAULT_OVERLAP_M,
+) -> SurveyPlan:
+    """Tiles over the union of the files' extents, in the files' CRS."""
+    envelope = (min(f.extent[0] for f in files), min(f.extent[1] for f in files),
+                max(f.extent[2] for f in files), max(f.extent[3] for f in files))
+    return plan_grid(envelope, crs, res_m, tile_m, overlap_m)
+
+
+def _overlaps(a: Rect, b: Rect) -> bool:
+    return a[0] < b[2] and b[0] < a[2] and a[1] < b[3] and b[1] < a[3]
 
 
 def in_rect(x: float, y: float, rect: Rect) -> bool:
@@ -195,20 +278,26 @@ def write_vrt(path: Path, plan: SurveyPlan, sources: Sequence[Tuple[Path, Tile]]
     return path
 
 
+# Gives a tile's points as (LAZ path, description); raises RuntimeError when the tile has none.
+PointSource = Callable[[Tile, Path], Tuple[Path, str]]
+
+
 def _process_tile(
-    tile: Tile, plan: SurveyPlan, tile_dir: Path, params: Params, request: AreaRequest, try_smrf: bool
+    tile: Tile, plan: SurveyPlan, tile_dir: Path, params: Params, points: PointSource, ground_only: bool, try_smrf: bool
 ) -> Tuple[List[Candidate], Dict[str, Any]]:
-    """Download, grid and search one tile. Returns its core candidates in survey pixel coordinates."""
-    laz, source = request.fetch()
-    density = check_point_cloud_density(laz, params.dtm_resolution_m, ground_only=request.ground_only)
+    """Grid and search one tile. Returns its core candidates in survey pixel coordinates."""
+    laz, source = points(tile, tile_dir)
+    density = check_point_cloud_density(laz, params.dtm_resolution_m, ground_only=ground_only)
     dtm_path = tile_dir / "dtm.tif"
     build_dtm_from_laz(
         laz_path=laz, out_dtm_tif=dtm_path, tmp_dir=tile_dir / "_tmp", resolution_m=params.dtm_resolution_m,
         try_smrf=try_smrf, smrf_scalar=params.smrf_scalar, smrf_slope=params.smrf_slope,
         smrf_threshold=params.smrf_threshold, smrf_window=params.smrf_window, bounds=tile.extent,
     )
+    if tile_dir.resolve() in laz.resolve().parents:  # a crop made for this tile, not a cached download
+        laz.unlink(missing_ok=True)
     # A survey tile may be mostly water or outside the survey's data; keep whatever land it has.
-    terrain = _build_terrain(dtm_path, tile_dir, params, min_coverage=0.0)
+    terrain = _build_terrain(dtm_path, tile_dir, params, min_coverage=0.0, warn_coverage=0.0)
     if params.terrain_views:
         write_views(
             terrain.dtm, float(terrain.res_m), terrain.profile, tile_dir / "views",
@@ -261,51 +350,44 @@ def _cutouts(out_dir: Path, run_name: str, candidates: List[Candidate], params: 
         c.img_relpath = local.img_relpath
 
 
-def run_survey(
-    params: Params,
-    bbox: BBox,
-    runs_dir: Path,
-    run_name: str,
-    overwrite: bool = False,
-    dataset: Optional[str] = None,
-    ground_only: bool = True,
-    try_smrf: bool = False,
-    cache_dir: Optional[Path] = None,
-    tile_m: float = DEFAULT_TILE_M,
-    overlap_m: float = DEFAULT_OVERLAP_M,
-    cutout_top_n: Optional[int] = None,
-) -> Path:
-    """Run a tiled survey of a 3DEP box and return the run directory."""
+def _start(
+    runs_dir: Path, run_name: str, overwrite: bool, params: Params, inputs: Sequence[Path] = ()
+) -> Tuple[Path, float]:
     if params.detector != "prominence":
         raise ValueError("Tiled surveys use the prominence detector; the LRM detector's thresholds depend on each tile.")
-    out_dir = _prepare_run_dir(runs_dir, run_name, overwrite)
+    out_dir = _prepare_run_dir(runs_dir, run_name, overwrite, inputs)
     setup_logging(out_dir)
     configure_runtime_cache_dirs(out_dir)
-    t0 = time.perf_counter()
     if params.detect_depressions:
         LOG.warning("Depression detection is not available in tiled surveys; skipping it.")
-    plan = plan_survey(bbox, params.dtm_resolution_m, tile_m, overlap_m)
-    LOG.info(
-        "Survey of %s (%.1f km²): %d tiles of %.0f m with %.0f m overlap, EPSG:%d",
-        bbox.as_text(), bbox.area_km2, len(plan.tiles), tile_m, overlap_m, plan.epsg,
-    )
-    pdal_ver = pdal_version()
-    cache = cache_dir or default_cache_dir()
-    # One dataset for the whole survey where it reaches, so tiles do not mix surveys at random.
-    primary = dataset or choose_dataset(bbox, load_index(cache)).name
-    LOG.info("Survey dataset: %s%s", primary, "" if dataset else " (other datasets only where it has no coverage)")
-    smrf = bool(try_smrf) and not ground_only  # never reclassify USGS ground points
+    return out_dir, time.perf_counter()
 
+
+def _survey_tiles(
+    out_dir: Path,
+    t0: float,
+    plan: SurveyPlan,
+    params: Params,
+    runs_dir: Path,
+    run_name: str,
+    points: PointSource,
+    ground_only: bool,
+    try_smrf: bool,
+    label: str,
+    summary_extra: Dict[str, Any],
+    cutout_top_n: Optional[int],
+) -> Path:
+    """Process every tile of a plan, then write the merged outputs."""
+    pdal_ver = pdal_version()
     candidates: List[Candidate] = []
     records: List[Dict[str, Any]] = []
     for i, tile in enumerate(plan.tiles, start=1):
-        LOG.info("Tile %s (%d of %d): %s", tile.name, i, len(plan.tiles), tile.bbox.as_text())
+        LOG.info("Tile %s (%d of %d)%s", tile.name, i, len(plan.tiles), f": {tile.bbox.as_text()}" if tile.bbox else "")
         tile_dir = out_dir / "tiles" / tile.name
         tile_dir.mkdir(parents=True, exist_ok=True)
-        request = AreaRequest(tile.bbox, dataset, ground_only=ground_only, cache_dir=cache, epsg=plan.epsg, prefer=primary)
         try:
-            kept, record = _process_tile(tile, plan, tile_dir, params, request, smrf)
-        except RuntimeError as exc:  # no 3DEP points here (water, a coverage gap); the survey goes on
+            kept, record = _process_tile(tile, plan, tile_dir, params, points, ground_only, try_smrf)
+        except RuntimeError as exc:  # no points here (water, a coverage gap); the survey goes on
             LOG.warning("Tile %s skipped: %s", tile.name, exc)
             records.append({"tile": tile.name, "status": "skipped", "core": list(tile.core), "reason": str(exc)})
             continue
@@ -313,9 +395,9 @@ def run_survey(
         records.append(record)
     done = [r for r in records if r["status"] == "ok"]
     if not done:
-        raise RuntimeError(f"No tile of {bbox.as_text()} had usable 3DEP data.")
+        raise RuntimeError(f"No tile of {label} had usable points.")
 
-    crs = CRS.from_epsg(plan.epsg)
+    crs = plan.crs
     for name in ("dtm", "lrm", "mound_density"):
         write_vrt(out_dir / f"{name}.vrt", plan, [(out_dir / "tiles" / t.name / f"{name}.tif", t) for t in plan.tiles], crs.to_wkt())
     first_views = out_dir / "tiles" / done[0]["tile"] / "views"
@@ -331,26 +413,22 @@ def run_survey(
     clustering_crs = _cluster_mounds(candidates, grid, crs, params)  # type: ignore[arg-type]
     _export_gis(candidates, grid, to_ll, out_dir, params)  # type: ignore[arg-type]
 
-    label = Path(f"3DEP survey {bbox.as_text()}")
     if params.html_report and candidates:
         top = params.report_top_n if cutout_top_n is None else int(cutout_top_n)
         _cutouts(out_dir, run_name, candidates, params, top, plan.res_m)
     if params.html_report:
         write_html_report(
-            out_dir=out_dir, run_name=run_name, input_path=label, candidates=candidates, params=params,
+            out_dir=out_dir, run_name=run_name, input_path=Path(label), candidates=candidates, params=params,
             pos_thresh=params.mound_min_prominence_m, min_density=0.0,
         )
 
     summary = {
         "run_name": run_name,
         "kind": "survey",
-        "bbox_wgs84": [bbox.min_lon, bbox.min_lat, bbox.max_lon, bbox.max_lat],
-        "bbox_area_km2": round(bbox.area_km2, 3),
-        "crs": f"EPSG:{plan.epsg}",
+        **summary_extra,
+        "crs": crs.to_string() if crs.to_epsg() else crs.to_wkt(),
         "clustering_crs": None if clustering_crs is None else clustering_crs.to_string(),
         "grid": {"bounds": list(plan.area), "width": plan.width, "height": plan.height, "res_m": plan.res_m},
-        "tile_m": tile_m,
-        "overlap_m": overlap_m,
         "tiles": records,
         "candidate_count": len(candidates),
         "pdal_version": pdal_ver,
@@ -358,9 +436,114 @@ def run_survey(
         "runtime_sec": round(time.perf_counter() - t0, 1),
     }
     (out_dir / "run_params.json").write_text(json.dumps(summary, indent=2, default=str), encoding="utf-8")
-    update_manifest(runs_dir, run_name, out_dir, label)
+    update_manifest(runs_dir, run_name, out_dir, Path(label))
     LOG.info(
         "DONE. %d candidates from %d of %d tiles in %.0f s. Output folder: %s",
         len(candidates), len(done), len(plan.tiles), summary["runtime_sec"], out_dir,
     )
     return out_dir
+
+
+def run_survey(
+    params: Params,
+    bbox: BBox,
+    runs_dir: Path,
+    run_name: str,
+    overwrite: bool = False,
+    dataset: Optional[str] = None,
+    ground_only: bool = True,
+    try_smrf: bool = False,
+    cache_dir: Optional[Path] = None,
+    tile_m: float = DEFAULT_TILE_M,
+    overlap_m: float = DEFAULT_OVERLAP_M,
+    cutout_top_n: Optional[int] = None,
+) -> Path:
+    """Run a tiled survey of a 3DEP box and return the run directory."""
+    out_dir, t0 = _start(runs_dir, run_name, overwrite, params)
+    plan = plan_survey(bbox, params.dtm_resolution_m, tile_m, overlap_m)
+    LOG.info(
+        "Survey of %s (%.1f km²): %d tiles of %.0f m with %.0f m overlap, EPSG:%d",
+        bbox.as_text(), bbox.area_km2, len(plan.tiles), tile_m, overlap_m, plan.epsg,
+    )
+    cache = cache_dir or default_cache_dir()
+    # One dataset for the whole survey where it reaches, so tiles do not mix surveys at random.
+    primary = dataset or choose_dataset(bbox, load_index(cache)).name
+    LOG.info("Survey dataset: %s%s", primary, "" if dataset else " (other datasets only where it has no coverage)")
+
+    def download(tile: Tile, tile_dir: Path) -> Tuple[Path, str]:
+        assert tile.bbox is not None
+        request = AreaRequest(tile.bbox, dataset, ground_only=ground_only, cache_dir=cache, epsg=plan.epsg, prefer=primary)
+        return request.fetch()
+
+    return _survey_tiles(
+        out_dir, t0, plan, params, runs_dir, run_name, download,
+        ground_only=ground_only,
+        try_smrf=bool(try_smrf) and not ground_only,  # never reclassify USGS ground points
+        label=f"3DEP survey {bbox.as_text()}",
+        summary_extra={
+            "bbox_wgs84": [bbox.min_lon, bbox.min_lat, bbox.max_lon, bbox.max_lat],
+            "bbox_area_km2": round(bbox.area_km2, 3),
+            "tile_m": tile_m,
+            "overlap_m": overlap_m,
+        },
+        cutout_top_n=cutout_top_n,
+    )
+
+
+def run_folder_survey(
+    params: Params,
+    folder: Path,
+    runs_dir: Path,
+    run_name: str,
+    overwrite: bool = False,
+    try_smrf: bool = False,
+    tile_m: float = DEFAULT_TILE_M,
+    overlap_m: float = DEFAULT_OVERLAP_M,
+    cutout_top_n: Optional[int] = None,
+) -> Path:
+    """Run a tiled survey of a folder of LAS/LAZ files that share one projected CRS."""
+    folder = Path(folder)
+    if not folder.is_dir():
+        raise FileNotFoundError(f"Not a folder: {folder}")
+    folder = folder.resolve()
+    run_dir = (Path(runs_dir) / run_name).resolve()
+    if folder == run_dir or run_dir in folder.parents:
+        raise InputError(f"The run folder {run_dir} would contain the input {folder}; use another --name or --runs-dir.")
+    if folder in run_dir.parents:  # a later survey of the folder would read this run's files
+        raise InputError(f"The run folder {run_dir} is inside the input folder; use another --runs-dir.")
+    files, crs = scan_point_clouds(find_point_clouds(folder))  # fails before a run folder is made
+    out_dir, t0 = _start(runs_dir, run_name, overwrite, params, [folder])
+    plan = plan_folder(files, crs, params.dtm_resolution_m, tile_m, overlap_m)
+    area_km2 = (plan.area[2] - plan.area[0]) * (plan.area[3] - plan.area[1]) / 1e6
+    LOG.info(
+        "Survey of %d files in %s (%.1f km² envelope, %s): %d tiles of %.0f m with %.0f m overlap",
+        len(files), folder, area_km2, crs.name, len(plan.tiles), tile_m, overlap_m,
+    )
+
+    def crop(tile: Tile, tile_dir: Path) -> Tuple[Path, str]:
+        overlapping = [f for f in files if _overlaps(f.extent, tile.extent)]
+        if not overlapping:
+            raise RuntimeError("no input file overlaps this tile")
+        laz = tile_dir / "_tmp" / "points.laz"
+        count = crop_point_clouds([f.path for f in overlapping], tile.extent, laz)
+        if count == 0:
+            raise RuntimeError("no points inside this tile")
+        names = ", ".join(f.path.name for f in overlapping[:5]) + (" …" if len(overlapping) > 5 else "")
+        LOG.info("Tile %s: %d points from %s", tile.name, count, names)
+        return laz, names
+
+    return _survey_tiles(
+        out_dir, t0, plan, params, runs_dir, run_name, crop,
+        ground_only=False,
+        try_smrf=bool(try_smrf),
+        label=str(folder),
+        summary_extra={
+            "input_folder": str(folder),
+            "input_files": [{"file": str(f.path.relative_to(folder)), "points": f.points, "extent": list(f.extent)}
+                            for f in files],
+            "envelope_area_km2": round(area_km2, 3),
+            "tile_m": tile_m,
+            "overlap_m": overlap_m,
+        },
+        cutout_top_n=cutout_top_n,
+    )

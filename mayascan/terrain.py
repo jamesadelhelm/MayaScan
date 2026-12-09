@@ -68,7 +68,8 @@ def compute_tpi(dtm: np.ndarray, radius_m: float, res_m: float) -> np.ndarray:
     weight = valid.astype("float32")
     smoothed = gaussian_filter(filled, sigma=sigma_pix, mode="nearest")
     weight_sm = gaussian_filter(weight, sigma=sigma_pix, mode="nearest")
-    mean_surround = np.where(weight_sm > 0.1, smoothed / weight_sm, np.nan)
+    with np.errstate(divide="ignore", invalid="ignore"):
+        mean_surround = np.where(weight_sm > 0.1, smoothed / weight_sm, np.nan)
     return np.where(valid, (dtm - mean_surround), np.nan).astype("float32")
 
 

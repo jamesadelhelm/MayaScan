@@ -21,6 +21,7 @@ LiDAR is revealing earthworks under forest and farmland, from Maya platforms in 
 - **Any US area in one command:** give a bounding box, and MayaScan picks the best USGS 3DEP dataset, streams only that area's ground points, and caches them
 - **Terrain views for interpretation:** hillshade, 16-direction hillshade, slope, sky-view factor, and positive and negative openness as GeoTIFFs
 - **End-to-end pipeline:** LAZ/LAS → DTM → mound candidates → clusters → reports, from one command
+- **Large areas and tile deliveries:** a big box or a folder of LAZ/LAS tiles is processed in overlapping tiles and merged into one candidate list, report, and seamless DTM and terrain-view mosaics
 - **Mound detection by prominence:** every summit is measured by how far the ground drops before it reaches higher ground, so mounds stand out and bluff edges and ridges do not
 - **Mounds on slopes:** a dome fitted above the local slope or ridge finds mounds that are not summits, such as rows of conical mounds on sloping ridge crests; each candidate gets a traced footprint, area and shape
 - **Benchmarked on real sites:** 188 mapped mounds at 27 US sites, with tuning and held-out test sites kept apart
@@ -85,6 +86,14 @@ mayascan --bbox -91.20,43.08,-91.16,43.12 --name effigy_nm --max-area-km2 20   #
 ```bash
 mayascan -i data/lidar/sample.laz --name demo
 ```
+
+### A folder of LAZ/LAS tiles
+
+```bash
+mayascan -i path/to/delivery/ --name site_survey
+```
+
+Give a folder instead of a file to survey a whole delivery, such as a national mapping agency's tiles or a project's flight lines. MayaScan reads every `.laz` and `.las` file in the folder and its subfolders, cuts their combined extent into 2 km tiles with 200 m overlap (`--tile-km` to change), and gathers each tile's points from whichever files reach it. A mound on the boundary between two files is measured from both and reported once. The outputs are the same merged candidates, report and mosaics as a large 3DEP box. All files must share one projected coordinate system in metres. Files with no coordinate system, in degrees or in feet are refused with the PDAL command that fixes them. Like a single file, folder input uses every point class (minimum per cell) unless `--try-smrf` classifies ground first.
 
 Candidates are reported down to 0.3 m of prominence. Use `--mound-min-prominence 0.5` for a shorter list of clearer features, or 0.2 to look for lower mounds.
 

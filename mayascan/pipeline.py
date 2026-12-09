@@ -9,7 +9,7 @@ import time
 from contextlib import contextmanager
 from dataclasses import dataclass, field, replace
 from pathlib import Path
-from typing import Any, Dict, Iterator, List, Optional, Tuple
+from typing import Any, Dict, Iterator, List, Optional, Sequence, Tuple
 
 import numpy as np
 from pyproj import CRS, Transformer
@@ -104,9 +104,17 @@ def _timed(metrics: Dict[str, float], key: str) -> Iterator[None]:
     metrics[key] = float(time.perf_counter() - t0)
 
 
-def _prepare_run_dir(runs_dir: Path, run_name: str, overwrite: bool) -> Path:
+class InputError(ValueError):
+    """The input cannot be scanned as given; the message says what to change."""
+
+
+def _prepare_run_dir(runs_dir: Path, run_name: str, overwrite: bool, inputs: Sequence[Path] = ()) -> Path:
     out_dir = (runs_dir / run_name).resolve()
     ensure_path_within(runs_dir, out_dir)
+    for path in inputs:  # never delete or write over the data being scanned
+        path = Path(path).resolve()
+        if path == out_dir or out_dir in path.parents:
+            raise InputError(f"The run folder {out_dir} would contain the input {path}; use another --name or --runs-dir.")
     if out_dir.exists():
         if not overwrite:
             raise RuntimeError(
@@ -118,7 +126,9 @@ def _prepare_run_dir(runs_dir: Path, run_name: str, overwrite: bool) -> Path:
     return out_dir
 
 
-def _build_terrain(dtm_path: Path, out_dir: Path, params: Params, min_coverage: float = 0.05) -> Terrain:
+def _build_terrain(
+    dtm_path: Path, out_dir: Path, params: Params, min_coverage: float = 0.05, warn_coverage: float = 0.70
+) -> Terrain:
     dtm, profile = load_raster(dtm_path)
     res_m = res_m_from_profile(profile)
 
@@ -130,7 +140,7 @@ def _build_terrain(dtm_path: Path, out_dir: Path, params: Params, min_coverage: 
             "failed or the tile has too few ground returns. "
             "Try --try-smrf, inspect the point cloud, or check that the input has Class 2 returns."
         )
-    if coverage < 0.70:
+    if coverage < warn_coverage:
         _warn(
             f"DTM coverage is low ({coverage * 100:.1f}% valid pixels). "
             "Results may be unreliable in data-sparse areas."
@@ -465,7 +475,7 @@ def run_pipeline(
     """Run every stage on one tile, or on 3DEP data for an area, and return the run directory."""
     if (input_path is None) == (area is None):
         raise ValueError("Pass exactly one of input_path or area.")
-    out_dir = _prepare_run_dir(runs_dir, run_name, overwrite)
+    out_dir = _prepare_run_dir(runs_dir, run_name, overwrite, [input_path] if input_path else [])
     setup_logging(out_dir)
     configure_runtime_cache_dirs(out_dir)
     pdal_ver = pdal_version()

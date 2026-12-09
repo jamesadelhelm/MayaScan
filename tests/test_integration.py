@@ -40,6 +40,39 @@ def test_synthetic_tile_recall_and_precision(tmp_path):
     assert max(s["dist_m"] for s in res["per_site"] if s["hit"]) < 1.0
 
 
+
+def test_folder_survey_of_split_files_matches_the_whole_file(tmp_path):
+    import csv
+
+    subprocess.run(
+        [sys.executable, "benchmarks/make_synthetic_lidar.py"], cwd=REPO, check=True, capture_output=True
+    )
+    src = REPO / "data" / "lidar" / "synthetic_mounds.las"  # a 500 m tile, 282000-282500 E, 1880500-1881000 N
+    parts, whole = tmp_path / "parts", tmp_path / "whole"
+    parts.mkdir()
+    whole.mkdir()
+    shutil.copy(src, whole / src.name)
+    for name, (x0, y0) in {"sw": (282000, 1880500), "se": (282250, 1880500),
+                           "nw": (282000, 1880750), "ne": (282250, 1880750)}.items():
+        subprocess.run(
+            ["pdal", "translate", str(src), str(parts / f"{name}.laz"), "crop",
+             f"--filters.crop.bounds=([{x0},{x0 + 250}],[{y0},{y0 + 250}])"],
+            check=True, capture_output=True,
+        )
+    runs = tmp_path / "runs"
+    run_scan(runs, "-i", str(parts), "--name", "parts", "--try-smrf", "--no-html", "--tile-km", "0.25")
+    run_scan(runs, "-i", str(whole), "--name", "whole", "--try-smrf", "--no-html", "--tile-km", "1")
+
+    def candidates(name):
+        rows = csv.DictReader((runs / name / "candidates.csv").open())
+        return sorted((round(float(r["lon"]), 7), round(float(r["lat"]), 7), r["score"]) for r in rows)
+
+    split, one = candidates("parts"), candidates("whole")
+    assert len(one) >= 13 and split == one  # four files in four tiles find what one file in one tile finds
+    meta = json.loads((runs / "parts" / "run_params.json").read_text())
+    assert len(meta["input_files"]) == 4 and {t["status"] for t in meta["tiles"]} == {"ok"}
+    assert (runs / "parts" / "dtm.vrt").exists()
+
 def test_sample_tile_writes_all_outputs(tmp_path):
     run_scan(
         tmp_path, "-i", "data/lidar/sample.laz", "--name", "demo",

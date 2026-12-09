@@ -19,8 +19,8 @@ from mayascan.argtypes import (
     sanitize_run_name,
 )
 from mayascan.params import DETECTORS, Params
-from mayascan.pipeline import run_pipeline
-from mayascan.survey import DEFAULT_TILE_M, TILE_ABOVE_KM2, run_survey
+from mayascan.pipeline import InputError, run_pipeline
+from mayascan.survey import DEFAULT_TILE_M, TILE_ABOVE_KM2, run_folder_survey, run_survey
 from mayascan.threedep import AreaRequest, BBox, default_cache_dir, find_datasets, load_index
 
 
@@ -85,6 +85,7 @@ def build_parser() -> argparse.ArgumentParser:
         epilog=(
             "Examples:\n"
             "  mayascan -i tile.laz --name demo\n"
+            "  mayascan -i delivery_folder/ --name site_survey\n"
             "  mayascan --bbox -91.188,43.090,-91.179,43.096 --list-datasets\n"
             "  mayascan --bbox -91.188,43.090,-91.179,43.096 --name effigy"
         ),
@@ -92,7 +93,10 @@ def build_parser() -> argparse.ArgumentParser:
     )
 
     source = ap.add_mutually_exclusive_group(required=True)
-    source.add_argument("-i", "--input", help="Input LAZ/LAS file")
+    source.add_argument(
+        "-i", "--input",
+        help="Input LAZ/LAS file, or a folder of them sharing one projected CRS (surveyed in tiles)",
+    )
     source.add_argument(
         "--bbox",
         type=arg_bbox,
@@ -116,8 +120,8 @@ def build_parser() -> argparse.ArgumentParser:
     )
     fetch.add_argument(
         "--tile-km", type=arg_positive_float, default=None,
-        help="Survey the box in square tiles of this size, with 200 m overlap (default: 2 km tiles for boxes over "
-        "10 km², otherwise one run)",
+        help="Survey in square tiles of this size, with 200 m overlap (default: 2 km tiles for input folders and "
+        "boxes over 10 km²; a smaller box is one run)",
     )
     fetch.add_argument("--cache-dir", default=None, help="Where downloads are kept (default ~/.cache/mayascan)")
 
@@ -335,6 +339,28 @@ def main(argv: list[str] | None = None) -> None:
         print(f"Run name sanitized: '{args.name}' -> '{run_name}'", file=sys.stderr)
 
     params = params_from_args(args)
+    input_path = Path(args.input).expanduser().resolve() if args.input else None
+    if input_path is not None and input_path.is_dir():
+        if args.validate_against:
+            ap.error("--validate-against is not available for tiled surveys; validate the merged candidates.csv instead.")
+        if params.detector != "prominence":
+            ap.error("Tiled surveys use the prominence detector (--detector prominence).")
+        try:
+            run_folder_survey(
+                params=params,
+                folder=input_path,
+                runs_dir=Path(args.runs_dir).expanduser().resolve(),
+                run_name=run_name,
+                overwrite=args.overwrite,
+                try_smrf=try_smrf,
+                tile_m=1000.0 * (args.tile_km or DEFAULT_TILE_M / 1000.0),
+                cutout_top_n=args.cutout_top_n,
+            )
+        except InputError as exc:  # files without a CRS, in feet, in different CRSs; a run folder over the input
+            ap.error(str(exc))
+        return
+    if input_path is not None and args.tile_km is not None:
+        ap.error("--tile-km applies to --bbox and to an input folder, not to a single file.")
     if args.bbox is not None and (args.tile_km is not None or args.bbox.area_km2 > TILE_ABOVE_KM2):
         if args.validate_against:
             ap.error("--validate-against is not available for tiled surveys; validate the merged candidates.csv instead.")
@@ -355,15 +381,18 @@ def main(argv: list[str] | None = None) -> None:
         )
         return
 
-    run_pipeline(
-        params=params,
-        input_path=Path(args.input).expanduser().resolve() if args.input else None,
-        runs_dir=Path(args.runs_dir).expanduser().resolve(),
-        run_name=run_name,
-        overwrite=args.overwrite,
-        try_smrf=try_smrf,
-        validate_against=args.validate_against,
-        match_radius_m=float(args.validate_match_radius_m),
-        cutout_top_n=args.cutout_top_n,
-        area=area,
-    )
+    try:
+        run_pipeline(
+            params=params,
+            input_path=input_path,
+            runs_dir=Path(args.runs_dir).expanduser().resolve(),
+            run_name=run_name,
+            overwrite=args.overwrite,
+            try_smrf=try_smrf,
+            validate_against=args.validate_against,
+            match_radius_m=float(args.validate_match_radius_m),
+            cutout_top_n=args.cutout_top_n,
+            area=area,
+        )
+    except InputError as exc:
+        ap.error(str(exc))
