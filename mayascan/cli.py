@@ -356,7 +356,7 @@ def main(argv: list[str] | None = None) -> None:
                 tile_m=1000.0 * (args.tile_km or DEFAULT_TILE_M / 1000.0),
                 cutout_top_n=args.cutout_top_n,
             )
-        except InputError as exc:  # files without a CRS, in feet, in different CRSs; a run folder over the input
+        except InputError as exc:  # no files, a file without a CRS, or a run folder over the input
             ap.error(str(exc))
         return
     if input_path is not None and args.tile_km is not None:
