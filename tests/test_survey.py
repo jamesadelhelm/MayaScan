@@ -294,3 +294,70 @@ def test_runs_never_overwrite_or_nest_in_the_input(tmp_path, monkeypatch):
     with pytest.raises(InputError, match="would contain the input"):
         run_pipeline(Params(), folder / "a.laz", tmp_path, "data", overwrite=True)
     assert (folder / "a.laz").read_bytes() == b"keep me"
+
+
+def test_resume_reuses_finished_tiles_and_failed_tiles_do_not_stop_a_survey(tmp_path, monkeypatch, mounds_on_seams):
+    plan, mounds = mounds_on_seams
+    fetched = []
+    broken = set()
+
+    def fake_fetch(self):
+        fetched.append(self.bbox)
+        if self.bbox in broken:
+            raise ValueError("corrupt tile")  # an unexpected error, not "no data"
+        return tmp_path / "stub.laz", {"dataset": "TEST_2020"}
+
+    def fake_build_dtm(laz_path, out_dtm_tif, tmp_dir, resolution_m, try_smrf, bounds=None, **kwargs):
+        x0, y0, x1, y1 = bounds
+        w, h = int(round(x1 - x0)), int(round(y1 - y0))
+        z = ground((x0 + 0.5 + np.arange(w))[None, :], (y1 - 0.5 - np.arange(h))[:, None], mounds)
+        profile = {"driver": "GTiff", "height": h, "width": w, "count": 1, "dtype": "float32",
+                   "crs": "EPSG:32615", "transform": from_origin(x0, y1, 1.0, 1.0), "nodata": -9999.0}
+        with rasterio.open(out_dtm_tif, "w", **profile) as dst:
+            dst.write(z, 1)
+
+    monkeypatch.setattr(AreaRequest, "fetch", fake_fetch)
+    monkeypatch.setattr(survey, "build_dtm_from_laz", fake_build_dtm)
+    monkeypatch.setattr(survey, "check_point_cloud_density", lambda *a, **k: 3.0)
+    monkeypatch.setattr(survey, "pdal_version", lambda: "pdal (stub)")
+    params = Params(view_radius_m=5.0, html_report=False)
+
+    def run(**kw):
+        return survey.run_survey(params=params, bbox=BOX, runs_dir=tmp_path / "runs", run_name="r",
+                                 dataset="TEST_2020", tile_m=300.0, overlap_m=200.0, **kw)
+
+    broken.add(plan.tiles[1].bbox)
+    out = run()
+    meta = json.loads((out / "run_params.json").read_text())
+    status = {t["tile"]: t["status"] for t in meta["tiles"]}
+    assert status[plan.tiles[1].name] == "failed" and list(status.values()).count("ok") == len(plan.tiles) - 1
+    assert "corrupt tile" in (out / "tiles" / plan.tiles[1].name / "process.log").read_text()
+
+    broken.clear()
+    fetched.clear()
+    out = run(resume=True)  # only the failed tile runs again
+    assert fetched == [plan.tiles[1].bbox]
+    meta = json.loads((out / "run_params.json").read_text())
+    assert {t["status"] for t in meta["tiles"]} == {"ok"} and meta["candidate_count"] == len(mounds)
+    first = (out / "candidates.csv").read_text()
+
+    fetched.clear()
+    out = run(overwrite=True)  # a fresh run gives the same answer
+    assert len(fetched) == len(plan.tiles) and (out / "candidates.csv").read_text() == first
+
+    fetched.clear()
+    params = Params(view_radius_m=5.0, html_report=False, mound_min_prominence_m=0.4)
+    run(resume=True)  # other settings: nothing is reused
+    assert len(fetched) == len(plan.tiles)
+
+
+def test_cli_rejects_survey_options_outside_surveys(tmp_path):
+    from mayascan import cli
+
+    one = tmp_path / "one.laz"
+    one.write_bytes(b"")
+    for args in (["-i", str(one), "--jobs", "2"], ["-i", str(one), "--resume"],
+                 ["--bbox", "-91.188,43.090,-91.179,43.096", "--resume"],
+                 ["-i", str(tmp_path), "--resume", "--overwrite"]):
+        with pytest.raises(SystemExit):
+            cli.main([*args, "--name", "x", "--runs-dir", str(tmp_path / "runs")])

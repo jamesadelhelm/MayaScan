@@ -60,7 +60,7 @@ def test_folder_survey_of_split_files_matches_the_whole_file(tmp_path):
             check=True, capture_output=True,
         )
     runs = tmp_path / "runs"
-    run_scan(runs, "-i", str(parts), "--name", "parts", "--try-smrf", "--no-html", "--tile-km", "0.25")
+    run_scan(runs, "-i", str(parts), "--name", "parts", "--try-smrf", "--no-html", "--tile-km", "0.25", "--jobs", "2")
     run_scan(runs, "-i", str(whole), "--name", "whole", "--try-smrf", "--no-html", "--tile-km", "1")
 
     def candidates(name):
@@ -68,7 +68,7 @@ def test_folder_survey_of_split_files_matches_the_whole_file(tmp_path):
         return sorted((round(float(r["lon"]), 7), round(float(r["lat"]), 7), r["score"]) for r in rows)
 
     split, one = candidates("parts"), candidates("whole")
-    assert len(one) >= 13 and split == one  # four files in four tiles find what one file in one tile finds
+    assert len(one) >= 13 and split == one  # four files in four tiles, two at a time, find what one tile finds
     meta = json.loads((runs / "parts" / "run_params.json").read_text())
     assert len(meta["input_files"]) == 4 and {t["status"] for t in meta["tiles"]} == {"ok"}
     assert (runs / "parts" / "dtm.vrt").exists()

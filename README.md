@@ -81,6 +81,8 @@ Boxes are limited to 10 km² by default. Raise the limit with `--max-area-km2` t
 mayascan --bbox -91.20,43.08,-91.16,43.12 --name effigy_nm --max-area-km2 20   # 14 km², 6 tiles
 ```
 
+Tiles run in parallel, by default on half the cores and at most 4 at once (`--jobs N` to change; each 2 km tile needs about 1.2 GB of memory). With 4 jobs the 14 km² survey above takes about a minute once its downloads are cached. If a survey is interrupted or some tiles fail, rerun the same command with `--resume`: finished tiles are reused when the settings match, and only the rest are processed.
+
 ### A local LAZ/LAS file
 
 ```bash

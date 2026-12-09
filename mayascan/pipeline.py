@@ -117,13 +117,17 @@ class InputError(ValueError):
     """The input cannot be scanned as given; the message says what to change."""
 
 
-def _prepare_run_dir(runs_dir: Path, run_name: str, overwrite: bool, inputs: Sequence[Path] = ()) -> Path:
+def _prepare_run_dir(
+    runs_dir: Path, run_name: str, overwrite: bool, inputs: Sequence[Path] = (), keep_existing: bool = False
+) -> Path:
     out_dir = (runs_dir / run_name).resolve()
     ensure_path_within(runs_dir, out_dir)
     for path in inputs:  # never delete or write over the data being scanned
         path = Path(path).resolve()
         if path == out_dir or out_dir in path.parents:
             raise InputError(f"The run folder {out_dir} would contain the input {path}; use another --name or --runs-dir.")
+    if out_dir.exists() and keep_existing:  # resuming: finished work in the folder is reused
+        return out_dir
     if out_dir.exists():
         if not overwrite:
             raise RuntimeError(

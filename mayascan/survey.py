@@ -17,10 +17,14 @@ the DTM and terrain views that open as single layers in QGIS or ArcGIS.
 """
 from __future__ import annotations
 
+import hashlib
 import json
+import logging
 import math
+import multiprocessing
 import os
 import time
+from concurrent.futures import ProcessPoolExecutor, as_completed
 from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 from types import SimpleNamespace
@@ -372,16 +376,87 @@ def _cutouts(out_dir: Path, run_name: str, candidates: List[Candidate], params: 
 
 
 def _start(
-    runs_dir: Path, run_name: str, overwrite: bool, params: Params, inputs: Sequence[Path] = ()
+    runs_dir: Path, run_name: str, overwrite: bool, params: Params, inputs: Sequence[Path] = (), resume: bool = False
 ) -> Tuple[Path, float]:
     if params.detector != "prominence":
         raise ValueError("Tiled surveys use the prominence detector; the LRM detector's thresholds depend on each tile.")
-    out_dir = _prepare_run_dir(runs_dir, run_name, overwrite, inputs)
+    out_dir = _prepare_run_dir(runs_dir, run_name, overwrite, inputs, keep_existing=resume)
     setup_logging(out_dir)
     configure_runtime_cache_dirs(out_dir)
     if params.detect_depressions:
         LOG.warning("Depression detection is not available in tiled surveys; skipping it.")
     return out_dir, time.perf_counter()
+
+
+def default_jobs() -> int:
+    """Tiles processed at once by default: half the cores, at most 4 (each 2 km tile needs about 1.2 GB)."""
+    return max(1, min(4, (os.cpu_count() or 2) // 2))
+
+
+def _survey_key(plan: SurveyPlan, params: Params, source: Dict[str, Any]) -> str:
+    """Identifies what a tile's result depends on, so a resumed survey reuses only matching tiles."""
+    blob = json.dumps(
+        {"crs": plan.crs.to_wkt(), "res": plan.res_m, "area": plan.area,
+         "tiles": [t.extent for t in plan.tiles], "params": asdict(params), "source": source},
+        sort_keys=True, default=str,
+    )
+    return hashlib.sha256(blob.encode("utf-8")).hexdigest()[:16]
+
+
+def _load_tile_result(tile_dir: Path, key: str) -> Optional[Tuple[List[Candidate], Dict[str, Any]]]:
+    path = tile_dir / "tile_result.json"
+    try:
+        saved = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    if saved.get("key") != key or saved.get("record", {}).get("status") != "ok":
+        return None
+    candidates = []
+    for d in saved["candidates"]:
+        if d.get("footprint_rc") is not None:
+            d["footprint_rc"] = [tuple(rc) for rc in d["footprint_rc"]]
+        candidates.append(Candidate(**d))
+    return candidates, saved["record"]
+
+
+@dataclass(frozen=True)
+class _TileJob:
+    tile: Tile
+    plan: SurveyPlan
+    tile_dir: Path
+    params: Params
+    points: Any  # a picklable PointSource
+    ground_only: bool
+    try_smrf: bool
+    key: str
+
+
+def _run_tile(job: _TileJob) -> Tuple[List[Candidate], Dict[str, Any]]:
+    """Process one tile, logging to its own process.log; never raises, so one bad tile cannot end a survey."""
+    tile = job.tile
+    job.tile_dir.mkdir(parents=True, exist_ok=True)
+    handler = logging.FileHandler(job.tile_dir / "process.log", mode="w", encoding="utf-8")
+    handler.setFormatter(logging.Formatter("%(asctime)s | %(levelname)s | %(message)s"))
+    LOG.addHandler(handler)
+    if LOG.level == logging.NOTSET or LOG.level > logging.INFO:
+        LOG.setLevel(logging.INFO)  # a worker process starts with an unconfigured logger
+    base = {"tile": tile.name, "core": list(tile.core)}
+    try:
+        kept, record = _process_tile(tile, job.plan, job.tile_dir, job.params, job.points, job.ground_only, job.try_smrf)
+        (job.tile_dir / "tile_result.json").write_text(
+            json.dumps({"key": job.key, "record": record, "candidates": [asdict(c) for c in kept]}, default=float),
+            encoding="utf-8",
+        )
+        return kept, record
+    except RuntimeError as exc:  # no points here (water, a coverage gap, a failed download)
+        LOG.warning("Tile %s skipped: %s", tile.name, exc)
+        return [], {**base, "status": "skipped", "reason": str(exc)}
+    except Exception as exc:  # a bug or bad data in one tile: record it and let the survey finish
+        LOG.exception("Tile %s failed", tile.name)
+        return [], {**base, "status": "failed", "reason": f"{type(exc).__name__}: {exc}"}
+    finally:
+        LOG.removeHandler(handler)
+        handler.close()
 
 
 def _survey_tiles(
@@ -397,23 +472,54 @@ def _survey_tiles(
     label: str,
     summary_extra: Dict[str, Any],
     cutout_top_n: Optional[int],
+    jobs: int = 1,
+    source_key: Optional[Dict[str, Any]] = None,
 ) -> Path:
-    """Process every tile of a plan, then write the merged outputs."""
+    """Process every tile of a plan (reusing finished tiles of an interrupted run), then write the merged outputs."""
     pdal_ver = pdal_version()
+    key = _survey_key(plan, params, source_key or {})
+    n = len(plan.tiles)
+    results: Dict[str, Tuple[List[Candidate], Dict[str, Any]]] = {}
+    for tile in plan.tiles:
+        reused = _load_tile_result(out_dir / "tiles" / tile.name, key)
+        if reused is not None:
+            results[tile.name] = reused
+    if results:
+        LOG.info("Resuming: %d of %d tiles are already done", len(results), n)
+    todo = [
+        _TileJob(t, plan, out_dir / "tiles" / t.name, params, points, ground_only, try_smrf, key)
+        for t in plan.tiles if t.name not in results
+    ]
+    jobs = max(1, min(int(jobs), len(todo) or 1))
+
+    def finished(job: _TileJob, result: Tuple[List[Candidate], Dict[str, Any]]) -> None:
+        results[job.tile.name] = result
+        record = result[1]
+        state = f"{record['candidates']} candidates" if record["status"] == "ok" else f"{record['status']}: {record['reason']}"
+        LOG.info("Tile %s done (%d of %d): %s", job.tile.name, len(results), n, state)
+
+    if jobs == 1:
+        for job in todo:
+            LOG.info("Tile %s (%d of %d)%s", job.tile.name, len(results) + 1, n,
+                     f": {job.tile.bbox.as_text()}" if job.tile.bbox else "")
+            finished(job, _run_tile(job))
+    elif todo:
+        LOG.info("Processing %d tiles, %d at a time; each tile logs to tiles/<tile>/process.log", len(todo), jobs)
+        with ProcessPoolExecutor(max_workers=jobs, mp_context=multiprocessing.get_context("spawn")) as pool:
+            futures = {pool.submit(_run_tile, job): job for job in todo}
+            for future in as_completed(futures):
+                finished(futures[future], future.result())
+
     candidates: List[Candidate] = []
     records: List[Dict[str, Any]] = []
-    for i, tile in enumerate(plan.tiles, start=1):
-        LOG.info("Tile %s (%d of %d)%s", tile.name, i, len(plan.tiles), f": {tile.bbox.as_text()}" if tile.bbox else "")
-        tile_dir = out_dir / "tiles" / tile.name
-        tile_dir.mkdir(parents=True, exist_ok=True)
-        try:
-            kept, record = _process_tile(tile, plan, tile_dir, params, points, ground_only, try_smrf)
-        except RuntimeError as exc:  # no points here (water, a coverage gap); the survey goes on
-            LOG.warning("Tile %s skipped: %s", tile.name, exc)
-            records.append({"tile": tile.name, "status": "skipped", "core": list(tile.core), "reason": str(exc)})
-            continue
+    for tile in plan.tiles:  # tile order, so the output does not depend on which tile finished first
+        kept, record = results[tile.name]
         candidates += kept
         records.append(record)
+    failed = [r["tile"] for r in records if r["status"] == "failed"]
+    if failed:
+        LOG.warning("%d tiles failed (%s); see their process.log. Rerun with --resume to retry only them.",
+                    len(failed), ", ".join(failed))
     done = [r for r in records if r["status"] == "ok"]
     if not done:
         raise RuntimeError(f"No tile of {label} had usable points.")
@@ -426,7 +532,7 @@ def _survey_tiles(
         write_vrt(out_dir / "views" / f"{view.stem}.vrt", plan,
                   [(out_dir / "tiles" / t.name / "views" / view.name, t) for t in plan.tiles], crs.to_wkt())
 
-    candidates.sort(key=lambda c: c.score, reverse=True)
+    candidates.sort(key=lambda c: -c.score)  # stable: equal scores keep tile order
     for i, c in enumerate(candidates, start=1):
         c.cand_id = i
     grid = SimpleNamespace(transform=plan.transform)
@@ -451,6 +557,7 @@ def _survey_tiles(
         "clustering_crs": None if clustering_crs is None else clustering_crs.to_string(),
         "grid": {"bounds": list(plan.area), "width": plan.width, "height": plan.height, "res_m": plan.res_m},
         "tiles": records,
+        "jobs": jobs,
         "candidate_count": len(candidates),
         "pdal_version": pdal_ver,
         "params": asdict(params),
@@ -463,6 +570,43 @@ def _survey_tiles(
         len(candidates), len(done), len(plan.tiles), summary["runtime_sec"], out_dir,
     )
     return out_dir
+
+
+@dataclass(frozen=True)
+class Download:
+    """Point source for 3DEP surveys: downloads each tile (picklable, for worker processes)."""
+
+    dataset: Optional[str]
+    ground_only: bool
+    cache_dir: Path
+    epsg: Optional[int]
+    prefer: Optional[str]
+
+    def __call__(self, tile: Tile, tile_dir: Path) -> Tuple[Path, Any]:
+        assert tile.bbox is not None
+        request = AreaRequest(tile.bbox, self.dataset, ground_only=self.ground_only, cache_dir=self.cache_dir,
+                              epsg=self.epsg, prefer=self.prefer)
+        return request.fetch()
+
+
+@dataclass(frozen=True)
+class Crop:
+    """Point source for folder surveys: crops (and converts) the files that reach each tile."""
+
+    files: Tuple[PointFile, ...]
+    target: Optional[CRS]  # reproject to this CRS, or None to keep the files' own
+
+    def __call__(self, tile: Tile, tile_dir: Path) -> Tuple[Path, Any]:
+        overlapping = [f for f in self.files if _overlaps(f.extent, tile.extent)]
+        if not overlapping:
+            raise RuntimeError("no input file overlaps this tile")
+        laz = tile_dir / "_tmp" / "points.laz"
+        count = write_metric_points([f.header for f in overlapping], laz, target=self.target, rect=tile.extent)
+        if count == 0:
+            raise RuntimeError("no points inside this tile")
+        names = ", ".join(f.path.name for f in overlapping[:5]) + (" …" if len(overlapping) > 5 else "")
+        LOG.info("Tile %s: %d points from %s", tile.name, count, names)
+        return laz, names
 
 
 def run_survey(
@@ -478,9 +622,15 @@ def run_survey(
     tile_m: float = DEFAULT_TILE_M,
     overlap_m: float = DEFAULT_OVERLAP_M,
     cutout_top_n: Optional[int] = None,
+    jobs: int = 1,
+    resume: bool = False,
 ) -> Path:
-    """Run a tiled survey of a 3DEP box and return the run directory."""
-    out_dir, t0 = _start(runs_dir, run_name, overwrite, params)
+    """Run a tiled survey of a 3DEP box and return the run directory.
+
+    ``jobs`` tiles are processed at once. With ``resume``, an existing run folder is
+    kept and its finished tiles are reused when the settings match.
+    """
+    out_dir, t0 = _start(runs_dir, run_name, overwrite, params, resume=resume)
     plan = plan_survey(bbox, params.dtm_resolution_m, tile_m, overlap_m)
     LOG.info(
         "Survey of %s (%.1f km²): %d tiles of %.0f m with %.0f m overlap, EPSG:%d",
@@ -491,15 +641,12 @@ def run_survey(
     primary = dataset or choose_dataset(bbox, load_index(cache)).name
     LOG.info("Survey dataset: %s%s", primary, "" if dataset else " (other datasets only where it has no coverage)")
 
-    def download(tile: Tile, tile_dir: Path) -> Tuple[Path, str]:
-        assert tile.bbox is not None
-        request = AreaRequest(tile.bbox, dataset, ground_only=ground_only, cache_dir=cache, epsg=plan.epsg, prefer=primary)
-        return request.fetch()
-
+    smrf = bool(try_smrf) and not ground_only  # never reclassify USGS ground points
+    points = Download(dataset, ground_only, cache, plan.epsg, primary)
     return _survey_tiles(
-        out_dir, t0, plan, params, runs_dir, run_name, download,
+        out_dir, t0, plan, params, runs_dir, run_name, points,
         ground_only=ground_only,
-        try_smrf=bool(try_smrf) and not ground_only,  # never reclassify USGS ground points
+        try_smrf=smrf,
         label=f"3DEP survey {bbox.as_text()}",
         summary_extra={
             "bbox_wgs84": [bbox.min_lon, bbox.min_lat, bbox.max_lon, bbox.max_lat],
@@ -508,6 +655,8 @@ def run_survey(
             "overlap_m": overlap_m,
         },
         cutout_top_n=cutout_top_n,
+        jobs=jobs,
+        source_key={"kind": "3dep", "dataset": dataset, "primary": primary, "ground_only": ground_only, "smrf": smrf},
     )
 
 
@@ -521,8 +670,13 @@ def run_folder_survey(
     tile_m: float = DEFAULT_TILE_M,
     overlap_m: float = DEFAULT_OVERLAP_M,
     cutout_top_n: Optional[int] = None,
+    jobs: int = 1,
+    resume: bool = False,
 ) -> Path:
-    """Run a tiled survey of a folder of LAS/LAZ files, converted to metres where needed."""
+    """Run a tiled survey of a folder of LAS/LAZ files, converted to metres where needed.
+
+    ``jobs`` and ``resume`` work as in :func:`run_survey`.
+    """
     folder = Path(folder)
     if not folder.is_dir():
         raise FileNotFoundError(f"Not a folder: {folder}")
@@ -534,7 +688,7 @@ def run_folder_survey(
         raise InputError(f"The run folder {run_dir} is inside the input folder; use another --runs-dir.")
     scan = scan_point_clouds(find_point_clouds(folder))  # fails before a run folder is made
     files, crs = scan.files, scan.crs
-    out_dir, t0 = _start(runs_dir, run_name, overwrite, params, [folder])
+    out_dir, t0 = _start(runs_dir, run_name, overwrite, params, [folder], resume=resume)
     for note in scan.notes:
         LOG.info(note)
     if len(scan.notes) > 6:
@@ -546,22 +700,9 @@ def run_folder_survey(
         len(files), folder, area_km2, crs.name, len(plan.tiles), tile_m, overlap_m,
     )
 
-    def crop(tile: Tile, tile_dir: Path) -> Tuple[Path, str]:
-        overlapping = [f for f in files if _overlaps(f.extent, tile.extent)]
-        if not overlapping:
-            raise RuntimeError("no input file overlaps this tile")
-        laz = tile_dir / "_tmp" / "points.laz"
-        count = write_metric_points(
-            [f.header for f in overlapping], laz, target=crs if scan.reproject else None, rect=tile.extent
-        )
-        if count == 0:
-            raise RuntimeError("no points inside this tile")
-        names = ", ".join(f.path.name for f in overlapping[:5]) + (" …" if len(overlapping) > 5 else "")
-        LOG.info("Tile %s: %d points from %s", tile.name, count, names)
-        return laz, names
-
+    points = Crop(tuple(files), crs if scan.reproject else None)
     return _survey_tiles(
-        out_dir, t0, plan, params, runs_dir, run_name, crop,
+        out_dir, t0, plan, params, runs_dir, run_name, points,
         ground_only=False,
         try_smrf=bool(try_smrf),
         label=str(folder),
@@ -578,4 +719,7 @@ def run_folder_survey(
             "overlap_m": overlap_m,
         },
         cutout_top_n=cutout_top_n,
+        jobs=jobs,
+        source_key={"kind": "folder", "smrf": bool(try_smrf),
+                    "files": [(str(f.path), f.points, f.header.extent) for f in files]},
     )

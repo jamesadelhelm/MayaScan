@@ -20,7 +20,7 @@ from mayascan.argtypes import (
 )
 from mayascan.params import DETECTORS, Params
 from mayascan.pipeline import InputError, run_pipeline
-from mayascan.survey import DEFAULT_TILE_M, TILE_ABOVE_KM2, run_folder_survey, run_survey
+from mayascan.survey import DEFAULT_TILE_M, TILE_ABOVE_KM2, default_jobs, run_folder_survey, run_survey
 from mayascan.threedep import AreaRequest, BBox, default_cache_dir, find_datasets, load_index
 
 
@@ -122,6 +122,15 @@ def build_parser() -> argparse.ArgumentParser:
         "--tile-km", type=arg_positive_float, default=None,
         help="Survey in square tiles of this size, with 200 m overlap (default: 2 km tiles for input folders and "
         "boxes over 10 km²; a smaller box is one run)",
+    )
+    fetch.add_argument(
+        "--jobs", type=arg_positive_int, default=None,
+        help=f"Survey tiles processed at once (default {default_jobs()} on this machine: half the cores, at most 4; "
+        "each 2 km tile needs about 1.2 GB of memory)",
+    )
+    fetch.add_argument(
+        "--resume", action="store_true",
+        help="Continue an interrupted survey in its run folder, reusing tiles already finished with the same settings",
     )
     fetch.add_argument("--cache-dir", default=None, help="Where downloads are kept (default ~/.cache/mayascan)")
 
@@ -339,6 +348,9 @@ def main(argv: list[str] | None = None) -> None:
         print(f"Run name sanitized: '{args.name}' -> '{run_name}'", file=sys.stderr)
 
     params = params_from_args(args)
+    if args.resume and args.overwrite:
+        ap.error("--resume keeps the run folder and --overwrite deletes it; use one.")
+    jobs = args.jobs or default_jobs()
     input_path = Path(args.input).expanduser().resolve() if args.input else None
     if input_path is not None and input_path.is_dir():
         if args.validate_against:
@@ -355,12 +367,14 @@ def main(argv: list[str] | None = None) -> None:
                 try_smrf=try_smrf,
                 tile_m=1000.0 * (args.tile_km or DEFAULT_TILE_M / 1000.0),
                 cutout_top_n=args.cutout_top_n,
+                jobs=jobs,
+                resume=args.resume,
             )
         except InputError as exc:  # no files, a file without a CRS, or a run folder over the input
             ap.error(str(exc))
         return
-    if input_path is not None and args.tile_km is not None:
-        ap.error("--tile-km applies to --bbox and to an input folder, not to a single file.")
+    if input_path is not None and (args.tile_km is not None or args.jobs or args.resume):
+        ap.error("--tile-km, --jobs and --resume apply to surveys (--bbox and input folders), not to a single file.")
     if args.bbox is not None and (args.tile_km is not None or args.bbox.area_km2 > TILE_ABOVE_KM2):
         if args.validate_against:
             ap.error("--validate-against is not available for tiled surveys; validate the merged candidates.csv instead.")
@@ -378,8 +392,12 @@ def main(argv: list[str] | None = None) -> None:
             cache_dir=cache_dir,
             tile_m=1000.0 * (args.tile_km or DEFAULT_TILE_M / 1000.0),
             cutout_top_n=args.cutout_top_n,
+            jobs=jobs,
+            resume=args.resume,
         )
         return
+    if args.jobs or args.resume:
+        ap.error("--jobs and --resume apply to tiled surveys; add --tile-km to survey this box in tiles.")
 
     try:
         run_pipeline(
