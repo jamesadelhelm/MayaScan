@@ -5,7 +5,7 @@ import json
 import subprocess
 import sys
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 
 from mayascan.log import LOG, run_cmd
 
@@ -106,11 +106,16 @@ def build_dtm_from_laz(
     smrf_slope: float = 0.15,
     smrf_threshold: float = 0.5,
     smrf_window: float = 16.0,
+    bounds: Optional[Tuple[float, float, float, float]] = None,
 ) -> None:
     """
     Robust PDAL approach:
     - optionally classify ground with SMRF into temp LAS
     - write DTM via writers.gdal using gdalopts
+
+    ``bounds`` (min_x, min_y, max_x, max_y), multiples of the resolution, fixes
+    the grid: the raster then covers exactly that rectangle, so DTMs of
+    neighbouring tiles line up cell for cell.
     """
     if not laz_path.exists():
         raise FileNotFoundError(
@@ -160,6 +165,12 @@ def build_dtm_from_laz(
             "dimension": "Z",
             "data_type": "float32",
             "nodata": -9999.0,
+            **(
+                {}
+                if bounds is None
+                # PDAL places cells from min to max inclusive; stop one cell short.
+                else {"bounds": f"([{bounds[0]},{bounds[2] - resolution_m}],[{bounds[1]},{bounds[3] - resolution_m}])"}
+            ),
             "gdaldriver": "GTiff",
             "gdalopts": [
                 "TILED=YES",

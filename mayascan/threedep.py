@@ -219,9 +219,11 @@ def fetch_point_cloud(
     dataset: Dataset,
     out_path: Path,
     ground_only: bool = True,
+    epsg: int | None = None,
 ) -> Path:
-    """Stream the points inside bbox to out_path (LAZ, UTM). Reuses an existing download.
+    """Stream the points inside bbox to out_path (LAZ). Reuses an existing download.
 
+    Points are reprojected to ``epsg``, by default the UTM zone of the box center.
     Raises EmptyDownload when the dataset returns no points for the box.
     """
     if out_path.exists():
@@ -230,7 +232,7 @@ def fetch_point_cloud(
             return out_path
         out_path.unlink()  # an empty or truncated file from an earlier run
 
-    epsg = _utm_epsg_from_lonlat(*bbox.center)
+    epsg = epsg or _utm_epsg_from_lonlat(*bbox.center)
     out_path.parent.mkdir(parents=True, exist_ok=True)
     partial = out_path.with_name(out_path.stem + ".partial.laz")
     pipe_path = out_path.with_name(out_path.stem + ".pipeline.json")
@@ -258,11 +260,12 @@ def fetch_point_cloud(
     return out_path
 
 
-def download_name(bbox: BBox, dataset: Dataset, ground_only: bool) -> str:
+def download_name(bbox: BBox, dataset: Dataset, ground_only: bool, epsg: int | None = None) -> str:
     """Stable file name so repeated runs on the same box reuse the download."""
     box_part = "_".join(f"{v:.5f}" for v in (bbox.min_lon, bbox.min_lat, bbox.max_lon, bbox.max_lat))
     box_part = box_part.replace("-", "m").replace(".", "p")
-    return f"{dataset.name}__{box_part}__{'ground' if ground_only else 'all'}.laz"
+    crs_part = "" if epsg is None or epsg == _utm_epsg_from_lonlat(*bbox.center) else f"__epsg{epsg}"
+    return f"{dataset.name}__{box_part}__{'ground' if ground_only else 'all'}{crs_part}.laz"
 
 
 def source_metadata(bbox: BBox, dataset: Dataset, ground_only: bool) -> dict[str, Any]:
@@ -287,11 +290,16 @@ class AreaRequest:
     dataset: str | None = None
     ground_only: bool = True
     cache_dir: Path = field(default_factory=default_cache_dir)
+    epsg: int | None = None  # output CRS; default: UTM zone of the box center
+    prefer: str | None = None  # use this dataset when it covers at least half the box (keeps survey tiles consistent)
 
     def fetch(self) -> tuple[Path, dict[str, Any]]:
         """Download (or reuse) the point cloud. Returns its path and provenance metadata."""
         index = load_index(self.cache_dir)
         first = choose_dataset(self.bbox, index, self.dataset)
+        if self.dataset is None and self.prefer and first.name != self.prefer:
+            preferred = [d for d in find_datasets(self.bbox, index) if d.name == self.prefer and d.coverage >= 0.5]
+            first = preferred[0] if preferred else first
         # Index outlines are approximate: a dataset can claim a box and hold no points
         # there. Unless one was named, fall back to the next dataset that covers the box.
         candidates = [first] if self.dataset else [first] + [
@@ -299,9 +307,9 @@ class AreaRequest:
         ]
         tried = []
         for dataset in candidates:
-            path = self.cache_dir / "3dep" / download_name(self.bbox, dataset, self.ground_only)
+            path = self.cache_dir / "3dep" / download_name(self.bbox, dataset, self.ground_only, self.epsg)
             try:
-                fetch_point_cloud(self.bbox, dataset, path, self.ground_only)
+                fetch_point_cloud(self.bbox, dataset, path, self.ground_only, self.epsg)
             except EmptyDownload as exc:
                 LOG.warning("%s", exc)
                 tried.append(dataset.name)

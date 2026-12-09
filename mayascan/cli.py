@@ -20,6 +20,7 @@ from mayascan.argtypes import (
 )
 from mayascan.params import DETECTORS, Params
 from mayascan.pipeline import run_pipeline
+from mayascan.survey import DEFAULT_TILE_M, TILE_ABOVE_KM2, run_survey
 from mayascan.threedep import AreaRequest, BBox, default_cache_dir, find_datasets, load_index
 
 
@@ -110,7 +111,13 @@ def build_parser() -> argparse.ArgumentParser:
         help="Download all point classes except noise and classify ground with SMRF (default: USGS ground class only)",
     )
     fetch.add_argument(
-        "--max-area-km2", type=arg_positive_float, default=10.0, help="Refuse boxes larger than this (default 10 km²)"
+        "--max-area-km2", type=arg_positive_float, default=10.0,
+        help="Refuse boxes larger than this (default 10 km²). Boxes over 10 km² are surveyed in tiles.",
+    )
+    fetch.add_argument(
+        "--tile-km", type=arg_positive_float, default=None,
+        help="Survey the box in square tiles of this size, with 200 m overlap (default: 2 km tiles for boxes over "
+        "10 km², otherwise one run)",
     )
     fetch.add_argument("--cache-dir", default=None, help="Where downloads are kept (default ~/.cache/mayascan)")
 
@@ -327,8 +334,29 @@ def main(argv: list[str] | None = None) -> None:
     if run_name != args.name:
         print(f"Run name sanitized: '{args.name}' -> '{run_name}'", file=sys.stderr)
 
+    params = params_from_args(args)
+    if args.bbox is not None and (args.tile_km is not None or args.bbox.area_km2 > TILE_ABOVE_KM2):
+        if args.validate_against:
+            ap.error("--validate-against is not available for tiled surveys; validate the merged candidates.csv instead.")
+        if params.detector != "prominence":
+            ap.error("Tiled surveys use the prominence detector (--detector prominence).")
+        run_survey(
+            params=params,
+            bbox=args.bbox,
+            runs_dir=Path(args.runs_dir).expanduser().resolve(),
+            run_name=run_name,
+            overwrite=args.overwrite,
+            dataset=args.dataset,
+            ground_only=not args.all_classes,
+            try_smrf=try_smrf,
+            cache_dir=cache_dir,
+            tile_m=1000.0 * (args.tile_km or DEFAULT_TILE_M / 1000.0),
+            cutout_top_n=args.cutout_top_n,
+        )
+        return
+
     run_pipeline(
-        params=params_from_args(args),
+        params=params,
         input_path=Path(args.input).expanduser().resolve() if args.input else None,
         runs_dir=Path(args.runs_dir).expanduser().resolve(),
         run_name=run_name,

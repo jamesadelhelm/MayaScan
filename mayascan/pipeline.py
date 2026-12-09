@@ -118,13 +118,13 @@ def _prepare_run_dir(runs_dir: Path, run_name: str, overwrite: bool) -> Path:
     return out_dir
 
 
-def _build_terrain(dtm_path: Path, out_dir: Path, params: Params) -> Terrain:
+def _build_terrain(dtm_path: Path, out_dir: Path, params: Params, min_coverage: float = 0.05) -> Terrain:
     dtm, profile = load_raster(dtm_path)
     res_m = res_m_from_profile(profile)
 
     valid_pix, total_pix, coverage = check_dtm_coverage(dtm)
     LOG.info("DTM coverage: %d / %d valid pixels (%.1f%%)", valid_pix, total_pix, coverage * 100.0)
-    if coverage < 0.05:
+    if coverage < min_coverage or valid_pix == 0:
         raise RuntimeError(
             f"DTM has only {coverage * 100:.1f}% valid pixels — ground classification likely "
             "failed or the tile has too few ground returns. "

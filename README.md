@@ -72,7 +72,13 @@ mayascan --bbox -91.192,43.088,-91.177,43.097 --list-datasets
 mayascan --bbox -91.192,43.088,-91.177,43.097 --name effigy
 ```
 
-Boxes are limited to 10 km² by default (`--max-area-km2`). Downloads are cached in `~/.cache/mayascan`, so reruns with other settings skip the download. Use `--dataset NAME` to pick a specific survey.
+Downloads are cached in `~/.cache/mayascan`, so reruns with other settings skip the download. Use `--dataset NAME` to pick a specific survey.
+
+Boxes are limited to 10 km² by default. Raise the limit with `--max-area-km2` to survey a larger area: boxes over 10 km² are processed in 2 km tiles with 200 m overlap on one grid, then merged into one set of candidates, one report, and DTM and terrain-view mosaics (`dtm.vrt`, `views/*.vrt`) that open as single layers in QGIS. Candidates near tile edges are measured exactly as in one large raster, and each is reported once.
+
+```bash
+mayascan --bbox -91.20,43.08,-91.16,43.12 --name effigy_nm --max-area-km2 20   # 14 km², 6 tiles
+```
 
 ### A local LAZ/LAS file
 
@@ -143,7 +149,7 @@ An audit of this project retracted two of its own earlier claims: a "100% recall
 - The benchmark's answer key is OpenStreetMap, not a survey. Some markers are misplaced or mark mounds that are gone, and unmapped mounds count against the detector.
 - Performance on Maya sites is unmeasured.
 - The score is a height in meters (prominence or fitted dome height). It ranks candidates; it is not a probability.
-- Each tile is processed alone, so features on tile edges can be missed.
+- Local LAZ/LAS files are processed one file at a time, so features on the edges between files can be missed. Areas downloaded with `--bbox` are tiled and merged without that problem.
 - The 3DEP download covers the United States and its territories only. Outside it, bring your own LAZ/LAS.
 
 **Responsible use:** coordinates of archaeological features can enable looting. Do not publish precise locations of unprotected sites. In the United States, site locations on federal and tribal land are protected (ARPA, NHPA Section 304), and work near them may call for consultation with the relevant tribes and the State Historic Preservation Office. The HTML report loads map tiles from public servers, which reveals the area being viewed; use `--no-html` for sensitive areas.

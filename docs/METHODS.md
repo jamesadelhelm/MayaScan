@@ -4,6 +4,14 @@
 
 0. **Data (with `--bbox`)** — MayaScan downloads the public index of USGS 3DEP point cloud boundaries ([hobuinc/usgs-lidar](https://github.com/hobuinc/usgs-lidar), cached for 30 days), picks the dataset that covers the most of the box, preferring the newest and then the densest, and streams only the points inside the box from the `usgs-lidar-public` Entwine Point Tile bucket with PDAL. By default it keeps only USGS-classified ground points (class 2), reprojects to the UTM zone of the box centre, and caches the LAZ so reruns are fast. SMRF is skipped on this ground-only data because reclassifying it can remove mound tops. `--all-classes` keeps every class except noise (7, 18) and runs SMRF instead. The dataset name, URL, year, box and coverage are recorded under `source` in `run_params.json`.
 
+   **Large areas.** A box over 10 km², or any box given `--tile-km`, is surveyed in tiles ([`survey.py`](../mayascan/survey.py)):
+   - The box's UTM envelope is cut into square tiles (2 km by default) on one grid, in the UTM zone of the box center.
+   - Each tile is downloaded with 200 m of overlap on every side, reprojected to that zone, and gridded with fixed bounds, so all tile DTMs line up cell for cell. One dataset is used wherever it covers at least half a tile, so tiles do not switch between surveys.
+   - Each tile runs the terrain views and the prominence detector. A candidate is kept only by the tile whose core (the tile without its overlap) contains it, so every place belongs to exactly one tile. The overlap is wider than the 150 m prominence window, so candidates near tile edges are measured as in one large raster.
+   - The kept candidates are renumbered by score, clustered together, and exported once for the whole area. The DTM, LRM, density raster and every terrain view are mosaicked as GDAL VRTs of the tile cores. The HTML report's cutouts are read from these mosaics.
+   - Tiles without 3DEP points (open water, gaps in coverage) are skipped and listed in `run_params.json` with each tile's dataset, coverage and candidate count.
+   - Surveys use the prominence detector only, because the LRM detector's thresholds are percentiles of each tile.
+
 1. **Point cloud QC** — PDAL reports estimated point density. For all-return data MayaScan warns below 4 pts/m², more strongly below 1 pt/m². For ground-only data the thresholds are 1 and 0.25 ground pts/m². Both scale with the DTM cell area. It aborts if under 5% of the DTM is populated, and warns if the tile looks height-normalized (see [VALIDATION.md](VALIDATION.md)).
 
 2. **Ground model** — PDAL builds a DTM at the requested resolution (default 1 m/px) from the minimum return per cell. If `--try-smrf` is set, PDAL's SMRF classifier runs first to isolate ground returns from unclassified or vegetation-heavy data. SMRF parameters (`--smrf-scalar`, `--smrf-slope`, `--smrf-threshold`, `--smrf-window`) can be tuned for non-standard terrain.

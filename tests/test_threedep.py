@@ -213,7 +213,7 @@ def test_area_request_falls_back_when_a_dataset_is_empty(tmp_path, monkeypatch):
     monkeypatch.setattr(threedep, "load_index", lambda cache_dir: INDEX)
     tried = []
 
-    def fake_fetch(bbox, dataset, path, ground_only=True):
+    def fake_fetch(bbox, dataset, path, ground_only=True, epsg=None):
         tried.append(dataset.name)
         if dataset.name == "IA_New_2019":
             raise EmptyDownload("empty")
@@ -228,3 +228,39 @@ def test_area_request_falls_back_when_a_dataset_is_empty(tmp_path, monkeypatch):
     with pytest.raises(RuntimeError, match="No points found"):
         AreaRequest(EFFIGY, dataset="IA_New_2019", cache_dir=tmp_path).fetch()
     assert tried == ["IA_New_2019"]  # a named dataset is never swapped
+
+
+def test_download_name_records_a_non_default_crs():
+    ds = find_datasets(EFFIGY, INDEX)[0]
+    assert download_name(EFFIGY, ds, True, 32615) == download_name(EFFIGY, ds, True)  # zone 15 is the default here
+    assert download_name(EFFIGY, ds, True, 32616).endswith("__ground__epsg32616.laz")
+
+
+def test_area_request_prefers_the_survey_dataset_where_it_covers(tmp_path, monkeypatch):
+    monkeypatch.setattr(threedep, "load_index", lambda cache_dir: INDEX)
+    used = []
+    monkeypatch.setattr(
+        threedep, "fetch_point_cloud", lambda bbox, dataset, path, ground_only=True, epsg=None: used.append((dataset.name, epsg))
+    )
+    inside_both = BBox(-91.18, 43.08, -91.17, 43.09)  # WI_Partial_D21 is newer and would win
+    AreaRequest(inside_both, cache_dir=tmp_path, epsg=32615, prefer="IA_New_2019").fetch()
+    AreaRequest(inside_both, cache_dir=tmp_path).fetch()
+    mostly_iowa = BBox(-91.195, 43.08, -91.183, 43.09)  # WI_Partial_D21 covers 17% of it: preference ignored
+    AreaRequest(mostly_iowa, cache_dir=tmp_path, prefer="WI_Partial_D21").fetch()
+    assert used == [("IA_New_2019", 32615), ("WI_Partial_D21", None), ("IA_New_2019", None)]
+
+
+def test_cli_surveys_large_boxes_in_tiles(tmp_path, monkeypatch):
+    seen = {}
+    monkeypatch.setattr("mayascan.cli.run_survey", lambda **kw: seen.update(kw))
+    monkeypatch.setattr("mayascan.cli.run_pipeline", lambda **kw: seen.update(single=True))
+    main(["--bbox", "-91.30,43.00,-91.20,43.06", "--name", "big", "--max-area-km2", "60", "--cache-dir", str(tmp_path)])
+    assert "single" not in seen and seen["tile_m"] == 2000.0 and seen["ground_only"] is True
+    seen.clear()
+    main(["--bbox", "-91.19,43.08,-91.17,43.09", "--name", "small", "--tile-km", "0.5", "--cache-dir", str(tmp_path)])
+    assert seen["tile_m"] == 500.0
+    seen.clear()
+    main(["--bbox", "-91.19,43.08,-91.17,43.09", "--name", "small", "--cache-dir", str(tmp_path)])
+    assert seen == {"single": True}
+    with pytest.raises(SystemExit):
+        main(["--bbox", "-91.19,43.08,-91.17,43.09", "--name", "s", "--tile-km", "1", "--validate-against", "x.csv"])
