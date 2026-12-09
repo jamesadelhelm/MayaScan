@@ -33,7 +33,8 @@
      The quadratic absorbs the slope, ridge or valley the mound sits on, and H is the mound's height above it. Each coefficient is a correlation with a fixed kernel, so the whole raster is fitted with seven FFT correlations per radius. For each cell, the radius with the largest t-statistic of H is kept.
    - **Accepting a dome.** A dome counts only if H is at least `--mound-dome-fit` (default 6) times the residual standard deviation of the fit. Bluff edges, gully heads, tree throws and rough ground fit the template poorly and fail this test. A smooth mound on a slope passes it easily. Local maxima of H that pass, and are at least 12 m from nodata and the edge, are dome peaks.
    - **Merging.** A dome peak within 8 m of a summit describes the same mound: the summit records the dome height. Other dome peaks become new candidates, marked `detected_by = dome`, outlined at half their height above a quadratic fitted to the ring outside the dome.
-   - **Score and output.** The score is the larger of prominence and accepted dome height, in meters. Candidates scoring ≥ `--mound-min-prominence` (default 0.3 m) are reported, highest first. Every candidate also records its fitted dome height and radius. A density raster of the footprints feeds clustering.
+   - **Height and output.** A candidate's height (`relief_m`) is the larger of prominence and accepted dome height, in meters. Candidates with height ≥ `--mound-min-prominence` (default 0.3 m) are reported. Every candidate also records its fitted dome height and radius. A density raster of the footprints feeds clustering.
+   - **Ranking.** Candidates are ranked by height, highest first. Each also records a footprint regularity; `--rank-by-shape` ranks by height × regularity instead (see [Scoring](#scoring)).
    - **Limits.** The template is round. Linear and effigy mounds longer than about 25 m on slopes fit it poorly and are still usually missed. On level ground, prominence does the work and the dome fit adds little. See [VALIDATION.md](VALIDATION.md).
 
 4. **Original detector (`--detector lrm`).** Kept for comparison and for tiles where it was tuned:
@@ -54,7 +55,11 @@
 
 ## Scoring
 
-With the default detector, **score = the larger of prominence and accepted dome height, in meters**. It is a physical height, comparable across runs and sites. A high score means a tall, isolated rise, which may be a mound, a natural knoll, a spoil pile or a building pad.
+With the default detector, **score = height** (`relief_m`): the larger of prominence and accepted dome height, in meters. It is a physical height, comparable across runs and sites. Candidates with height ≥ `--mound-min-prominence` are reported, highest first. A high score means a tall, isolated rise, which may be a mound, a natural knoll, a spoil pile or a building pad.
+
+Every candidate also records a footprint **regularity** (0–1): solidity² × exp(−d / 1.06), measured on the half-height footprint. Solidity is area / convex-hull area. d is the distance from the top to the footprint's centroid across the footprint's long axis, in standard deviations of the footprint in that direction. Distance along the long axis is ignored, because the top of a linear mound can be anywhere along its crest. Built mounds, round or linear, have convex footprints with the top on their midline; natural knolls, spurs and noise bumps are often lobed, notched or lopsided.
+
+`--rank-by-shape` ranks by height × regularity instead. It does not change which candidates are reported. The formula was chosen on the tuning sites from six rankings. It found more mapped mounds there but slightly fewer on the held-out test sites, so it is not the default ([VALIDATION.md](VALIDATION.md#ranking-by-footprint-regularity)). Effigy mounds with limbs are not convex and rank lower under it.
 
 The LRM detector ranks candidates by a multiplicative score:
 

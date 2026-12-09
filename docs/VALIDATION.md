@@ -37,12 +37,13 @@ The sites were split in two before any detector was designed:
 - **Tuning sites** (13 sites, 97 mounds) were used to compare designs.
 - **Test sites** (14 sites, 80 mounds) were scored to check the result.
 
-The test sites have been scored six times:
+The test sites have been scored seven times:
 1. After the first version of the detector, which took its candidates from peaks of multi-scale convexity. It found 42% at 25 candidates/km².
 2. After a change found by inspecting a tuning site (Effigy Mounds): using every summit as a candidate, so that a large landform no longer hides the small mounds near it.
 3. Once more after one test site (Ashland, KY) became usable. Its first download came back empty, and a bug fix made MayaScan fall back to the next dataset.
 4. After the dome fit for mounds on slopes was added. It was designed on the tuning sites and on mounds planted into their DTMs; the test sites were scored after its settings were fixed, and once more after a bug fix to how the fit treats the edge of the raster, which changed one candidate.
 5. After changes that make every result independent of where a raster or survey tile ends: DTM grids snapped to whole cells, a PDAL search radius that cannot tie, and nodata beyond the edge of the data treated like the raster edge. These were made so that a survey gives exactly the same candidates as one large raster, not to raise a score; the tuning sites were scored first (61% → 63% at the default output).
+6. After ranking by footprint regularity was chosen on the tuning sites. It did not hold up on the test sites, so it was made an option (`--rank-by-shape`) and the default was left as it was. The default results below are unchanged from the 6th scoring ([details](#ranking-by-footprint-regularity)).
 
 No setting was chosen by looking at test-site results.
 
@@ -128,6 +129,30 @@ Each of these was tried on the tuning sites and dropped:
 | Elongated (capsule) dome templates for linear mounds on slopes | no gain | Linear mounds longer than the fit window look like ridges to the quadratic; 6× slower. |
 | Drop elongated or very large footprints | −4 to −5 points | Linear and platform mounds are real. |
 | Less smoothing (0 or 0.5 m instead of 1 m) | −2 to −3 points | More noise summits, and up to 6× slower. |
+
+### Ranking by footprint regularity
+
+At the default output about one candidate in six is a mapped mound. Many of the false positives are natural knolls with lobed or lopsided footprints, so ranking by height × footprint regularity was tried, to put likely mounds first. It changes the order only, not which candidates are reported.
+
+Six rankings were compared on the tuning sites, on mapped mounds and on the planted mounds of the slope benchmark (top 25 candidates per km², summits + dome fit, all slope classes):
+
+| Ranking (tuning sites) | Mapped, 10 / 25 / 50 per km² (of 97) | Planted round (of 276) | Planted linear (of 249) |
+|---|---|---|---|
+| Height (default) | 39 / 58 / 65 | 93 | 26 |
+| Height × compactness × solidity × centring | 48 / 61 / 67 | 130 | 4 |
+| Height × solidity² × centring | 47 / 61 / 67 | 120 | 10 |
+| Height × solidity² | 43 / 59 / 68 | 100 | 25 |
+| Height × solidity² × centring in both axes | 41 / 61 / 67 | 112 | 21 |
+| **Height × solidity² × centring across the long axis** | **45 / 59 / 67** | **102** | **29** |
+
+Compactness, and centring along the long axis, push linear mounds almost out of the list: a linear mound is not round, and its highest point can be anywhere along its crest. The last ranking was the only one better than height on all three counts, so it was chosen and the test sites were scored once:
+
+| Ranking (test sites) | Mapped, 10 / 25 / 50 per km² (of 80) | Planted round (of 364) | Planted linear (of 342) |
+|---|---|---|---|
+| Height (default) | 32 / 51 / 57 | 138 | 25 |
+| Height × solidity² × centring across the long axis | 30 / 50 / 55 | 156 | 27 |
+
+On the mapped mounds of the test sites it is slightly worse, within noise. The planted mounds are smooth and regular by construction, which favours this ranking, so their gain is weak evidence. It is kept as `--rank-by-shape`, and every candidate's `regularity` is exported so it can be sorted or filtered on.
 
 ## Mounds on slopes
 

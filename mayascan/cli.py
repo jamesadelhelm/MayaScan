@@ -169,6 +169,12 @@ def build_parser() -> argparse.ArgumentParser:
         "its height divided by the roughness of the fit (default 6). Lower finds more, with more false "
         "positives; 0 turns dome detection off",
     )
+    detect.add_argument(
+        "--rank-by-shape", action="store_true",
+        help="Rank mound candidates by height × footprint regularity (convex, with the top on its midline) instead "
+        "of height alone. Experimental: it helped on the tuning sites but not on the held-out test sites; effigy "
+        "mounds with limbs rank lower",
+    )
 
     # knobs
     ap.add_argument("--pos-thresh", type=arg_pos_thresh_spec, default=None, help="Override pos relief threshold (e.g. 0.20 or auto:p96)")
@@ -281,6 +287,8 @@ def params_from_args(args: argparse.Namespace) -> Params:
         params.html_report = False
     if args.no_views:
         params.terrain_views = False
+    if args.rank_by_shape:
+        params.mound_shape_ranking = True
     return params
 
 

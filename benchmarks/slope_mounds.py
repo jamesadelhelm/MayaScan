@@ -103,13 +103,15 @@ def plant(dtm: np.ndarray, truth: list[dict], rng: np.random.Generator) -> tuple
     return out, planted
 
 
-def candidates(dtm: np.ndarray, settings: MoundSettings) -> list[tuple[float, float, float]]:
+def candidates(dtm: np.ndarray, settings: MoundSettings) -> list[tuple[float, float, float, float]]:
+    """(row, col, height, height × regularity): the default output cuts on height and ranks by
+    height; --rank-by-shape ranks by height × footprint regularity, as the pipeline's option does."""
     deep = replace(settings, min_prominence_m=0.05)  # rank deep; cut for the default output
-    return [(m.row, m.col, m.score_m) for m in detect_mounds(dtm, 1.0, deep)]
+    return [(m.row, m.col, m.score_m, m.score_m * m.regularity(1.0)) for m in detect_mounds(dtm, 1.0, deep)]
 
 
-def found(cands: list[tuple[float, float, float]], planted: list[dict]) -> list[bool]:
-    pts = np.array([(r, c) for r, c, _ in cands]).reshape(-1, 2)
+def found(cands: list[tuple], planted: list[dict]) -> list[bool]:
+    pts = np.array([(c[0], c[1]) for c in cands]).reshape(-1, 2)
     return [bool(len(pts)) and bool(np.hypot(pts[:, 0] - p["row"], pts[:, 1] - p["col"]).min() <= p["r_px"]) for p in planted]
 
 
@@ -118,6 +120,7 @@ def main() -> None:
     ap.add_argument("--split", choices=("tune", "test", "all"), default="tune")
     ap.add_argument("--seeds", type=int, default=2, help="Plantings per site")
     ap.add_argument("--cache-dir", type=Path, default=default_cache_dir())
+    ap.add_argument("--rank-by-shape", action="store_true", help="Rank the top candidates by height × regularity")
     args = ap.parse_args()
     logging.getLogger("maya_scan").setLevel(logging.ERROR)
 
@@ -148,14 +151,14 @@ def main() -> None:
         km2 = np.isfinite(dtm).sum() / 1e6
         area += km2
         for name, settings in variants.items():
-            cost[name] += sum(s >= cut for *_, s in candidates(dtm, settings))
+            cost[name] += sum(c[2] >= cut for c in candidates(dtm, settings))
         for seed in range(args.seeds):
             rng = np.random.default_rng(zlib.crc32(f"{site['id']}:{seed}".encode()))
             planted_dtm, planted = plant(dtm, truth, rng)
             for name, settings in variants.items():
                 cands = candidates(planted_dtm, settings)
                 default = [c for c in cands if c[2] >= cut]
-                top = sorted(cands, key=lambda c: -c[2])[: max(1, round(BUDGET * km2))]
+                top = sorted(cands, key=lambda c: -c[3 if args.rank_by_shape else 2])[: max(1, round(BUDGET * km2))]
                 for p, hit_d, hit_t in zip(planted, found(default, planted), found(top, planted)):
                     key = (p["kind"], p["cls"])
                     n, d, t = tally[name].get(key, (0, 0, 0))

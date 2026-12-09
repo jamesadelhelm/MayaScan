@@ -147,12 +147,12 @@ def leaflet_map_html(df: pd.DataFrame) -> str:
     - Click a point to see key metrics
     """
     # Keep only what we need (prevents gigantic HTML)
-    cols = [c for c in ["cand_id", "score", "peak_relief_m", "consensus_support", "prominence_m", "area_m2", "extent", "aspect", "compactness", "solidity", "cluster_id", "analyst_label", "lat", "lon"] if c in df.columns]
+    cols = [c for c in ["cand_id", "score", "relief_m", "regularity", "peak_relief_m", "consensus_support", "prominence_m", "area_m2", "extent", "aspect", "compactness", "solidity", "cluster_id", "analyst_label", "lat", "lon"] if c in df.columns]
     pts = df[cols].copy()
     has_analyst_label = "analyst_label" in pts.columns
 
     # Ensure numeric for JS formatting
-    for c in ["score", "peak_relief_m", "consensus_support", "prominence_m", "area_m2", "extent", "aspect", "compactness", "solidity", "lat", "lon"]:
+    for c in ["score", "relief_m", "regularity", "peak_relief_m", "consensus_support", "prominence_m", "area_m2", "extent", "aspect", "compactness", "solidity", "lat", "lon"]:
         if c in pts.columns:
             pts[c] = pd.to_numeric(pts[c], errors="coerce")
 
@@ -225,6 +225,7 @@ data.forEach(p => {{
     const popup = `
       <b>Candidate ${"{p.cand_id}"}</b><br/>
       Score: ${"{fmt(p.score, 3)}"}<br/>
+      ${"{p.relief_m == null ? '' : `Height (m): ${fmt(p.relief_m, 2)}<br/>Regularity: ${fmt(p.regularity, 2)}<br/>`}"}
       Peak relief (m): ${"{fmt(p.peak_relief_m, 2)}"}<br/>
       Consensus support: ${"{fmt(p.consensus_support, 0)}"}<br/>
       Prominence (m): ${"{fmt(p.prominence_m, 2)}"}<br/>

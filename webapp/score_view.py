@@ -59,16 +59,25 @@ def run_detector(run_params_data: dict | None) -> str:
 
 def score_formula_readable(run_params_data: dict | None) -> tuple[str, pd.DataFrame]:
     if run_detector(run_params_data) == "prominence":
-        readable = (
-            "Score = max(prominence, dome height) (m)\n"
+        params = run_params_data.get("params", {}) if isinstance(run_params_data, dict) else {}
+        shaped = bool(params.get("mound_shape_ranking", False))  # older runs ranked by height
+        height = (
+            "height = max(prominence, dome height) (m)\n"
             "  prominence: how far the ground drops from the summit before it joins higher ground\n"
             "  dome height: height of a dome fitted above the slope around it, when it fits cleanly"
         )
+        readable = ("Score = height × regularity\n" if shaped else "Score = height\n") + height
         rows = [{
-            "Component": "Prominence",
+            "Component": "Height",
             "Exponent": 1.0,
             "Meaning": "Mounds on level ground score close to their height; bluff spurs and ridge noses score near zero.",
         }]
+        if shaped:
+            rows.append({
+                "Component": "Regularity",
+                "Exponent": 1.0,
+                "Meaning": "Solidity² × centring of the footprint (0–1); convex footprints with the top on their midline rank higher.",
+            })
         return readable, pd.DataFrame(rows)
     exps, _, _, _ = score_formula_strings(run_params_data)
     readable = (

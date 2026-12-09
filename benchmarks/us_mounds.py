@@ -108,7 +108,7 @@ def score(cands: list[tuple[float, float]], truth: list[dict], valid: np.ndarray
 def _prominence(params: Params, terrain, out_dir, to_ll):
     p = replace(params, mound_min_prominence_m=0.05)  # rank deep, then cut for the default output
     cands = pipeline._find_mounds_by_prominence(terrain, out_dir, to_ll, p).candidates
-    return cands, [c for c in cands if c.score >= params.mound_min_prominence_m]
+    return cands, [c for c in cands if c.relief_m >= params.mound_min_prominence_m]  # cut on height, rank by score
 
 
 def detectors(params: Params) -> dict:
@@ -118,11 +118,14 @@ def detectors(params: Params) -> dict:
     def prominence_only(terrain, out_dir, crs, to_ll):  # without the dome fit, for comparison
         return _prominence(replace(params, mound_dome_fit=0.0), terrain, out_dir, to_ll)
 
+    def prominence_shape(terrain, out_dir, crs, to_ll):  # ranked by height × footprint regularity
+        return _prominence(replace(params, mound_shape_ranking=True), terrain, out_dir, to_ll)
+
     def lrm(terrain, out_dir, crs, to_ll):
         cands = pipeline._find_mounds_by_lrm(terrain, out_dir, crs, to_ll, replace(params, detector="lrm")).candidates
         return cands, cands
 
-    return {"prominence": prominence, "prominence-only": prominence_only, "lrm": lrm}
+    return {"prominence": prominence, "prominence-only": prominence_only, "prominence-shape": prominence_shape, "lrm": lrm}
 
 
 def run_site(site: dict, features: list[dict], names: list[str], cache_dir: Path) -> dict:

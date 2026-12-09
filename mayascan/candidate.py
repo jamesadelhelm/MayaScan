@@ -43,4 +43,9 @@ class Candidate:
     dome_radius_m: Optional[float] = None
     detected_by: Optional[str] = None
     footprint_rc: Optional[List[Tuple[float, float]]] = None
+    # Prominence detector only: relief (m), the larger of prominence and accepted dome
+    # height, which detection thresholds apply to; and footprint regularity in [0, 1].
+    # ``score`` is the relief, or relief × regularity with --rank-by-shape.
+    relief_m: Optional[float] = None
+    regularity: Optional[float] = None
 

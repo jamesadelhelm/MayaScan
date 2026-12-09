@@ -66,7 +66,10 @@ def write_report_md(
         fit = f"height ≥ {params.mound_dome_fit:g} × fit roughness" if params.mound_dome_fit > 0 else "off"
         md.append(f"- dome fit for mounds on slopes: {fit}")
         md.append(f"- edge buffer: {params.edge_buffer_m:.1f} m")
-        md.append("- score: prominence or accepted dome height in meters, whichever is larger")
+        if params.mound_shape_ranking:
+            md.append("- score: height (prominence or accepted dome height, whichever is larger) × footprint regularity")
+        else:
+            md.append("- score: prominence or accepted dome height in meters, whichever is larger")
     else:
         md.append(f"- pos_relief_threshold: **{pos_thresh:.4f} m** (spec: `{params.pos_relief_threshold_spec}`)")
         md.append(f"- min_region_pixels: **{params.min_region_pixels}**")
@@ -100,11 +103,13 @@ def write_report_md(
     md.append("## Top candidates")
     md.append("")
     if params.detector == "prominence":
-        md.append("| rank | cand_id | score(m) | prominence(m) | dome(m) | found by | footprint(m²) | elongation | compactness | cluster | lon | lat |")
-        md.append("|---:|---:|---:|---:|---:|---|---:|---:|---:|---:|---:|---:|")
+        md.append("| rank | cand_id | score | height(m) | regularity | prominence(m) | dome(m) | found by | footprint(m²) | elongation | compactness | cluster | lon | lat |")
+        md.append("|---:|---:|---:|---:|---:|---:|---:|---|---:|---:|---:|---:|---:|---:|")
         for i, c in enumerate(top, start=1):
+            height = c.relief_m if c.relief_m is not None else c.score
+            reg = f"{c.regularity:.2f}" if c.regularity is not None else ""
             md.append(
-                f"| {i} | {c.cand_id} | {c.score:.2f} | {c.prominence_m:.2f} | {c.dome_m or 0:.2f} | {c.detected_by or ''} | "
+                f"| {i} | {c.cand_id} | {c.score:.2f} | {height:.2f} | {reg} | {c.prominence_m:.2f} | {c.dome_m or 0:.2f} | {c.detected_by or ''} | "
                 f"{c.area_m2:.0f} | {c.aspect:.2f} | {c.compactness:.2f} | {c.cluster_id} | {c.lon:.6f} | {c.lat:.6f} |"
             )
         md.append("")
@@ -113,8 +118,15 @@ def write_report_md(
         md.append("  Mounds on level ground score close to their height; bluff spurs and ridge noses score near zero.")
         md.append("- Dome = height of the best-fitting round dome (radius 3–11 m) above a quadratic surface fitted around it.")
         md.append("  It finds mounds on slopes and ridge crests, where prominence is small. Found by `dome` means only the dome fit found it.")
-        md.append("- Score = the larger of prominence and the dome height (when the dome fits well), in meters.")
-        md.append("- Footprint = the contour at half the score; it is exported as a polygon in `candidates.gpkg`.")
+        md.append("- Height = the larger of prominence and the dome height (when the dome fits well), in meters.")
+        md.append("  Candidates are kept when their height reaches the minimum.")
+        md.append("- Regularity = solidity² × centring of the footprint, from 0 to 1. Built mounds, round or linear, have")
+        md.append("  convex footprints with the top on their midline; knolls, spurs and noise bumps are often lobed or lopsided.")
+        if params.mound_shape_ranking:
+            md.append("- Score = height × regularity; it orders the list. Effigy mounds with limbs rank lower.")
+        else:
+            md.append("- Score = height. `--rank-by-shape` ranks by height × regularity instead.")
+        md.append("- Footprint = the contour at half the height; it is exported as a polygon in `candidates.gpkg`.")
         md.append("- Elongation = square root of the footprint's principal-axis variance ratio (1 = round).")
         md.append("- Clustering/distances are done in **meters** (auto-UTM if source CRS is geographic).")
         md.append("")

@@ -125,14 +125,19 @@ def test_default_detector_outlines_every_mound(tmp_path, no_pdal):
         col, row = x - ORIGIN_X - 0.5, ORIGIN_Y - y - 0.5
         assert min(np.hypot(row - mr, col - mc) for mr, mc in MOUNDS_PX) < 1.0
         assert 0.9 < float(r["prominence_m"]) <= 1.2 and r["detected_by"] == "summit"
-        assert float(r["score"]) == pytest.approx(max(float(r["prominence_m"]), float(r["dome_m"])), abs=1e-3)
+        height = float(r["relief_m"])
+        assert height == pytest.approx(max(float(r["prominence_m"]), float(r["dome_m"])), abs=1e-3)
+        assert 0.5 < float(r["regularity"]) <= 1.0  # round planted mounds
+        assert float(r["score"]) == pytest.approx(height, abs=1e-3)  # ranked by height unless --rank-by-shape
+    scores = [float(r["score"]) for r in rows]
+    assert scores == sorted(scores, reverse=True) and [int(r["cand_id"]) for r in rows] == list(range(1, len(rows) + 1))
 
     regions = json.loads((out / "candidate_regions.geojson").read_text())["features"]
     ring = regions[0]["geometry"]["coordinates"][0]
     assert len(ring) > 10 and ring[0] == ring[-1]  # a traced contour, not a bounding box
     assert json.loads((out / "run_params.json").read_text())["params"]["detector"] == "prominence"
     report = (out / "report.html").read_text()
-    assert "<b>Score (m)</b>" in report and "consensus_support<sup>" not in report
+    assert "<b>Height (m)</b>" in report and "regularity" in report and "consensus_support<sup>" not in report
 
 
 def test_lrm_detector_without_views_or_html(tmp_path, no_pdal):

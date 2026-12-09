@@ -98,6 +98,9 @@ def test_cli_values_reach_params():
     assert (params.cluster_eps_mode, params.cluster_eps_m) == ("fixed", 80.0)
     assert params.consensus_percentiles == (90.0, 91.0)
     assert not params.consensus_enabled and params.detect_depressions and not params.html_report
+    assert not params.mound_shape_ranking
+    rank = build_parser().parse_args(["-i", "x.laz", "--name", "n", "--rank-by-shape"])
+    assert params_from_args(rank).mound_shape_ranking
 
 
 @pytest.mark.needs_pdal_check

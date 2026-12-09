@@ -141,7 +141,7 @@ The app opens on the bundled demo tile with the **Mound prominence** preset. Cli
 | Default output (365 candidates, ~40 per km²) | 57/80 = 71% | 9% |
 | Original LRM detector, default output | 12/80 = 15% | 3% |
 
-On the tuning sites the default output finds 61 of 97 (63%, chance 10%). The test sites have now been scored six times, each time after a change was settled on the tuning sites ([details](docs/VALIDATION.md#tuning-and-testing)). Results vary a lot by site: 13 of 15 mapped mounds at Moundville, but 4 of 11 at Casper Bluff.
+On the tuning sites the default output finds 61 of 97 (63%, chance 10%). The test sites have now been scored seven times, each time after a change was settled on the tuning sites ([details](docs/VALIDATION.md#tuning-and-testing)). Results vary a lot by site: 13 of 15 mapped mounds at Moundville, but 4 of 11 at Casper Bluff.
 
 **Mounds on slopes** ([details](docs/VALIDATION.md#mounds-on-slopes)): few mapped mounds sit on slopes, so synthetic mounds 8–16 m across were planted into the real DTMs of the tuning sites. Share found in the default output:
 
@@ -171,8 +171,8 @@ An audit of this project retracted two of its own earlier claims: a "100% recall
 - Linear and effigy mounds on hillslopes are still mostly missed: the dome fit that finds round mounds on slopes uses a round template.
 - The benchmark's answer key is OpenStreetMap, not a survey. Some markers are misplaced or mark mounds that are gone, and unmapped mounds count against the detector.
 - Performance on Maya sites is unmeasured.
-- The score is a height in meters (prominence or fitted dome height). It ranks candidates; it is not a probability.
-- Local LAZ/LAS files are processed one file at a time, so features on the edges between files can be missed. Areas downloaded with `--bbox` are tiled and merged without that problem.
+- The score is a height in meters (prominence or fitted dome height). It ranks candidates; it is not a probability. Each candidate also gets a footprint `regularity` (0–1); ranking by it (`--rank-by-shape`) helped on the tuning sites but not on the held-out ones.
+- Run neighbouring LAZ/LAS files as one folder (`-i folder/`), not one file at a time: separate runs can miss features on the edges between files.
 - The 3DEP download covers the United States and its territories only. Outside it, bring your own LAZ/LAS.
 
 **Responsible use:** coordinates of archaeological features can enable looting. Do not publish precise locations of unprotected sites. In the United States, site locations on federal and tribal land are protected (ARPA, NHPA Section 304), and work near them may call for consultation with the relevant tribes and the State Historic Preservation Office. The HTML report loads map tiles from public servers, which reveals the area being viewed; use `--no-html` for sensitive areas.

@@ -36,6 +36,7 @@ from scipy import ndimage as ndi
 from scipy.signal import fftconvolve
 from shapely.geometry import Point, Polygon
 
+REGULARITY_OFFSET = 1.06  # centring scale of Mound.regularity, chosen on the tuning sites
 DEFAULT_DOME_RADII_M: Tuple[float, ...] = (3.0, 4.0, 6.0, 8.0, 11.0)
 _DOME_MARGIN = 2.5        # the fit window reaches this many dome radii from its center
 _MIN_DOME_M = 0.15        # dome heights below this are never reported
@@ -78,8 +79,38 @@ class Mound:
 
     @property
     def score_m(self) -> float:
-        """Ranking score: prominence, or the accepted dome height if larger."""
+        """Relief: prominence, or the accepted dome height if larger. Detection thresholds apply to this."""
         return max(self.prominence_m, self.dome_m if self.dome_accepted else 0.0)
+
+    def regularity(self, res_m: float) -> float:
+        """How regular the half-height footprint is, from 0 to 1: solidity² × centring.
+
+        Built mounds have smooth, convex footprints with the top on their midline; natural
+        knolls, spurs and noise bumps are often lobed, notched or lopsided. Solidity is the
+        footprint's area over its convex hull's. Centring is exp(-d / 1.06), where d is the
+        top's distance from the footprint's centroid across its long axis, in standard
+        deviations of the footprint along that direction. Distance along the long axis is
+        ignored, because the top of a linear mound can be anywhere along its crest; the
+        constant gives a round footprint the same falloff as 0.3 × the square root of its area.
+        """
+        shape = self.shape_metrics(res_m)
+        if self.outline is None or shape["solidity"] <= 0:
+            return 1.0  # no outline to judge
+        return float(shape["solidity"] ** 2 * math.exp(-self._cross_offset() / REGULARITY_OFFSET))
+
+    def _cross_offset(self) -> float:
+        """The top's distance from the footprint centroid across the footprint's long axis, in standard deviations."""
+        if self.footprint is None:
+            return 0.0
+        rows, cols = np.nonzero(self.footprint)
+        if len(rows) < 3:
+            return 0.0
+        rows = rows + self.footprint_origin[0]
+        cols = cols + self.footprint_origin[1]
+        cov = np.cov(np.vstack([rows, cols])) + np.eye(2) / 12.0  # a cell's own spread keeps it invertible
+        var, axes = np.linalg.eigh(cov)  # ascending: axes[:, 0] is the short axis
+        d = np.array([self.peak_row - rows.mean(), self.peak_col - cols.mean()])
+        return abs(float(axes[:, 0] @ d)) / math.sqrt(var[0])
 
     def footprint_ring(self) -> Optional[List[Tuple[float, float]]]:
         """Half-height contour as a closed ring of (row, col) pixel-center coordinates."""

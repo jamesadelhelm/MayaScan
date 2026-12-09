@@ -218,3 +218,28 @@ def test_detection_is_the_same_where_the_raster_ends_and_where_the_data_ends():
     key = lambda m: (m.peak_row, m.peak_col, round(m.prominence_m, 4), round(m.dome_m, 4), m.source)  # noqa: E731
     assert len(a) > 10
     assert sorted(key(m) for m in a) == sorted((r, c - 40, p, d, s) for r, c, p, d, s in map(key, b))
+
+
+def test_regularity_favours_round_centred_footprints_over_lobed_lopsided_ones():
+    y, x = grid()
+    round_mound = gaussian(y, x, 60, 60, 1.0, 5.0)
+    # a knoll with a spur: a lobe off one side pulls the footprint away from the top
+    lobed = gaussian(y, x, 140, 140, 1.0, 5.0) + gaussian(y, x, 140, 152, 0.7, 4.0) + gaussian(y, x, 150, 140, 0.6, 3.0)
+    mounds = detect_mounds(round_mound + lobed + noise(0.005), 1.0, MoundSettings())
+    (r,) = near(mounds, 60, 60)
+    (k,) = near(mounds, 140, 140, tol=6.0)
+    assert r.regularity(1.0) > 0.8
+    assert k.regularity(1.0) < 0.75 * r.regularity(1.0)
+    assert 0.0 <= k.regularity(1.0) <= 1.0
+
+
+def test_linear_mound_with_its_top_off_centre_stays_regular():
+    y, x = grid()
+    # a 40 m linear mound whose crest rises gently toward one end
+    along = np.clip((x - 80) / 40, 0, 1)
+    ridge = np.where((x >= 80) & (x <= 120), (0.8 + 0.2 * along) * np.exp(-((y - 100) ** 2) / (2 * 3.0**2)), 0.0)
+    ends = np.exp(-np.minimum(np.abs(x - 80), np.abs(x - 120)) ** 2 / 8.0) * (1 - ((x >= 80) & (x <= 120)))
+    dtm = ridge + ends * 0.8 * np.exp(-((y - 100) ** 2) / (2 * 3.0**2)) + noise(0.005)
+    (m,) = near(detect_mounds(dtm, 1.0, MoundSettings()), 100, 100, tol=8.0)
+    assert m.elongation > 3 and abs(m.peak_col - m.col) > 10  # long, with its top near one end
+    assert m.regularity(1.0) > 0.7

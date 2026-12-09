@@ -2,6 +2,15 @@
 
 Recall figures are from the US mound benchmark's held-out test sites at the default output, next to what the same number of random candidates would find. See [docs/VALIDATION.md](docs/VALIDATION.md).
 
+## Unreleased
+
+Detection
+- Every mound candidate records its height (`relief_m`) and a footprint `regularity` (0–1: solidity² × how near the top sits to the footprint's midline), in the CSV, GeoJSON, GeoPackage, reports and app.
+- `--rank-by-shape` ranks candidates by height × regularity. It found more mapped mounds on the tuning sites but slightly fewer on the held-out test sites, so ranking by height stays the default. See [docs/VALIDATION.md](docs/VALIDATION.md#ranking-by-footprint-regularity).
+
+Benchmarks
+- `us_mounds.py --detectors prominence-shape` and `slope_mounds.py --rank-by-shape` score the regularity ranking.
+
 ## 0.3.0 (2026-12-09)
 
 Detection

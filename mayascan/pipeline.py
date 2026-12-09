@@ -293,9 +293,10 @@ def _find_mounds_by_lrm(
 
 
 def _candidate_from_mound(
-    m: Mound, cand_id: int, density: np.ndarray, terrain: Terrain, to_lonlat: Transformer
+    m: Mound, cand_id: int, density: np.ndarray, terrain: Terrain, to_lonlat: Transformer, shape_ranking: bool = False
 ) -> Candidate:
     res = float(terrain.res_m)
+    regularity = m.regularity(res)
     shape = m.shape_metrics(res)
     x0, y0, x1, y1 = shape["bbox"]
     area_px = max(1.0, m.area_m2 / (res * res))
@@ -320,7 +321,7 @@ def _candidate_from_mound(
         peak_offset_ratio=math.hypot(m.peak_row - m.row, m.peak_col - m.col) / math.sqrt(area_px),
         width_m=shape["width_m"],
         height_m=shape["height_m"],
-        score=m.score_m,
+        score=m.score_m * regularity if shape_ranking else m.score_m,
         lon=float(lon),
         lat=float(lat),
         bbox_px_x0=x0,
@@ -331,6 +332,8 @@ def _candidate_from_mound(
         dome_radius_m=m.dome_radius_m,
         detected_by=m.source,
         footprint_rc=m.footprint_ring(),
+        relief_m=m.score_m,
+        regularity=regularity,
     )
 
 
@@ -358,8 +361,12 @@ def _find_mounds_by_prominence(
         footprints, list(range(1, len(mounds) + 1)), terrain.profile, params, out_dir / "mound_density.tif"
     )
     candidates = [
-        _candidate_from_mound(m, i, density, terrain, to_lonlat) for i, m in enumerate(mounds, start=1)
+        _candidate_from_mound(m, i, density, terrain, to_lonlat, bool(params.mound_shape_ranking))
+        for i, m in enumerate(mounds, start=1)
     ]
+    candidates.sort(key=lambda c: -c.score)  # stable: equal scores keep relief order
+    for i, c in enumerate(candidates, start=1):
+        c.cand_id = i
     dropped = {"edge": 0, "consensus": 0, "density": 0, "post": 0, "spacing": 0}
     return Detections(candidates, density, settings.min_prominence_m, 0.0, len(candidates) + 1, dropped)
 
