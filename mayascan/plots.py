@@ -12,6 +12,18 @@ from mayascan.params import Params
 from mayascan.terrain import hillshade
 
 
+def _bins(values: np.ndarray, n: int = 30) -> dict:
+    """Histogram arguments that survive values spread over a span too small for n bins."""
+    v = np.asarray(values, dtype=float)
+    v = v[np.isfinite(v)]
+    if v.size == 0:
+        return {"bins": n}
+    lo, hi = float(v.min()), float(v.max())
+    if hi - lo <= 1e-6 * max(1.0, abs(hi)):
+        return {"bins": 1, "range": (lo - 0.5, hi + 0.5)}
+    return {"bins": n}
+
+
 def make_plots(out_dir: Path, lrm: np.ndarray, density: np.ndarray, candidates: List[Candidate]) -> None:
     import matplotlib
 
@@ -62,7 +74,7 @@ def make_plots(out_dir: Path, lrm: np.ndarray, density: np.ndarray, candidates: 
     solidity = np.array([c.solidity for c in candidates], dtype=float)
 
     plt.figure(figsize=(10, 5))
-    plt.hist(scores[scores > 0], bins=30)
+    plt.hist(scores[scores > 0], **_bins(scores[scores > 0]))
     plt.title("Score distribution (score>0)")
     plt.xlabel("score")
     plt.ylabel("count")
@@ -72,7 +84,7 @@ def make_plots(out_dir: Path, lrm: np.ndarray, density: np.ndarray, candidates: 
     LOG.info("Wrote plot: %s", p)
 
     plt.figure(figsize=(10, 5))
-    plt.hist(peaks, bins=30)
+    plt.hist(peaks, **_bins(peaks))
     plt.title("Peak relief distribution")
     plt.xlabel("peak relief (m)")
     plt.ylabel("count")
@@ -92,7 +104,7 @@ def make_plots(out_dir: Path, lrm: np.ndarray, density: np.ndarray, candidates: 
     LOG.info("Wrote plot: %s", p)
 
     plt.figure(figsize=(10, 5))
-    plt.hist(prominence, bins=30)
+    plt.hist(prominence, **_bins(prominence))
     plt.title("Local prominence distribution")
     plt.xlabel("prominence (m)")
     plt.ylabel("count")
@@ -102,7 +114,7 @@ def make_plots(out_dir: Path, lrm: np.ndarray, density: np.ndarray, candidates: 
     LOG.info("Wrote plot: %s", p)
 
     plt.figure(figsize=(10, 5))
-    plt.hist(areas, bins=30)
+    plt.hist(areas, **_bins(areas))
     plt.title("Area distribution")
     plt.xlabel("area (m^2)")
     plt.ylabel("count")
@@ -122,7 +134,7 @@ def make_plots(out_dir: Path, lrm: np.ndarray, density: np.ndarray, candidates: 
     LOG.info("Wrote plot: %s", p)
 
     plt.figure(figsize=(10, 5))
-    plt.hist(aspects, bins=30)
+    plt.hist(aspects, **_bins(aspects))
     plt.title("Aspect ratio distribution (>=1)")
     plt.xlabel("aspect")
     plt.ylabel("count")
