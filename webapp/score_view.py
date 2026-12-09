@@ -50,7 +50,22 @@ def score_formula_strings(run_params_data: dict | None) -> tuple[dict[str, float
     return exps, formula_generic, formula_numeric, exponent_legend
 
 
+def run_detector(run_params_data: dict | None) -> str:
+    """Detector a run used; runs written before the prominence detector used LRM."""
+    if isinstance(run_params_data, dict) and isinstance(run_params_data.get("params"), dict):
+        return str(run_params_data["params"].get("detector", "lrm"))
+    return "lrm"
+
+
 def score_formula_readable(run_params_data: dict | None) -> tuple[str, pd.DataFrame]:
+    if run_detector(run_params_data) == "prominence":
+        readable = "Score = prominence (m)\n  how far the ground drops from the summit before it joins higher ground"
+        rows = [{
+            "Component": "Prominence",
+            "Exponent": 1.0,
+            "Meaning": "Mounds on level ground score close to their height; bluff spurs and ridge noses score near zero.",
+        }]
+        return readable, pd.DataFrame(rows)
     exps, _, _, _ = score_formula_strings(run_params_data)
     readable = (
         "Score =\n"
@@ -109,6 +124,8 @@ def score_formula_readable(run_params_data: dict | None) -> tuple[str, pd.DataFr
 
 
 def score_breakdown_df(row: pd.Series, run_params_data: dict | None) -> pd.DataFrame | None:
+    if run_detector(run_params_data) == "prominence":
+        return None  # the score is the prominence itself; there is nothing to break down
     exps, _, _, _ = score_formula_strings(run_params_data)
     floors = {
         "density": 1e-9,

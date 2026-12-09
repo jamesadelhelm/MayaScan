@@ -11,6 +11,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import struct
 import time
 import urllib.request
 from dataclasses import dataclass, field
@@ -194,16 +195,40 @@ def ept_pipeline(bbox: BBox, dataset: Dataset, out_path: Path, out_epsg: int, gr
     return {"pipeline": stages}
 
 
+class EmptyDownload(RuntimeError):
+    """The dataset holds no points in the box, though its outline covers it."""
+
+
+def las_point_count(path: Path) -> int:
+    """Number of points recorded in a LAS/LAZ header (0 for an unreadable file)."""
+    try:
+        with open(path, "rb") as f:
+            header = f.read(255)
+    except OSError:
+        return 0
+    if len(header) < 111 or header[:4] != b"LASF":
+        return 0
+    legacy = struct.unpack_from("<I", header, 107)[0]
+    if header[25] >= 4 and len(header) >= 255:  # LAS 1.4 keeps a 64-bit count
+        return int(struct.unpack_from("<Q", header, 247)[0] or legacy)
+    return int(legacy)
+
+
 def fetch_point_cloud(
     bbox: BBox,
     dataset: Dataset,
     out_path: Path,
     ground_only: bool = True,
 ) -> Path:
-    """Stream the points inside bbox to out_path (LAZ, UTM). Reuses an existing download."""
-    if out_path.exists() and out_path.stat().st_size > 0:
-        LOG.info("Using cached download: %s", out_path)
-        return out_path
+    """Stream the points inside bbox to out_path (LAZ, UTM). Reuses an existing download.
+
+    Raises EmptyDownload when the dataset returns no points for the box.
+    """
+    if out_path.exists():
+        if las_point_count(out_path) > 0:
+            LOG.info("Using cached download: %s", out_path)
+            return out_path
+        out_path.unlink()  # an empty or truncated file from an earlier run
 
     epsg = _utm_epsg_from_lonlat(*bbox.center)
     out_path.parent.mkdir(parents=True, exist_ok=True)
@@ -221,11 +246,10 @@ def fetch_point_cloud(
         run_cmd(["pdal", "pipeline", str(pipe_path)])
     finally:
         pipe_path.unlink(missing_ok=True)
-    if not partial.exists() or partial.stat().st_size == 0:
-        raise RuntimeError(
-            "The download produced no points. If the dataset is not ground-classified, "
-            "retry with --all-classes --try-smrf."
-        )
+    if las_point_count(partial) == 0:
+        partial.unlink(missing_ok=True)
+        kind = "ground-classified points" if ground_only else "points"
+        raise EmptyDownload(f"{dataset.name} returned no {kind} for {bbox.as_text()}.")
     partial.replace(out_path)
     LOG.info(
         "Downloaded %.1f MB in %.0f s: %s",
@@ -267,7 +291,21 @@ class AreaRequest:
     def fetch(self) -> tuple[Path, dict[str, Any]]:
         """Download (or reuse) the point cloud. Returns its path and provenance metadata."""
         index = load_index(self.cache_dir)
-        dataset = choose_dataset(self.bbox, index, self.dataset)
-        path = self.cache_dir / "3dep" / download_name(self.bbox, dataset, self.ground_only)
-        fetch_point_cloud(self.bbox, dataset, path, self.ground_only)
-        return path, source_metadata(self.bbox, dataset, self.ground_only)
+        first = choose_dataset(self.bbox, index, self.dataset)
+        # Index outlines are approximate: a dataset can claim a box and hold no points
+        # there. Unless one was named, fall back to the next dataset that covers the box.
+        candidates = [first] if self.dataset else [first] + [
+            d for d in find_datasets(self.bbox, index) if d.name != first.name and d.coverage >= 0.5
+        ]
+        tried = []
+        for dataset in candidates:
+            path = self.cache_dir / "3dep" / download_name(self.bbox, dataset, self.ground_only)
+            try:
+                fetch_point_cloud(self.bbox, dataset, path, self.ground_only)
+            except EmptyDownload as exc:
+                LOG.warning("%s", exc)
+                tried.append(dataset.name)
+                continue
+            return path, source_metadata(self.bbox, dataset, self.ground_only)
+        hint = "" if not self.ground_only else " If the data is not ground-classified, retry with --all-classes."
+        raise RuntimeError(f"No points found in {self.bbox.as_text()} (tried {', '.join(tried)}).{hint}")

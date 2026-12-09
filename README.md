@@ -10,20 +10,21 @@
 
 LiDAR is revealing earthworks under forest and farmland, from Maya platforms in Central America to mound groups across the United States, but someone still has to look through every square kilometer. MayaScan automates the first pass. Give it a bounding box and it downloads free USGS 3DEP LiDAR, builds a ground model, writes standard visualizations as GeoTIFFs, finds, measures and ranks raised features, and exports everything for QGIS, ArcGIS and the browser.
 
-> **Status: research prototype.** The data download, terrain views and GIS exports work on real US data. Automatic detection does not yet: it finds 9 of 15 planted mounds on synthetic data, and it **missed both reference mounds in its first real-terrain test**. See [Results](#results).
+> **Status: research prototype.** On 14 US mound sites held out while the detector was designed, the default settings find **54 of 80 mapped mounds (68%)**. Random candidates in the same number would find 9%. Most candidates are still not mapped mounds, and mounds on hillslopes are often missed. See [Results](#results).
 
-![Hillshade, sky-view factor and negative openness at Effigy Mounds](assets/views_effigy.png)
+![MayaScan mound outlines over a hillshade at Moundville, Alabama](assets/moundville_detections.png)
 
-*Terrain views from `mayascan --bbox`: the same 3DEP data at Effigy Mounds rendered three ways. The rows of small dark dots in negative openness are mound groups that barely show in a standard hillshade. Green circles: two mounds mapped in OpenStreetMap.*
+*Moundville, Alabama, from `mayascan --bbox` with default settings. Outlines: detected mounds, traced at half their prominence. Markers: mounds mapped in OpenStreetMap.*
 
 ## Features
 
 - **Any US area in one command:** give a bounding box, and MayaScan picks the best USGS 3DEP dataset, streams only that area's ground points, and caches them
 - **Terrain views for interpretation:** hillshade, 16-direction hillshade, slope, sky-view factor, and positive and negative openness as GeoTIFFs
-- **End-to-end pipeline:** LAZ/LAS → DTM → multi-scale Local Relief Model → candidates → clusters → reports, from one command
-- **Region-based detection:** connected components measured for prominence, compactness, solidity, aspect, and peak offset, with consensus across several thresholds
+- **End-to-end pipeline:** LAZ/LAS → DTM → mound candidates → clusters → reports, from one command
+- **Mound detection by prominence:** every summit is measured by how far the ground drops before it reaches higher ground, so mounds stand out and bluff edges and ridges do not; each candidate gets a traced footprint, area, shape and convexity
+- **Benchmarked on real sites:** 188 mapped mounds at 27 US sites, with tuning and held-out test sites kept apart
 - **Input quality checks:** point density, DTM coverage, UTM zone boundaries, and height-normalized data that contains no topography
-- **Validation with a chance baseline:** recall is reported next to what random points would score
+- **Recall against chance:** every recall is reported next to what the same number of random candidates would score
 - **GIS outputs:** GeoPackage (candidate points and footprints), GeoTIFF, GeoJSON, KML, CSV, and an interactive Leaflet report
 - **Streamlit app:** presets, run comparison, score breakdowns, and analyst labels
 - **Reproducible runs:** every resolved parameter, threshold and data source is saved to `run_params.json`
@@ -38,11 +39,13 @@ LiDAR is revealing earthworks under forest and farmland, from Maya platforms in 
 |---|---|---|
 | 1. Check the input | Measure point density and coverage; warn about unusable data | [`pointcloud.py`](mayascan/pointcloud.py) |
 | 2. Build the ground | Turn the point cloud into an elevation grid, optionally removing vegetation first | [`pointcloud.py`](mayascan/pointcloud.py) |
-| 3. Isolate relief | Subtract the broad landscape so that small bumps stand out | [`terrain.py`](mayascan/terrain.py) |
-| 4. Find regions | Outline raised areas and measure their size and shape | [`regions.py`](mayascan/regions.py) |
-| 5. Filter and score | Drop ridges, slopes, and noise; rank what is left | [`scoring.py`](mayascan/scoring.py) |
+| 3. Find summits | Take every local high point of the lightly smoothed ground | [`mounds.py`](mayascan/mounds.py) |
+| 4. Measure prominence | Find how far the ground drops from each summit before it joins higher ground; ridges and bluff spurs score near zero | [`mounds.py`](mayascan/mounds.py) |
+| 5. Outline and rank | Trace each footprint at half its prominence, measure its shape, and rank by prominence | [`mounds.py`](mayascan/mounds.py) |
 | 6. Group | Cluster nearby candidates | [`clustering.py`](mayascan/clustering.py) |
-| 7. Report | Write maps, GIS files, and reports for a person to review | [`exports.py`](mayascan/exports.py), [`html_report.py`](mayascan/html_report.py) |
+| 7. Report | Write maps, terrain views, GIS files, and reports for a person to review | [`exports.py`](mayascan/exports.py), [`html_report.py`](mayascan/html_report.py) |
+
+The original Local Relief Model detector is still available with `--detector lrm`.
 
 [`pipeline.py`](mayascan/pipeline.py) runs these steps in order. The formulas and every parameter are in [docs/METHODS.md](docs/METHODS.md).
 
@@ -64,8 +67,7 @@ pip install -e ".[app]"       # installs the `mayascan` command and the app
 mayascan --bbox -91.192,43.088,-91.177,43.097 --list-datasets
 
 # Download, process, and report (about 35 seconds for this 1.2 km² box)
-mayascan --bbox -91.192,43.088,-91.177,43.097 --name effigy \
-  --pos-thresh 0.35 --min-peak 0.2 --min-density 0
+mayascan --bbox -91.192,43.088,-91.177,43.097 --name effigy
 ```
 
 Boxes are limited to 10 km² by default (`--max-area-km2`). Downloads are cached in `~/.cache/mayascan`, so reruns with other settings skip the download. Use `--dataset NAME` to pick a specific survey.
@@ -73,10 +75,10 @@ Boxes are limited to 10 km² by default (`--max-area-km2`). Downloads are cached
 ### A local LAZ/LAS file
 
 ```bash
-mayascan -i data/lidar/sample.laz --name demo --pos-thresh 0.35 --min-peak 0.2 --min-density 0
+mayascan -i data/lidar/sample.laz --name demo
 ```
 
-The fixed thresholds are needed on tiles that mix flat ground with steep bluffs. The Karst and Balanced presets are better starting points for flat, low-relief tiles.
+Candidates are reported down to 0.3 m of prominence. Use `--mound-min-prominence 0.5` for a shorter list of clearer features, or 0.2 to look for lower mounds.
 
 ### What you get
 
@@ -84,7 +86,7 @@ The fixed thresholds are needed on tiles that mix flat ground with steep bluffs.
 |---|---|
 | `views/*.tif`: hillshade, multi-direction hillshade, slope, sky-view factor, openness | QGIS, ArcGIS |
 | `candidates.gpkg`: candidate points and footprints with every metric | QGIS, ArcGIS |
-| `dtm.tif`, `lrm.tif` | QGIS, ArcGIS |
+| `dtm.tif`, `mound_density.tif` | QGIS, ArcGIS |
 | `report.html`: map, ranked candidates, cutouts | A browser |
 | `candidates.kml`, `.geojson`, `.csv` | Google Earth, web maps, spreadsheets |
 | `run_params.json`: settings, thresholds, data source | Reproducing the run |
@@ -95,29 +97,37 @@ The fixed thresholds are needed on tiles that mix flat ground with steep bluffs.
 streamlit run app.py
 ```
 
-The app opens on the bundled demo tile with matching settings. Click **Run MayaScan** in the sidebar, or choose **USGS 3DEP area** as the source and enter a bounding box.
+The app opens on the bundled demo tile with the **Mound prominence** preset. Click **Run MayaScan** in the sidebar, or choose **USGS 3DEP area** as the source and enter a bounding box.
 
 ## Results
 
-| Benchmark | Recall | Chance baseline |
+**US mound benchmark** ([details](docs/VALIDATION.md)): 188 mounds mapped in OpenStreetMap at 27 sites in 12 states, split into tuning and held-out test sites before any detector was designed. A mound counts as found if a candidate lies on it (within its radius plus 10 m, or 25 m of a point marker). The chance column is what the same number of randomly placed candidates would find.
+
+| Held-out test sites (14 sites, 80 mounds) | Found | Chance |
 |---|---|---|
-| Synthetic tile, default preset (8 m radius) | 9/15, 0 false positives | 0.7% |
-| Synthetic tile, Karst preset (8 m radius) | 12/15, 0 false positives | 0.9% |
-| Effigy Mounds, Iowa (25 m radius) | 0/2 | 6.6% |
-| Effigy Mounds, Iowa (100 m radius) | 2/2, not meaningful | 61.4% |
+| Top 10 candidates per km² | 33/80 = 41% | 2% |
+| Top 25 candidates per km² | 44/80 = 55% (95% CI 41–68%) | 5% |
+| Default output (348 candidates, ~38 per km²) | 54/80 = 68% | 9% |
+| Original LRM detector, default output | 12/80 = 15% | 3% |
 
-![Hillshade and Local Relief Model of the demo tile, with candidates and known mounds](assets/demo_effigy.png)
+On the tuning sites the default output finds 57 of 97 (59%, chance 10%). Results vary a lot by site: 13 of 15 mapped mounds at Moundville, but almost none of the hillside effigy mounds at Effigy Mounds National Monument.
 
-*Demo tile at Effigy Mounds National Monument, Iowa (USGS 3DEP). Orange: MayaScan candidates. Green: mapped mounds, which this run does not find.*
+**Synthetic tile** (15 planted mounds, 8 m radius): 13/15 found with 1 false positive, against 9/15 for the original detector.
+
+![Hillshade, sky-view factor and negative openness at Effigy Mounds](assets/views_effigy.png)
+
+*Terrain views from `mayascan --bbox` at Effigy Mounds, where detection still fails. The rows of small dark dots in negative openness are mound groups on a ridge, which barely show in a standard hillshade. The views do not depend on the detector, so they still help a person find what it misses.*
 
 An audit of this project retracted two of its own earlier claims: a "100% recall" result that chance could explain, and a Belize demo built on tiles that turned out to contain no topography. Both problems now have automated checks. The full account is in [docs/VALIDATION.md](docs/VALIDATION.md).
 
 ## Limitations
 
 - Candidates are terrain anomalies, not confirmed sites. Expert review and field verification are always required.
-- Performance on real Maya sites is unmeasured.
-- Steep or mixed terrain produces strong false relief, which is the main open problem.
-- Scores rank candidates within one run. They are not probabilities, and their weights are heuristic.
+- Most candidates are not mounds. At the default output about one in six is a mapped mound; the rest are natural knolls, levee and road ends, spoil piles, house pads, and mounds nobody has mapped.
+- Mounds on hillslopes and ridges lose prominence and are often missed. A 1 m mound keeps about 0.65 m of prominence on a 2% grade and 0.3 m on a 6% grade.
+- The benchmark's answer key is OpenStreetMap, not a survey. Some markers are misplaced or mark mounds that are gone, and unmapped mounds count against the detector.
+- Performance on Maya sites is unmeasured.
+- The score is prominence in meters. It ranks candidates; it is not a probability.
 - Each tile is processed alone, so features on tile edges can be missed.
 - The 3DEP download covers the United States and its territories only. Outside it, bring your own LAZ/LAS.
 
@@ -131,6 +141,7 @@ ruff check .
 pytest                        # unit and end-to-end tests
 pytest -m "not integration"   # skip tests that need PDAL
 python benchmarks/run_synthetic.py
+python benchmarks/us_mounds.py --split test   # downloads about 400 MB of 3DEP data on first run
 ```
 
 ```
@@ -152,4 +163,4 @@ Built with PDAL, NumPy, SciPy, Rasterio, PyProj, Shapely, scikit-learn, Pandas, 
 
 Large language models assisted with prototyping, debugging, testing, and documentation.
 
-Code is [MIT licensed](LICENSE). The demo tile is cropped from USGS 3DEP project `IA_Eastern_3_2019` (ground returns only), courtesy of the U.S. Geological Survey. Reference mound positions and map tiles © OpenStreetMap contributors.
+Code is [MIT licensed](LICENSE). The demo tile is cropped from USGS 3DEP project `IA_Eastern_3_2019` (ground returns only), courtesy of the U.S. Geological Survey. Reference mound positions and map tiles © OpenStreetMap contributors; the benchmark answer key is available under the [Open Database License](https://opendatacommons.org/licenses/odbl/).

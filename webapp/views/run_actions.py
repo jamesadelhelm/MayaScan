@@ -9,7 +9,7 @@ from types import SimpleNamespace
 
 import streamlit as st
 
-from mayascan.presets import PRESET_BALANCED, PRESET_STRICT, PRESET_VALUES
+from mayascan.presets import PRESET_BALANCED, PRESET_MOUNDS, PRESET_VALUES
 from webapp.command import build_cmd
 from webapp.config import REPO_ROOT
 from webapp.input_checks import parse_consensus_percentiles_csv, validate_auto_or_numeric, validate_cluster_eps
@@ -120,6 +120,8 @@ def run_from_ui(ui: SimpleNamespace, tab_runlogs):
         runs_dir=runs_dir_path,
         overwrite=ui.overwrite,
         try_smrf=ui.try_smrf,
+        detector=str(ui.detector),
+        mound_min_prominence=float(ui.mound_min_prominence),
         pos_thresh=pos_thresh_spec,
         min_density=min_density_spec,
         density_sigma=float(ui.density_sigma),
@@ -233,7 +235,7 @@ def compare_from_ui(ui: SimpleNamespace, tab_runlogs, selected_compare_presets: 
 
     selected_compare_presets = normalize_compare_presets(selected_compare_presets)
     if len(selected_compare_presets) < 2:
-        fallback = normalize_compare_presets([PRESET_BALANCED, PRESET_STRICT])
+        fallback = normalize_compare_presets([PRESET_MOUNDS, PRESET_BALANCED])
         if len(fallback) >= 2:
             selected_compare_presets = fallback
             st.warning(
@@ -264,6 +266,8 @@ def compare_from_ui(ui: SimpleNamespace, tab_runlogs, selected_compare_presets: 
             runs_dir=runs_dir_path,
             overwrite=ui.overwrite,
             try_smrf=ui.try_smrf,
+            detector=str(vals.get("cfg_detector", "lrm")),
+            mound_min_prominence=float(vals.get("cfg_mound_min_prominence", 0.3)),
             pos_thresh=str(vals["cfg_pos_thresh"]),
             min_density=str(vals["cfg_min_density"]),
             density_sigma=float(vals["cfg_density_sigma"]),
@@ -406,8 +410,8 @@ def compare_from_ui(ui: SimpleNamespace, tab_runlogs, selected_compare_presets: 
     compare_payload["comparison_md"] = str(md_path)
 
     focus_preset = (
-        PRESET_BALANCED
-        if PRESET_BALANCED in selected_compare_presets
+        PRESET_MOUNDS
+        if PRESET_MOUNDS in selected_compare_presets
         else str(selected_compare_presets[0])
     )
     focus_spec = next((s for s in run_specs if str(s["preset"]) == focus_preset), run_specs[0])

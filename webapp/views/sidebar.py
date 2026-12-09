@@ -5,6 +5,7 @@ from types import SimpleNamespace
 
 import streamlit as st
 
+from mayascan.params import DETECTORS
 from mayascan.presets import PRESET_VALUES
 from mayascan.threedep import BBox
 from webapp.config import MAX_3DEP_AREA_KM2, MODE_3DEP, MODE_UPLOAD, SOURCE_MODES
@@ -185,123 +186,25 @@ def render_sidebar() -> SimpleNamespace:
 
         st.divider()
         st.markdown("### 4) Detection (what becomes a candidate?)")
-        pos_thresh = st.text_input(
-            "Relief threshold (auto percentile or meters)",
-            key="cfg_pos_thresh",
+        detector = st.selectbox(
+            "Detector",
+            options=list(DETECTORS),
+            key="cfg_detector",
+            format_func=lambda d: {"prominence": "Mound prominence (recommended)", "lrm": "Local relief threshold (LRM)"}.get(d, d),
             help=(
-                "Controls how strong a terrain bump must be (in the Local Relief Model) to become a candidate.\n\n"
-                "Examples:\n"
-                "- `auto:p96` = use the 96th percentile of positive relief values in this tile\n"
-                "- `0.25` = fixed 0.25 m relief threshold"
+                "Mound prominence measures every summit by how far it stands above the saddle joining it to "
+                "higher ground, which ignores bluff spurs and ridge noses. On mapped mounds at 27 US sites it "
+                "found several times as many as the LRM detector. LRM is the original detector."
             ),
         )
-        min_density = st.text_input(
-            "Neighborhood density threshold (auto percentile or 0–1)",
-            key="cfg_min_density",
-            help=(
-                "After candidates are detected, MayaScan builds a smoothed “feature density” raster.\n"
-                "This removes isolated noise and keeps candidates in locally feature-rich zones.\n\n"
-                "Examples:\n"
-                "- `auto:p60` = keep candidates above the 60th percentile density\n"
-                "- `0.12` = keep candidates where density ≥ 0.12"
-            ),
-        )
-        density_sigma = st.number_input(
-            "Density smoothing scale (pixels)",
-            min_value=1.0,
-            max_value=500.0,
-            key="cfg_density_sigma",
-            step=1.0,
-            help="Smoothing radius for density. Bigger = settlement-scale patterns; smaller = more local sensitivity.",
-        )
-        max_slope_deg = st.number_input(
-            "Maximum region slope q75 (degrees)",
-            min_value=0.0,
-            max_value=89.0,
-            key="cfg_max_slope_deg",
-            step=0.5,
-            help=(
-                "Candidate regions are rejected if their 75th-percentile slope exceeds this value. "
-                "Lower values suppress steep-slope artifacts."
-            ),
-        )
-        consensus_enabled = st.checkbox(
-            "Enable multi-threshold consensus",
-            key="cfg_consensus_enabled",
-            help=(
-                "Runs candidate extraction across multiple positive-relief thresholds and keeps regions "
-                "supported by repeated detections."
-            ),
-        )
-        consensus_percentiles = st.text_input(
-            "Consensus relief percentiles (comma-separated)",
-            key="cfg_consensus_percentiles",
-            disabled=not consensus_enabled,
-            help="Example: `95,96,97`.",
-        )
-        consensus_min_support = st.number_input(
-            "Consensus minimum support",
-            min_value=1,
-            max_value=10,
-            key="cfg_consensus_min_support",
-            step=1,
-            disabled=not consensus_enabled,
-            help="Minimum number of threshold runs that must support a candidate region.",
-        )
-        consensus_radius_m = st.number_input(
-            "Consensus match radius (m)",
-            min_value=0.0,
-            max_value=100.0,
-            key="cfg_consensus_radius_m",
-            step=1.0,
-            disabled=not consensus_enabled,
-            help="Center-distance radius used to match detections across threshold runs.",
-        )
-
-        st.divider()
-        st.markdown("### 5) Shape cleanup (remove noise-like shapes)")
-        min_peak = st.number_input(
-            "Minimum peak relief (m)",
-            min_value=0.0,
-            max_value=5.0,
-            key="cfg_min_peak",
+        mound_min_prominence = st.number_input(
+            "Minimum prominence (m)",
+            min_value=0.05,
+            max_value=10.0,
             step=0.05,
-            help="Drops candidates whose strongest relief peak is below this (often tiny terrain wiggles).",
-        )
-        min_area_m2 = st.number_input(
-            "Minimum footprint area (m²)",
-            min_value=0.0,
-            max_value=5000.0,
-            key="cfg_min_area_m2",
-            step=1.0,
-            help="Drops very small candidate patches (area in square meters).",
-        )
-        max_area_m2 = st.number_input(
-            "Maximum footprint area (m²)",
-            min_value=0.0,
-            max_value=50000.0,
-            key="cfg_max_area_m2",
-            step=10.0,
-            help=(
-                "Drops very large regions that are often broad terrain trends, ridges, or merged artifacts. "
-                "Set to 0 to disable."
-            ),
-        )
-        min_extent = st.number_input(
-            "Minimum extent (0–1)",
-            min_value=0.0,
-            max_value=1.0,
-            key="cfg_min_extent",
-            step=0.01,
-            help="Extent = area / bounding-box-area. Higher = more coherent; lower often = thin/noisy ridges.",
-        )
-        max_aspect = st.number_input(
-            "Maximum elongation (≥1)",
-            min_value=1.0,
-            max_value=50.0,
-            key="cfg_max_aspect",
-            step=0.1,
-            help="Elongation = max(width/height, height/width). High values are long/skinny shapes (often ridges/edges/artifacts).",
+            key="cfg_mound_min_prominence",
+            disabled=detector != "prominence",
+            help="Report summits that stand at least this high above their saddle. Lower finds smaller mounds and more noise.",
         )
         edge_buffer_m = st.number_input(
             "Tile-edge exclusion buffer (m)",
@@ -314,101 +217,221 @@ def render_sidebar() -> SimpleNamespace:
                 "Set to 0 to disable."
             ),
         )
-        min_spacing_m = st.number_input(
-            "Minimum candidate spacing (m)",
-            min_value=0.0,
-            max_value=500.0,
-            key="cfg_min_spacing_m",
-            step=1.0,
-            help=(
-                "Score-ordered de-dup radius. Keeps the highest score within each local neighborhood. "
-                "Set to 0 to disable."
-            ),
-        )
-        min_prominence = st.number_input(
-            "Minimum local prominence (m)",
-            min_value=0.0,
-            max_value=5.0,
-            key="cfg_min_prominence",
-            step=0.01,
-            help=(
-                "Prominence compares region mean relief to a surrounding ring. "
-                "Higher values suppress broad background trends and ridge-like artifacts."
-            ),
-        )
-        min_compactness = st.number_input(
-            "Minimum compactness (0–1)",
-            min_value=0.0,
-            max_value=1.0,
-            key="cfg_min_compactness",
-            step=0.01,
-            help=(
-                "Compactness = 4*pi*Area / Perimeter^2. "
-                "Lower values are line-like features (often drainage/ridges)."
-            ),
-        )
-        min_solidity = st.number_input(
-            "Minimum solidity (0–1)",
-            min_value=0.0,
-            max_value=1.0,
-            key="cfg_min_solidity",
-            step=0.01,
-            help=(
-                "Solidity = Area / Convex Hull Area. "
-                "Lower values are fragmented or highly irregular features."
-            ),
-        )
-        max_peak_offset = st.number_input(
-            "Maximum peak offset ratio (0 = disabled)",
-            min_value=0.0,
-            max_value=3.0,
-            value=st.session_state.get("cfg_max_peak_offset", 0.60),
-            step=0.05,
-            key="cfg_max_peak_offset",
-            help=(
-                "Peak offset ratio = distance(centroid → LRM peak pixel) / sqrt(area_pixels). "
-                "Low values (< 0.5) characterize dome-shaped mounds with a central high point. "
-                "High values suggest ridge segments, tree-throw mounds, or edge artifacts. "
-                "Set to 0 to disable. Suggested starting point: 0.65."
-            ),
-        )
-        max_tpi = st.number_input(
-            "Maximum TPI at candidate (0 = disabled)",
-            min_value=0.0,
-            max_value=20.0,
-            value=st.session_state.get("cfg_max_tpi", 2.0),
-            step=0.25,
-            key="cfg_max_tpi",
-            help=(
-                "Topographic Position Index (TPI) = elevation at the candidate centroid minus the "
-                "mean elevation within the TPI radius. Ridge crests and hilltops score > 2 m; "
-                "candidates on flat or gently rolling terrain score < 0.5 m. "
-                "Enable (e.g. 2.0) to suppress false positives from natural ridges. "
-                "Set to 0 to disable — recommended for hilly terrain where real sites occupy hilltops."
-            ),
-        )
-        tpi_radius_m = st.number_input(
-            "TPI radius (m)",
-            min_value=10.0,
-            max_value=500.0,
-            value=st.session_state.get("cfg_tpi_radius_m", 50.0),
-            step=10.0,
-            key="cfg_tpi_radius_m",
-            help="Neighbourhood radius used to compute TPI. Larger values capture broader topographic context.",
-        )
+        with st.expander("LRM detector settings", expanded=detector == "lrm"):
+            if detector != "lrm":
+                st.caption("Used only when the detector is LRM.")
+            pos_thresh = st.text_input(
+                "Relief threshold (auto percentile or meters)",
+                key="cfg_pos_thresh",
+                help=(
+                    "Controls how strong a terrain bump must be (in the Local Relief Model) to become a candidate.\n\n"
+                    "Examples:\n"
+                    "- `auto:p96` = use the 96th percentile of positive relief values in this tile\n"
+                    "- `0.25` = fixed 0.25 m relief threshold"
+                ),
+            )
+            min_density = st.text_input(
+                "Neighborhood density threshold (auto percentile or 0–1)",
+                key="cfg_min_density",
+                help=(
+                    "After candidates are detected, MayaScan builds a smoothed “feature density” raster.\n"
+                    "This removes isolated noise and keeps candidates in locally feature-rich zones.\n\n"
+                    "Examples:\n"
+                    "- `auto:p60` = keep candidates above the 60th percentile density\n"
+                    "- `0.12` = keep candidates where density ≥ 0.12"
+                ),
+            )
+            density_sigma = st.number_input(
+                "Density smoothing scale (pixels)",
+                min_value=1.0,
+                max_value=500.0,
+                key="cfg_density_sigma",
+                step=1.0,
+                help="Smoothing radius for density. Bigger = settlement-scale patterns; smaller = more local sensitivity.",
+            )
+            max_slope_deg = st.number_input(
+                "Maximum region slope q75 (degrees)",
+                min_value=0.0,
+                max_value=89.0,
+                key="cfg_max_slope_deg",
+                step=0.5,
+                help=(
+                    "Candidate regions are rejected if their 75th-percentile slope exceeds this value. "
+                    "Lower values suppress steep-slope artifacts."
+                ),
+            )
+            consensus_enabled = st.checkbox(
+                "Enable multi-threshold consensus",
+                key="cfg_consensus_enabled",
+                help=(
+                    "Runs candidate extraction across multiple positive-relief thresholds and keeps regions "
+                    "supported by repeated detections."
+                ),
+            )
+            consensus_percentiles = st.text_input(
+                "Consensus relief percentiles (comma-separated)",
+                key="cfg_consensus_percentiles",
+                disabled=not consensus_enabled,
+                help="Example: `95,96,97`.",
+            )
+            consensus_min_support = st.number_input(
+                "Consensus minimum support",
+                min_value=1,
+                max_value=10,
+                key="cfg_consensus_min_support",
+                step=1,
+                disabled=not consensus_enabled,
+                help="Minimum number of threshold runs that must support a candidate region.",
+            )
+            consensus_radius_m = st.number_input(
+                "Consensus match radius (m)",
+                min_value=0.0,
+                max_value=100.0,
+                key="cfg_consensus_radius_m",
+                step=1.0,
+                disabled=not consensus_enabled,
+                help="Center-distance radius used to match detections across threshold runs.",
+            )
+
+            st.markdown("**Shape cleanup**")
+            min_peak = st.number_input(
+                "Minimum peak relief (m)",
+                min_value=0.0,
+                max_value=5.0,
+                key="cfg_min_peak",
+                step=0.05,
+                help="Drops candidates whose strongest relief peak is below this (often tiny terrain wiggles).",
+            )
+            min_area_m2 = st.number_input(
+                "Minimum footprint area (m²)",
+                min_value=0.0,
+                max_value=5000.0,
+                key="cfg_min_area_m2",
+                step=1.0,
+                help="Drops very small candidate patches (area in square meters).",
+            )
+            max_area_m2 = st.number_input(
+                "Maximum footprint area (m²)",
+                min_value=0.0,
+                max_value=50000.0,
+                key="cfg_max_area_m2",
+                step=10.0,
+                help=(
+                    "Drops very large regions that are often broad terrain trends, ridges, or merged artifacts. "
+                    "Set to 0 to disable."
+                ),
+            )
+            min_extent = st.number_input(
+                "Minimum extent (0–1)",
+                min_value=0.0,
+                max_value=1.0,
+                key="cfg_min_extent",
+                step=0.01,
+                help="Extent = area / bounding-box-area. Higher = more coherent; lower often = thin/noisy ridges.",
+            )
+            max_aspect = st.number_input(
+                "Maximum elongation (≥1)",
+                min_value=1.0,
+                max_value=50.0,
+                key="cfg_max_aspect",
+                step=0.1,
+                help="Elongation = max(width/height, height/width). High values are long/skinny shapes (often ridges/edges/artifacts).",
+            )
+            min_spacing_m = st.number_input(
+                "Minimum candidate spacing (m)",
+                min_value=0.0,
+                max_value=500.0,
+                key="cfg_min_spacing_m",
+                step=1.0,
+                help=(
+                    "Score-ordered de-dup radius. Keeps the highest score within each local neighborhood. "
+                    "Set to 0 to disable."
+                ),
+            )
+            min_prominence = st.number_input(
+                "Minimum local prominence (m)",
+                min_value=0.0,
+                max_value=5.0,
+                key="cfg_min_prominence",
+                step=0.01,
+                help=(
+                    "Prominence compares region mean relief to a surrounding ring. "
+                    "Higher values suppress broad background trends and ridge-like artifacts."
+                ),
+            )
+            min_compactness = st.number_input(
+                "Minimum compactness (0–1)",
+                min_value=0.0,
+                max_value=1.0,
+                key="cfg_min_compactness",
+                step=0.01,
+                help=(
+                    "Compactness = 4*pi*Area / Perimeter^2. "
+                    "Lower values are line-like features (often drainage/ridges)."
+                ),
+            )
+            min_solidity = st.number_input(
+                "Minimum solidity (0–1)",
+                min_value=0.0,
+                max_value=1.0,
+                key="cfg_min_solidity",
+                step=0.01,
+                help=(
+                    "Solidity = Area / Convex Hull Area. "
+                    "Lower values are fragmented or highly irregular features."
+                ),
+            )
+            max_peak_offset = st.number_input(
+                "Maximum peak offset ratio (0 = disabled)",
+                min_value=0.0,
+                max_value=3.0,
+                value=st.session_state.get("cfg_max_peak_offset", 0.60),
+                step=0.05,
+                key="cfg_max_peak_offset",
+                help=(
+                    "Peak offset ratio = distance(centroid → LRM peak pixel) / sqrt(area_pixels). "
+                    "Low values (< 0.5) characterize dome-shaped mounds with a central high point. "
+                    "High values suggest ridge segments, tree-throw mounds, or edge artifacts. "
+                    "Set to 0 to disable. Suggested starting point: 0.65."
+                ),
+            )
+            max_tpi = st.number_input(
+                "Maximum TPI at candidate (0 = disabled)",
+                min_value=0.0,
+                max_value=20.0,
+                value=st.session_state.get("cfg_max_tpi", 2.0),
+                step=0.25,
+                key="cfg_max_tpi",
+                help=(
+                    "Topographic Position Index (TPI) = elevation at the candidate centroid minus the "
+                    "mean elevation within the TPI radius. Ridge crests and hilltops score > 2 m; "
+                    "candidates on flat or gently rolling terrain score < 0.5 m. "
+                    "Enable (e.g. 2.0) to suppress false positives from natural ridges. "
+                    "Set to 0 to disable — recommended for hilly terrain where real sites occupy hilltops."
+                ),
+            )
+            tpi_radius_m = st.number_input(
+                "TPI radius (m)",
+                min_value=10.0,
+                max_value=500.0,
+                value=st.session_state.get("cfg_tpi_radius_m", 50.0),
+                step=10.0,
+                key="cfg_tpi_radius_m",
+                help="Neighbourhood radius used to compute TPI. Larger values capture broader topographic context.",
+            )
 
         st.divider()
-        st.markdown("### 6) Clustering (settlement patterns)")
+        st.markdown("### 5) Clustering (settlement patterns)")
         cluster_eps = st.text_input("Cluster radius (m)", key="cfg_cluster_eps", help="DBSCAN radius. Use `auto` or a number like `150`.")
         min_samples = st.number_input("Min candidates per cluster", min_value=1, max_value=50, key="cfg_min_samples", step=1)
 
         st.divider()
-        st.markdown("### 7) Outputs")
+        st.markdown("### 6) Outputs")
         report_top_n = st.number_input("Featured candidates (Top N)", min_value=1, max_value=500, key="cfg_report_top_n", step=1)
         label_top_n = st.number_input("KML labeled points (Top N)", min_value=0, max_value=5000, key="cfg_label_top_n", step=5)
 
         st.divider()
-        st.markdown("### 8) Depression detection (optional)")
+        st.markdown("### 7) Depression detection (optional)")
         st.caption(
             "Run a second pass on the inverted LRM to detect negative-relief features: aguadas (reservoirs), "
             "plazas, quarries, and borrow pits. Depression candidates appear with a dashed blue marker (▼) in the report."
@@ -421,7 +444,7 @@ def render_sidebar() -> SimpleNamespace:
         )
 
         st.divider()
-        st.markdown("### 9) Validation (optional)")
+        st.markdown("### 8) Validation (optional)")
         st.caption(
             "Provide a CSV (columns: name,lat,lon) or GeoJSON (Point features) with known archaeological "
             "site locations to measure recall. The HTML report will show a validation KPI bar and per-site markers."
@@ -468,7 +491,7 @@ def render_sidebar() -> SimpleNamespace:
             key="run_mayascan_btn",
             disabled=st.session_state.is_running or not input_ready,
         )
-        st.markdown("### 10) Compare presets")
+        st.markdown("### 9) Compare presets")
         compare_presets = st.multiselect(
             "Presets to compare",
             options=list(PRESET_VALUES.keys()),
@@ -501,6 +524,7 @@ def render_sidebar() -> SimpleNamespace:
         consensus_radius_m=consensus_radius_m,
         density_sigma=density_sigma,
         detect_depressions=detect_depressions,
+        detector=detector,
         edge_buffer_m=edge_buffer_m,
         input_local=input_local,
         input_ready=input_ready,
@@ -516,6 +540,7 @@ def render_sidebar() -> SimpleNamespace:
         min_extent=min_extent,
         min_peak=min_peak,
         min_prominence=min_prominence,
+        mound_min_prominence=mound_min_prominence,
         min_samples=min_samples,
         min_solidity=min_solidity,
         min_spacing_m=min_spacing_m,

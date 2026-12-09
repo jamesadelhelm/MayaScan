@@ -3,11 +3,11 @@ from __future__ import annotations
 
 import streamlit as st
 
-from mayascan.presets import PRESET_BALANCED, PRESET_VALUES
+from mayascan.presets import PRESET_MOUNDS, PRESET_VALUES
 
 
 def apply_preset_to_session(preset_name: str, *, update_selector: bool = True) -> None:
-    values = PRESET_VALUES.get(preset_name, PRESET_VALUES[PRESET_BALANCED])
+    values = PRESET_VALUES.get(preset_name, PRESET_VALUES[PRESET_MOUNDS])
     for key, val in values.items():
         st.session_state[key] = val
     if update_selector:
@@ -15,7 +15,7 @@ def apply_preset_to_session(preset_name: str, *, update_selector: bool = True) -
 
 
 def preset_matches_session(preset_name: str) -> bool:
-    values = PRESET_VALUES.get(preset_name, PRESET_VALUES[PRESET_BALANCED])
+    values = PRESET_VALUES.get(preset_name, PRESET_VALUES[PRESET_MOUNDS])
     for key, val in values.items():
         cur = st.session_state.get(key)
         if isinstance(val, float):
@@ -32,6 +32,8 @@ def preset_matches_session(preset_name: str) -> bool:
 
 def current_ui_config_snapshot() -> dict[str, object]:
     keys = [
+        "cfg_detector",
+        "cfg_mound_min_prominence",
         "cfg_pos_thresh",
         "cfg_min_density",
         "cfg_density_sigma",

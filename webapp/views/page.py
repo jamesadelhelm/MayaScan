@@ -5,7 +5,7 @@ import base64
 
 import streamlit as st
 
-from mayascan.presets import PRESET_BALANCED, PRESET_MIXED, PRESET_STRICT, PRESET_VALUES
+from mayascan.presets import PRESET_BALANCED, PRESET_MOUNDS, PRESET_VALUES
 from webapp.config import DEMO_BBOX, LOGO_PATH, SCRIPT_PATH
 from webapp.preset_state import apply_preset_to_session
 from webapp.runs import next_default_run_name, normalize_compare_presets, sanitize_run_name
@@ -105,20 +105,20 @@ def init_session_state() -> None:
         st.session_state.cfg_run_name = sanitize_run_name(pending_run_name)
         st.session_state.pending_cfg_run_name = None
     if "cfg_compare_presets" not in st.session_state:
-        st.session_state.cfg_compare_presets = [PRESET_BALANCED, PRESET_STRICT]
+        st.session_state.cfg_compare_presets = [PRESET_MOUNDS, PRESET_BALANCED]
     if not isinstance(st.session_state.cfg_compare_presets, list):
-        st.session_state.cfg_compare_presets = [PRESET_BALANCED, PRESET_STRICT]
+        st.session_state.cfg_compare_presets = [PRESET_MOUNDS, PRESET_BALANCED]
     else:
         st.session_state.cfg_compare_presets = normalize_compare_presets(st.session_state.cfg_compare_presets)
         if not st.session_state.cfg_compare_presets:
-            st.session_state.cfg_compare_presets = [PRESET_BALANCED, PRESET_STRICT]
+            st.session_state.cfg_compare_presets = [PRESET_MOUNDS, PRESET_BALANCED]
 
     if "cfg_preset" not in st.session_state:
-        st.session_state.cfg_preset = PRESET_MIXED
+        st.session_state.cfg_preset = PRESET_MOUNDS
     if "cfg_pos_thresh" not in st.session_state:
         apply_preset_to_session(st.session_state.cfg_preset)
     if "cfg_preset_prev" not in st.session_state:
         st.session_state.cfg_preset_prev = st.session_state.cfg_preset
-    for _k, _v in PRESET_VALUES.get(st.session_state.cfg_preset, PRESET_VALUES[PRESET_BALANCED]).items():
+    for _k, _v in PRESET_VALUES.get(st.session_state.cfg_preset, PRESET_VALUES[PRESET_MOUNDS]).items():
         if _k not in st.session_state:
             st.session_state[_k] = _v

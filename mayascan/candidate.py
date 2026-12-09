@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Optional
+from typing import List, Optional, Tuple
 
 
 @dataclass
@@ -35,4 +35,8 @@ class Candidate:
     bbox_px_y0: int = 0
     bbox_px_x1: int = 0
     bbox_px_y1: int = 0
+    # Prominence detector only: the scale (m) of strongest convexity, and the
+    # half-height contour as a closed ring of (row, col) pixel-center coordinates.
+    scale_m: Optional[float] = None
+    footprint_rc: Optional[List[Tuple[float, float]]] = None
 

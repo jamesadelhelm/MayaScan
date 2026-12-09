@@ -45,7 +45,11 @@ def write_html_report(
     n_noise = sum(1 for c in candidates if c.cluster_id == -1)
     top_score = float(sorted_c[0].score) if sorted_c else 0.0
     median_score = float(np.median([c.score for c in sorted_c])) if sorted_c else 0.0
-    mean_support = float(np.mean([c.consensus_support for c in sorted_c])) if sorted_c else 0.0
+    if params.detector == "prominence":
+        kpi_label, kpi_value = "Prominence ≥ 1 m", str(sum(1 for c in sorted_c if c.prominence_m >= 1.0))
+    else:
+        mean_support = float(np.mean([c.consensus_support for c in sorted_c])) if sorted_c else 0.0
+        kpi_label, kpi_value = "Mean support", f"{mean_support:.2f}"
 
     points = []
     for c in sorted_c:
@@ -86,6 +90,46 @@ def write_html_report(
                 "dist_m": s.get("dist_m"),
             })
     s_known = json_for_script(known_site_js)
+
+    if params.detector == "prominence":
+        settings_note = (
+            f"detector: <b>prominence</b> &nbsp;|&nbsp; min prominence: <b>{params.mound_min_prominence_m:.2f} m</b>"
+        )
+        score_card = """<details class='card' style='margin-top:14px'>
+  <summary>Score</summary>
+  <p class='small' style='margin:10px 0 4px 0'>
+    <b>Score = prominence (m)</b>: how far the ground drops from the feature's top before it joins higher ground.
+    A mound on level ground scores close to its height; bluff spurs and ridge noses score near zero.
+  </p>
+  <p class='small'>
+    Every summit of the DTM is measured. On mapped mounds at 26 US sites this found several times as many
+    as the LRM detector at the same number of candidates (see docs/VALIDATION.md).
+    Many high-scoring candidates will still be natural knolls, spoil piles, or building pads.
+  </p>
+</details>"""
+    else:
+        settings_note = (
+            f"pos_relief_threshold: <b>{pos_thresh:.4f} m</b> ({html.escape(params.pos_relief_threshold_spec)}) "
+            f"&nbsp;|&nbsp; min_density: <b>{min_density:.4f}</b> ({html.escape(params.min_density_spec)})"
+        )
+        score_card = f"""<details class='card' style='margin-top:14px'>
+  <summary>Score formula</summary>
+  <p class='small' style='margin:10px 0 4px 0'>
+    <code>Score = density<sup>{params.score_density_exp:g}</sup>
+    &times; peak_relief<sup>{params.score_peak_exp:g}</sup>
+    &times; extent<sup>{params.score_extent_exp:g}</sup>
+    &times; consensus_support<sup>{params.score_consensus_exp:g}</sup>
+    &times; prominence<sup>{params.score_prominence_exp:g}</sup>
+    &times; compactness<sup>{params.score_compactness_exp:g}</sup>
+    &times; solidity<sup>{params.score_solidity_exp:g}</sup>
+    &times; area_m2<sup>{params.score_area_exp:g}</sup></code>
+  </p>
+  <p class='small'>
+    Scores are <b>relative within this run only</b> — not calibrated probabilities.
+    Exponents are heuristic and have not been formally validated against archaeological ground truth.
+    Use scores for triage ordering, not as a measure of archaeological significance.
+  </p>
+</details>"""
 
     doc = f"""<!doctype html>
 <html><head><meta charset='utf-8'/>
@@ -145,13 +189,12 @@ details.card summary {{ cursor: pointer; font-weight: 600; }}
 <div class='small'>Timestamp: <b>{ts}</b> &nbsp;|&nbsp; Input: <code>{html.escape(input_path.name)}</code></div>
 <div style='background:#fef3c7;border:1px solid #d97706;border-radius:6px;padding:10px 14px;margin:10px 0;font-size:0.82em;color:#78350f'>
   <strong>Triage aid — not confirmed sites.</strong>
-  Candidates are terrain anomalies ranked by geomorphic metrics. Scores are relative within this run only and have no absolute meaning.
+  Candidates are terrain anomalies ranked by geomorphic metrics. Scores rank candidates; they are not probabilities.
   Archaeological interpretation and field verification are required before any candidate can be treated as a confirmed feature.
   False-positive rates are unknown and may be high in disturbed or karst terrain.
 </div>
 <div class='topnote small'>
-pos_relief_threshold: <b>{pos_thresh:.4f} m</b> ({html.escape(params.pos_relief_threshold_spec)}) &nbsp;|&nbsp;
-min_density: <b>{min_density:.4f}</b> ({html.escape(params.min_density_spec)}) &nbsp;|&nbsp;
+{settings_note} &nbsp;|&nbsp;
 KML labels: top <b>{params.kml_label_top_n}</b>
 </div>
 
@@ -161,7 +204,7 @@ KML labels: top <b>{params.kml_label_top_n}</b>
   <div class='kpi'><span class='k'>Noise points</span><span class='v'>{n_noise}</span></div>
   <div class='kpi'><span class='k'>Top score</span><span class='v'>{top_score:.3f}</span></div>
   <div class='kpi'><span class='k'>Median score</span><span class='v'>{median_score:.3f}</span></div>
-  <div class='kpi'><span class='k'>Mean support</span><span class='v'>{mean_support:.2f}</span></div>
+  <div class='kpi'><span class='k'>{kpi_label}</span><span class='v'>{kpi_value}</span></div>
 </div>
 
 <div id='map'></div>
@@ -188,24 +231,7 @@ KML labels: top <b>{params.kml_label_top_n}</b>
   </details>
 </div>
 
-<details class='card' style='margin-top:14px'>
-  <summary>Score formula</summary>
-  <p class='small' style='margin:10px 0 4px 0'>
-    <code>Score = density<sup>{params.score_density_exp:g}</sup>
-    &times; peak_relief<sup>{params.score_peak_exp:g}</sup>
-    &times; extent<sup>{params.score_extent_exp:g}</sup>
-    &times; consensus_support<sup>{params.score_consensus_exp:g}</sup>
-    &times; prominence<sup>{params.score_prominence_exp:g}</sup>
-    &times; compactness<sup>{params.score_compactness_exp:g}</sup>
-    &times; solidity<sup>{params.score_solidity_exp:g}</sup>
-    &times; area_m2<sup>{params.score_area_exp:g}</sup></code>
-  </p>
-  <p class='small'>
-    Scores are <b>relative within this run only</b> — not calibrated probabilities.
-    Exponents are heuristic and have not been formally validated against archaeological ground truth.
-    Use scores for triage ordering, not as a measure of archaeological significance.
-  </p>
-</details>
+{score_card}
 
 <div class='hr'></div>
 <h2>Top candidates</h2>

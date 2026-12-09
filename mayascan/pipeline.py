@@ -33,10 +33,11 @@ from mayascan.exports import (
 from mayascan.geo import check_utm_zone_boundary, project_points_to_meters
 from mayascan.html_report import write_html_report
 from mayascan.log import LOG, configure_runtime_cache_dirs, setup_logging
+from mayascan.mounds import Mound, MoundSettings, detect_mounds
 from mayascan.params import Params
 from mayascan.plots import generate_candidate_panels, make_plots
 from mayascan.pointcloud import build_dtm_from_laz, check_point_cloud_density, pdal_version
-from mayascan.regions import detect_candidates
+from mayascan.regions import build_density_from_regions, detect_candidates
 from mayascan.reports import update_manifest, write_report_md, write_report_pdf, write_run_params_json
 from mayascan.scoring import (
     candidate_from_region,
@@ -141,7 +142,8 @@ def _build_terrain(dtm_path: Path, out_dir: Path, params: Params) -> Terrain:
             "Ground surface is ~0 m with almost no relief. This input looks "
             "height-normalized (Z = height above ground), which contains no "
             "topography; candidates would be normalization residuals. Use a "
-            "point cloud with true elevations."
+            "point cloud with true elevations, or ignore this if the area really "
+            "is flat ground at sea level."
         )
 
     slope_deg = compute_slope_degrees(dtm, res_m=float(res_m))
@@ -214,6 +216,98 @@ def _find_mounds(
     LOG.info("Dropped by spacing de-dup (%.1f m): %d", params.min_candidate_spacing_m, dropped["spacing"])
     LOG.info("Kept candidates after density + post-filters: %d", len(candidates))
     return Detections(candidates, density, pos_thresh, min_density, next_id, dropped)
+
+
+def _find_mounds_by_lrm(
+    terrain: Terrain, out_dir: Path, src_crs: CRS, to_lonlat: Transformer, params: Params
+) -> Detections:
+    LOG.info(
+        "Consensus config: enabled=%s | percentiles=%s | min_support=%d | radius=%.1fm",
+        str(params.consensus_enabled),
+        ",".join(f"{p:g}" for p in params.consensus_percentiles),
+        int(params.consensus_min_support),
+        float(params.consensus_match_radius_m),
+    )
+    regions, density, pos_thresh, min_density, diag = detect_candidates(
+        lrm=terrain.lrm,
+        dtm_slope_deg=terrain.slope_deg,
+        profile=terrain.profile,
+        params=params,
+        out_density_tif=out_dir / "mound_density.tif",
+    )
+    return _find_mounds(
+        terrain, regions, density, pos_thresh, min_density,
+        int(diag.get("consensus_dropped", 0)), src_crs, to_lonlat, params,
+    )
+
+
+def _candidate_from_mound(
+    m: Mound, cand_id: int, density: np.ndarray, terrain: Terrain, to_lonlat: Transformer
+) -> Candidate:
+    res = float(terrain.res_m)
+    shape = m.shape_metrics(res)
+    x0, y0, x1, y1 = shape["bbox"]
+    area_px = max(1.0, m.area_m2 / (res * res))
+    x_map, y_map = pix2map_xy(terrain.transform, m.row, m.col)
+    lon, lat = to_lonlat.transform(x_map, y_map)
+    row = min(density.shape[0] - 1, max(0, int(round(m.row))))
+    col = min(density.shape[1] - 1, max(0, int(round(m.col))))
+    return Candidate(
+        cand_id=cand_id,
+        px_x=m.col,
+        px_y=m.row,
+        peak_relief_m=m.prominence_m,
+        mean_relief_m=m.convexity_m,
+        area_m2=m.area_m2,
+        density=float(density[row, col]),
+        extent=shape["extent"],
+        aspect=m.elongation,
+        consensus_support=1,
+        prominence_m=m.prominence_m,
+        compactness=shape["compactness"],
+        solidity=shape["solidity"],
+        peak_offset_ratio=math.hypot(m.peak_row - m.row, m.peak_col - m.col) / math.sqrt(area_px),
+        width_m=shape["width_m"],
+        height_m=shape["height_m"],
+        score=m.prominence_m,
+        lon=float(lon),
+        lat=float(lat),
+        bbox_px_x0=x0,
+        bbox_px_y0=y0,
+        bbox_px_x1=x1,
+        bbox_px_y1=y1,
+        scale_m=m.scale_m,
+        footprint_rc=m.footprint_ring(),
+    )
+
+
+def _find_mounds_by_prominence(
+    terrain: Terrain, out_dir: Path, to_lonlat: Transformer, params: Params
+) -> Detections:
+    settings = MoundSettings(
+        scales_m=tuple(params.mound_scales_m),
+        min_prominence_m=float(params.mound_min_prominence_m),
+        edge_buffer_m=float(params.edge_buffer_m),
+    )
+    mounds = detect_mounds(terrain.dtm, float(terrain.res_m), settings)
+    LOG.info(
+        "Prominence detector: %d summits with prominence >= %.2f m", len(mounds), settings.min_prominence_m,
+    )
+
+    footprints = np.zeros(terrain.dtm.shape, dtype=np.int32)
+    for i, m in enumerate(mounds, start=1):
+        if m.footprint is not None:
+            r0, c0 = m.footprint_origin
+            fh, fw = m.footprint.shape
+            footprints[r0:r0 + fh, c0:c0 + fw][m.footprint] = i
+    density = build_density_from_regions(
+        footprints, list(range(1, len(mounds) + 1)), terrain.profile, params, out_dir / "mound_density.tif"
+    )
+    candidates = [
+        _candidate_from_mound(m, i, density, terrain, to_lonlat) for i, m in enumerate(mounds, start=1)
+    ]
+    dropped = {"edge": 0, "consensus": 0, "density": 0, "post": 0, "spacing": 0}
+    return Detections(candidates, density, settings.min_prominence_m, 0.0, len(candidates) + 1, dropped)
 
 
 def _find_depressions(
@@ -420,23 +514,6 @@ def run_pipeline(
                 ViewSettings(directions=params.view_directions, radius_m=params.view_radius_m),
             )
 
-    LOG.info("Step 2: Detecting candidate structures")
-    LOG.info(
-        "Consensus config: enabled=%s | percentiles=%s | min_support=%d | radius=%.1fm",
-        str(params.consensus_enabled),
-        ",".join(f"{p:g}" for p in params.consensus_percentiles),
-        int(params.consensus_min_support),
-        float(params.consensus_match_radius_m),
-    )
-    with _timed(metrics, "step2_detect_sec"):
-        regions, density, pos_thresh, min_density, diag = detect_candidates(
-            lrm=terrain.lrm,
-            dtm_slope_deg=terrain.slope_deg,
-            profile=terrain.profile,
-            params=params,
-            out_density_tif=out_dir / "mound_density.tif",
-        )
-
     crs_any = terrain.profile.get("crs")
     if crs_any is None:
         raise RuntimeError("DTM has no CRS; cannot export lon/lat")
@@ -444,10 +521,12 @@ def run_pipeline(
     to_lonlat = Transformer.from_crs(src_crs, "EPSG:4326", always_xy=True)
     check_utm_zone_boundary(terrain.dtm, terrain.profile, src_crs)
 
-    det = _find_mounds(
-        terrain, regions, density, pos_thresh, min_density,
-        int(diag.get("consensus_dropped", 0)), src_crs, to_lonlat, params,
-    )
+    LOG.info("Step 2: Detecting candidate structures (detector: %s)", params.detector)
+    with _timed(metrics, "step2_detect_sec"):
+        if params.detector == "prominence":
+            det = _find_mounds_by_prominence(terrain, out_dir, to_lonlat, params)
+        else:
+            det = _find_mounds_by_lrm(terrain, out_dir, src_crs, to_lonlat, params)
     mounds = det.candidates
     depressions = (
         _find_depressions(terrain, out_dir, det.next_id, to_lonlat, params) if params.detect_depressions else []

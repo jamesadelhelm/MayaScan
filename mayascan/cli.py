@@ -18,7 +18,7 @@ from mayascan.argtypes import (
     arg_unit_interval,
     sanitize_run_name,
 )
-from mayascan.params import Params
+from mayascan.params import DETECTORS, Params
 from mayascan.pipeline import run_pipeline
 from mayascan.threedep import AreaRequest, BBox, default_cache_dir, find_datasets, load_index
 
@@ -70,6 +70,8 @@ _OVERRIDES = {
     "report_top_n": "report_top_n",
     "cutout_size_m": "cutout_size_m",
     "view_radius_m": "view_radius_m",
+    "detector": "detector",
+    "mound_min_prominence": "mound_min_prominence_m",
 }
 
 
@@ -117,6 +119,22 @@ def build_parser() -> argparse.ArgumentParser:
     ap.add_argument("--smrf-slope", type=arg_positive_float, default=None, help="SMRF slope tolerance in m/m (default 0.15)")
     ap.add_argument("--smrf-threshold", type=arg_positive_float, default=None, help="SMRF initial height threshold in meters (default 0.5)")
     ap.add_argument("--smrf-window", type=arg_positive_float, default=None, help="SMRF max window size in meters for ground search (default 16.0)")
+
+    detect = ap.add_argument_group("Mound detection")
+    detect.add_argument(
+        "--detector",
+        choices=DETECTORS,
+        default=None,
+        help="prominence (default): convexity peaks ranked by height above their saddle. "
+        "lrm: the original local-relief threshold detector; the threshold, consensus, density, "
+        "shape-filter and score options below apply only to it",
+    )
+    detect.add_argument(
+        "--mound-min-prominence",
+        type=arg_nonnegative_float,
+        default=None,
+        help="Report candidates that stand at least this many meters above their saddle (default 0.3)",
+    )
 
     # knobs
     ap.add_argument("--pos-thresh", type=arg_pos_thresh_spec, default=None, help="Override pos relief threshold (e.g. 0.20 or auto:p96)")

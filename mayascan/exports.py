@@ -39,6 +39,7 @@ def point_features(candidates: List[Candidate]) -> List[Dict[str, Any]]:
                     "peak_offset_ratio": c.peak_offset_ratio,
                     "width_m": c.width_m,
                     "height_m": c.height_m,
+                    "scale_m": c.scale_m,
                     "cluster_id": c.cluster_id,
                     "dist_to_core_km": c.dist_to_core_km,
                     "feature_type": c.feature_type,
@@ -59,31 +60,26 @@ def footprint_features(
     transformer_ll: Transformer,
 ) -> List[Dict[str, Any]]:
     """
-    Candidate detected regions as bounding-box Polygon features.
-    Polygons are the pixel-space bounding boxes of connected components,
-    converted to WGS84 corner coordinates. Useful for visual QA in QGIS/ArcGIS
-    and for comparing detected shape to the LRM raster.
+    Candidate footprints as WGS84 Polygon features.
+
+    Uses the detected outline when the detector produced one (the prominence
+    detector's half-height contour), and otherwise the bounding box of the
+    detected region.
     """
     feats = []
     for c in candidates:
-        # Corner pixels of the bounding box; each corner is the pixel *center*.
-        # We offset by ±0.5 pixel to represent the outer edge of the bounding cells.
-        # pix2map_xy expects (row, col) = (y, x).
-        x0, y0, x1, y1 = c.bbox_px_x0, c.bbox_px_y0, c.bbox_px_x1, c.bbox_px_y1
-        # Four outer corners (top-left, top-right, bottom-right, bottom-left)
-        # using pixel-edge offsets so the polygon encloses the full pixel footprint.
-        corners_rc = [
-            (y0 - 0.5, x0 - 0.5),
-            (y0 - 0.5, x1 + 0.5),
-            (y1 + 0.5, x1 + 0.5),
-            (y1 + 0.5, x0 - 0.5),
-        ]
+        if c.footprint_rc:
+            edge_rc = c.footprint_rc  # pixel-center coordinates, as pix2map_xy expects
+        else:
+            x0, y0, x1, y1 = c.bbox_px_x0, c.bbox_px_y0, c.bbox_px_x1, c.bbox_px_y1
+            edge_rc = [(y0 - 0.5, x0 - 0.5), (y0 - 0.5, x1 + 0.5), (y1 + 0.5, x1 + 0.5), (y1 + 0.5, x0 - 0.5)]
         ring = []
-        for (row, col) in corners_rc:
+        for (row, col) in edge_rc:
             x_map, y_map = pix2map_xy(dtm_transform, row, col)
             lon, lat = transformer_ll.transform(x_map, y_map)
             ring.append([round(float(lon), 8), round(float(lat), 8)])
-        ring.append(ring[0])  # close the ring
+        if ring[0] != ring[-1]:
+            ring.append(ring[0])
 
         feats.append(
             {
@@ -167,6 +163,7 @@ def write_csv(candidates: List[Candidate], out_path: Path) -> None:
                 "peak_offset_ratio",
                 "width_m",
                 "height_m",
+                "scale_m",
                 "lon",
                 "lat",
                 "cluster_id",
@@ -192,6 +189,7 @@ def write_csv(candidates: List[Candidate], out_path: Path) -> None:
                     f"{c.peak_offset_ratio:.4f}",
                     f"{c.width_m:.2f}",
                     f"{c.height_m:.2f}",
+                    "" if c.scale_m is None else f"{c.scale_m:g}",
                     f"{c.lon:.8f}",
                     f"{c.lat:.8f}",
                     c.cluster_id,

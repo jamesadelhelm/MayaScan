@@ -47,6 +47,8 @@ def build_cmd(
     detect_depressions: bool = False,
     validate_against: str = "",
     validate_match_radius_m: float = 25.0,
+    detector: str = "prominence",
+    mound_min_prominence: float = 0.3,
 ):
     cmd = [sys.executable, str(SCRIPT_PATH)]
     cmd += list(source_args)  # ["-i", path] or ["--bbox", box]
@@ -73,39 +75,44 @@ def build_cmd(
         if smrf_window is not None:
             cmd += ["--smrf-window", str(smrf_window)]
 
-    if pos_thresh.strip():
-        cmd += ["--pos-thresh", pos_thresh.strip()]
-    if min_density.strip():
-        cmd += ["--min-density", min_density.strip()]
-    if density_sigma is not None:
-        cmd += ["--density-sigma", str(density_sigma)]
-    if max_slope_deg is not None:
-        cmd += ["--max-slope-deg", str(max_slope_deg)]
-    if not consensus_enabled:
-        cmd += ["--no-consensus"]
+    cmd += ["--detector", detector]
+    if detector == "prominence":
+        cmd += ["--mound-min-prominence", str(mound_min_prominence)]
+        cmd += ["--edge-buffer-m", str(edge_buffer_m)]
     else:
-        if consensus_percentiles.strip():
-            cmd += ["--consensus-percentiles", consensus_percentiles.strip()]
-        if consensus_min_support is not None:
-            cmd += ["--consensus-min-support", str(consensus_min_support)]
-        if consensus_radius_m is not None:
-            cmd += ["--consensus-radius-m", str(consensus_radius_m)]
+        if pos_thresh.strip():
+            cmd += ["--pos-thresh", pos_thresh.strip()]
+        if min_density.strip():
+            cmd += ["--min-density", min_density.strip()]
+        if density_sigma is not None:
+            cmd += ["--density-sigma", str(density_sigma)]
+        if max_slope_deg is not None:
+            cmd += ["--max-slope-deg", str(max_slope_deg)]
+        if not consensus_enabled:
+            cmd += ["--no-consensus"]
+        else:
+            if consensus_percentiles.strip():
+                cmd += ["--consensus-percentiles", consensus_percentiles.strip()]
+            if consensus_min_support is not None:
+                cmd += ["--consensus-min-support", str(consensus_min_support)]
+            if consensus_radius_m is not None:
+                cmd += ["--consensus-radius-m", str(consensus_radius_m)]
 
-    cmd += ["--min-peak", str(min_peak)]
-    cmd += ["--min-area-m2", str(min_area_m2)]
-    cmd += ["--max-area-m2", str(max_area_m2)]
-    cmd += ["--min-extent", str(min_extent)]
-    cmd += ["--max-aspect", str(max_aspect)]
-    cmd += ["--edge-buffer-m", str(edge_buffer_m)]
-    cmd += ["--min-spacing-m", str(min_spacing_m)]
-    cmd += ["--min-prominence", str(min_prominence)]
-    cmd += ["--min-compactness", str(min_compactness)]
-    cmd += ["--min-solidity", str(min_solidity)]
+        cmd += ["--min-peak", str(min_peak)]
+        cmd += ["--min-area-m2", str(min_area_m2)]
+        cmd += ["--max-area-m2", str(max_area_m2)]
+        cmd += ["--min-extent", str(min_extent)]
+        cmd += ["--max-aspect", str(max_aspect)]
+        cmd += ["--edge-buffer-m", str(edge_buffer_m)]
+        cmd += ["--min-spacing-m", str(min_spacing_m)]
+        cmd += ["--min-prominence", str(min_prominence)]
+        cmd += ["--min-compactness", str(min_compactness)]
+        cmd += ["--min-solidity", str(min_solidity)]
 
-    cmd += ["--max-peak-offset", str(max_peak_offset)]
-    cmd += ["--tpi-radius-m", str(tpi_radius_m)]
-    if max_tpi > 0.0:
-        cmd += ["--max-tpi", str(max_tpi)]
+        cmd += ["--max-peak-offset", str(max_peak_offset)]
+        cmd += ["--tpi-radius-m", str(tpi_radius_m)]
+        if max_tpi > 0.0:
+            cmd += ["--max-tpi", str(max_tpi)]
 
     if detect_depressions:
         cmd += ["--detect-depressions"]

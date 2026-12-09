@@ -1,4 +1,5 @@
 """Runs the whole pipeline in-process on a synthetic DTM, with PDAL replaced by a stub."""
+import csv
 import json
 import sqlite3
 
@@ -110,16 +111,42 @@ def test_pipeline_on_3dep_area_writes_every_output(tmp_path, monkeypatch, no_pda
     assert "&lt;img src=x onerror=alert(1)&gt;" in report  # escaped in the validation table
 
 
-def test_pipeline_without_views_or_html(tmp_path, no_pdal):
+def test_default_detector_outlines_every_mound(tmp_path, no_pdal):
     laz = tmp_path / "tile.laz"
     laz.write_bytes(b"stub")
     out = pipeline.run_pipeline(
-        params=demo_params(terrain_views=False, html_report=False, detect_depressions=True),
+        params=Params(terrain_views=False), input_path=laz, runs_dir=tmp_path / "runs", run_name="prom",
+    )
+    rows = list(csv.DictReader((out / "candidates.csv").open()))
+    assert len(rows) == len(MOUNDS_PX)
+    to_utm = Transformer.from_crs("EPSG:4326", "EPSG:32615", always_xy=True)
+    for r in rows:
+        x, y = to_utm.transform(float(r["lon"]), float(r["lat"]))
+        col, row = x - ORIGIN_X - 0.5, ORIGIN_Y - y - 0.5
+        assert min(np.hypot(row - mr, col - mc) for mr, mc in MOUNDS_PX) < 1.0
+        assert 0.9 < float(r["prominence_m"]) <= 1.2 and float(r["score"]) == pytest.approx(float(r["prominence_m"]), abs=1e-3)
+
+    regions = json.loads((out / "candidate_regions.geojson").read_text())["features"]
+    ring = regions[0]["geometry"]["coordinates"][0]
+    assert len(ring) > 10 and ring[0] == ring[-1]  # a traced contour, not a bounding box
+    assert json.loads((out / "run_params.json").read_text())["params"]["detector"] == "prominence"
+    report = (out / "report.html").read_text()
+    assert "Score = prominence" in report and "consensus_support<sup>" not in report
+
+
+def test_lrm_detector_without_views_or_html(tmp_path, no_pdal):
+    laz = tmp_path / "tile.laz"
+    laz.write_bytes(b"stub")
+    out = pipeline.run_pipeline(
+        params=demo_params(detector="lrm", terrain_views=False, html_report=False, detect_depressions=True),
         input_path=laz, runs_dir=tmp_path / "runs", run_name="plain",
     )
     assert not (out / "views").exists() and not (out / "report.html").exists()
     assert (out / "candidates.gpkg").exists() and (out / "report.md").exists()
-    assert json.loads((out / "run_params.json").read_text())["source"] is None
+    run_params = json.loads((out / "run_params.json").read_text())
+    assert run_params["source"] is None and run_params["params"]["detector"] == "lrm"
+    assert run_params["candidate_accounting"]["kept_candidates"] >= 4
+    assert "pos_relief_threshold" in (out / "report.md").read_text()
 
 
 def test_pipeline_needs_exactly_one_source(tmp_path):

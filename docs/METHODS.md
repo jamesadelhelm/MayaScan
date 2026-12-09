@@ -8,29 +8,38 @@
 
 2. **Ground model** — PDAL builds a DTM at the requested resolution (default 1 m/px) from the minimum return per cell. If `--try-smrf` is set, PDAL's SMRF classifier runs first to isolate ground returns from unclassified or vegetation-heavy data. SMRF parameters (`--smrf-scalar`, `--smrf-slope`, `--smrf-threshold`, `--smrf-window`) can be tuned for non-standard terrain.
 
-3. **Local Relief Model (LRM)** — The LRM isolates micro-topographic relief by subtracting a broadly Gaussian-smoothed surface from a narrower one. MayaScan does this across multiple scale pairs and retains the maximum at each pixel, preserving the strongest relief signal regardless of which scale best matches a given feature. Default sigma pairs (small: 1–2 px; large: 8–16 px) are tuned for features 5–200 m² at 1 m resolution, covering typical Maya platform and mound sizes. The max-fusion operator is not published in peer-reviewed literature; users should cross-check results against known features before treating output as authoritative.
+3. **Mound detection (default: `--detector prominence`)**, in [`mounds.py`](../mayascan/mounds.py):
+   - **Summits.** The DTM is smoothed with a 1 m Gaussian. Every local maximum at least 10 m from the tile edge and 2 cells from nodata is a candidate summit. A summit defers to any higher cell within 10 m.
+   - **Prominence.** Each summit's prominence is how far the ground must drop from its top before it joins higher ground, searched within 150 m (capped at 15 m). Lowering a water level from the summit, its "island" escapes once it touches higher ground or the window edge; the level where that happens is found by bisection to 2 cm.
+     - A mound on a terrace or plain has a closed contour, so its prominence is close to its height.
+     - A bluff spur or ridge nose connects straight back to higher ground, so its prominence is near zero. This is what separates mounds from the bluff edges that dominate a local relief model.
+     - A cheap check discards summits that cannot reach the minimum prominence before the full measurement.
+   - **Footprint.** The footprint is the contour at half the prominence, traced at sub-pixel accuracy. It is exported as a polygon, and its area, elongation, compactness and solidity are recorded.
+   - **Convexity.** Each candidate also records its convexity: the mean height of the summit above the midpoints of opposite points *r* meters away, over 8 orientations, at the scale *r* (3–60 m) where it is largest. Convexity is zero on any plane, so it describes the bump independently of the slope it sits on. It is descriptive only and does not affect ranking.
+   - **Output.** Candidates with prominence ≥ `--mound-min-prominence` (default 0.3 m) are reported, ranked by prominence. A density raster of their footprints feeds clustering.
+   - **Limits.** Prominence shrinks on hillslopes. A 1 m, 10 m-wide mound keeps about 0.65 m on a 2% grade and 0.3 m on 6%, and small mounds on steeper ground are not summits at all. See [VALIDATION.md](VALIDATION.md) for what this costs on real sites.
 
-4. **Region detection** — Pixels above the relief threshold are extracted as connected regions and cleaned up morphologically (opening, closing, small-component removal).
+4. **Original detector (`--detector lrm`).** Kept for comparison and for tiles where it was tuned:
+   - **Local Relief Model:** a broad Gaussian-smoothed surface is subtracted from a narrower one, across several scale pairs (small 1–2 px, large 8–16 px), keeping the maximum at each pixel. The max-fusion operator is not published in peer-reviewed literature.
+   - **Regions:** pixels above the relief threshold (`--pos-thresh`, a percentile or meters) become connected regions, cleaned up morphologically. With consensus enabled, a region must also appear at N of several percentile thresholds.
+   - **Metrics and filters:** each region's area, peak relief, ring prominence, extent, aspect, compactness, solidity and peak offset are measured. A candidate-density surface rewards spatially grouped regions. Regions are dropped by thresholds on all of these, plus slope, edge proximity and spacing.
+   - **Score:** a multiplicative score ranks what is left (see below).
 
-5. **Consensus filtering** — If enabled, the same detection runs at multiple LRM percentile thresholds. A candidate is kept only if it appears in at least N of those runs, determined by real raster overlap. Consensus applies only to `auto:pNN` thresholds; a fixed `--pos-thresh` is a single-threshold run. This reduces one-threshold noise but can suppress isolated true positives.
+   On mapped US mounds it finds a third or less of what the prominence detector finds at the same number of candidates.
 
-6. **Region metrics** — Each region is measured: area, peak relief, local prominence (region mean minus surrounding ring mean), bounding-box extent, aspect ratio, compactness (4πA/P²), and solidity (A / convex-hull area).
+5. **Depression detection (optional).** With `--detect-depressions`, the LRM is inverted and the LRM region pipeline runs again. Depression candidates (plazas, aguadas, quarries) are appended to the output with `feature_type=depression` and shown as dashed blue markers in the report. They are not included in mound clustering.
 
-7. **Candidate-density surface** — A smoothed density raster is built by blurring the candidate-region mask across the tile and sampled per region. This gives a bonus to features in spatially coherent groups and penalizes isolated outliers.
+6. **Clustering** — Mound candidates are clustered with DBSCAN using an automatic or fixed radius. Each candidate is annotated with its cluster ID and distance to the densest member of its cluster.
 
-8. **Shape and density filters** — Candidates are dropped by minimum/maximum thresholds on all the above metrics, plus slope, tile-edge proximity, and centroid spacing. Remaining candidates are scored and ranked.
+7. **Terrain views** — Unless `--no-views` is set, MayaScan writes standard LiDAR-prospection visualizations to `views/` as GeoTIFFs: hillshade (315°, 35° sun), a 16-direction mean hillshade, slope, sky-view factor, and positive and negative openness (Kokalj & Hesse, *Airborne laser scanning raster data visualization: a guide to good practice*, 2017). Sky-view factor and openness search 16 directions out to `--view-radius-m` (default 10 m), stepping pixel by pixel as the Relief Visualization Toolbox does. On a plane, openness is 90°; mounds read above 90° in positive openness and below 90° in negative openness. These views do not depend on the detector, so features it misses can still be found by eye.
 
-9. **Depression detection (optional)** — With `--detect-depressions`, the LRM is inverted and the same pipeline runs again. Depression candidates (aguadas, plazas, quarries) are appended to the output with `feature_type=depression` and shown as dashed blue markers in the report. They are not included in mound clustering.
-
-10. **Clustering** — Mound candidates are clustered with DBSCAN using an automatic or fixed radius. Each candidate is annotated with its cluster ID and distance to the densest member of its cluster.
-
-11. **Terrain views** — Unless `--no-views` is set, MayaScan writes standard LiDAR-prospection visualizations to `views/` as GeoTIFFs: hillshade (315°, 35° sun), a 16-direction mean hillshade, slope, sky-view factor, and positive and negative openness (Kokalj & Hesse, *Airborne laser scanning raster data visualization: a guide to good practice*, 2017). Sky-view factor and openness search 16 directions out to `--view-radius-m` (default 10 m), stepping pixel by pixel as the Relief Visualization Toolbox does. On a plane, openness is 90°; mounds read above 90° in positive openness and below 90° in negative openness. These views do not depend on the detector, so features it misses can still be found by eye.
-
-12. **Reporting** — Every run writes a run folder with GIS exports (GeoPackage with centroid and footprint layers, GeoJSON, KML, CSV), diagnostic plots, a `run_params.json` for reproducibility, and an HTML report with an interactive Leaflet map.
+8. **Reporting** — Every run writes a run folder with GIS exports (GeoPackage with centroid and footprint layers, GeoJSON, KML, CSV), diagnostic plots, a `run_params.json` for reproducibility, and an HTML report with an interactive Leaflet map.
 
 ## Scoring
 
-Candidates are ranked by this multiplicative score:
+With the default detector, **score = prominence in meters**. It is a physical height, comparable across runs and sites. A high score means a tall, isolated rise, which may be a mound, a natural knoll, a spoil pile or a building pad.
+
+The LRM detector ranks candidates by a multiplicative score:
 
 ```
 Score =
@@ -44,16 +53,25 @@ Score =
   × Area^0.50
 ```
 
-The score is meaningful only for ranking within a single run. It is not a probability, not comparable across runs, and the exponents are heuristic — they have not been calibrated against confirmed archaeological features.
+That score is meaningful only for ranking within a single run. It is not a probability, and its exponents are heuristic.
 
-The Streamlit app shows a **Settings check** badge based on five parameter-output checks (candidate count in range, at least one cluster, score thresholds, noise fraction). This badge reflects whether the run's parameter settings produced a plausible output; it says nothing about whether real features are present.
-
+The Streamlit app shows a **Settings check** badge based on parameter-output checks (candidate count in range, at least one cluster, noise fraction, and for the LRM detector two score thresholds). It reflects whether the settings produced a plausible output, not whether real features are present.
 
 ## Key parameters
 
-### Where to start
+### Mound detection (default)
 
-Use the **Balanced** preset and accept its defaults for a first pass. Review the HTML report map and candidate table. Adjust only if the results are clearly too sparse or too noisy.
+| Flag | Default | Effect |
+|---|---|---|
+| `--detector` | `prominence` | `lrm` switches to the original detector; the options below this table apply only to it. |
+| `--mound-min-prominence` | 0.3 m | Report summits at least this high above their saddle. 0.2 finds lower mounds and more noise; 0.5 gives a short list of clear features. |
+| `--edge-buffer-m` | 10 m | Ignore summits this close to the tile edge. |
+
+Review candidates from the top of the ranking. On the benchmark, the top 10 per km² held 41% of mapped mounds and the default output 59–68%.
+
+### Where to start with the LRM detector
+
+Use the **LRM: Balanced** preset for a first pass. Review the HTML report map and candidate table. Adjust only if the results are clearly too sparse or too noisy.
 
 ### Detection thresholds
 

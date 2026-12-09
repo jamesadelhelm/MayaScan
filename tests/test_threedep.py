@@ -1,12 +1,23 @@
 import json
 import os
+import struct
 import time
 
 import pytest
 
 from mayascan import threedep
 from mayascan.cli import build_parser, main
-from mayascan.threedep import BBox, choose_dataset, dataset_year, download_name, ept_pipeline, find_datasets
+from mayascan.threedep import (
+    AreaRequest,
+    BBox,
+    EmptyDownload,
+    choose_dataset,
+    dataset_year,
+    download_name,
+    ept_pipeline,
+    find_datasets,
+    las_point_count,
+)
 
 EFFIGY = BBox(-91.192, 43.088, -91.177, 43.097)
 
@@ -159,3 +170,61 @@ def test_view_options_reach_params():
 
     params = params_from_args(build_parser().parse_args(["-i", "x.laz", "--no-views", "--view-radius-m", "20"]))
     assert params.terrain_views is False and params.view_radius_m == 20.0
+
+
+def las_header(minor, legacy, count64=0):
+    h = bytearray(375)
+    h[:4] = b"LASF"
+    h[24], h[25] = 1, minor
+    struct.pack_into("<I", h, 107, legacy)
+    struct.pack_into("<Q", h, 247, count64)
+    return bytes(h)
+
+
+def test_las_point_count_reads_the_header(tmp_path):
+    f = tmp_path / "a.laz"
+    f.write_bytes(las_header(2, 1234))
+    assert las_point_count(f) == 1234
+    f.write_bytes(las_header(4, 0, 5_000_000_000))
+    assert las_point_count(f) == 5_000_000_000
+    f.write_bytes(las_header(4, 0, 0))  # what an empty PDAL download looks like
+    assert las_point_count(f) == 0
+    f.write_bytes(b"not a las file")
+    assert las_point_count(f) == 0
+    assert las_point_count(tmp_path / "missing.laz") == 0
+
+
+def test_empty_cached_download_is_fetched_again(tmp_path, monkeypatch):
+    ds = find_datasets(EFFIGY, INDEX)[0]
+    out = tmp_path / "x.laz"
+    out.write_bytes(las_header(4, 0, 0))
+
+    def fake_pdal(cmd):
+        partial = tmp_path / "x.partial.laz"
+        partial.write_bytes(las_header(4, 0, 0))
+
+    monkeypatch.setattr(threedep, "run_cmd", fake_pdal)
+    with pytest.raises(EmptyDownload):
+        threedep.fetch_point_cloud(EFFIGY, ds, out)
+    assert not out.exists() and not (tmp_path / "x.partial.laz").exists()
+
+
+def test_area_request_falls_back_when_a_dataset_is_empty(tmp_path, monkeypatch):
+    monkeypatch.setattr(threedep, "load_index", lambda cache_dir: INDEX)
+    tried = []
+
+    def fake_fetch(bbox, dataset, path, ground_only=True):
+        tried.append(dataset.name)
+        if dataset.name == "IA_New_2019":
+            raise EmptyDownload("empty")
+        return path
+
+    monkeypatch.setattr(threedep, "fetch_point_cloud", fake_fetch)
+    path, meta = AreaRequest(EFFIGY, cache_dir=tmp_path).fetch()
+    assert tried == ["IA_New_2019", "IA_Old_2010"]
+    assert meta["dataset"] == "IA_Old_2010" and "IA_Old_2010" in path.name
+
+    tried.clear()
+    with pytest.raises(RuntimeError, match="No points found"):
+        AreaRequest(EFFIGY, dataset="IA_New_2019", cache_dir=tmp_path).fetch()
+    assert tried == ["IA_New_2019"]  # a named dataset is never swapped

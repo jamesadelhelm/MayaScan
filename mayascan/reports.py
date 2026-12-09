@@ -60,28 +60,35 @@ def write_report_md(
     md.append("- HTML: `report.html` + `html/img/`")
     md.append("")
     md.append("## Parameters used (key)")
-    md.append(f"- pos_relief_threshold: **{pos_thresh:.4f} m** (spec: `{params.pos_relief_threshold_spec}`)")
-    md.append(f"- min_region_pixels: **{params.min_region_pixels}**")
-    md.append(f"- max_slope_deg: **{params.max_slope_deg:.1f}**")
-    md.append(
-        f"- consensus: enabled={params.consensus_enabled}, percentiles={[float(p) for p in params.consensus_percentiles]}, "
-        f"min_support={params.consensus_min_support}, radius={params.consensus_match_radius_m:.1f}m"
-    )
-    md.append(f"- density_sigma_pix: **{params.density_sigma_pix}**")
-    md.append(f"- min_density: **{min_density:.4f}** (spec: `{params.min_density_spec}`)")
-    md.append(
-        f"- post-filters: min_peak={params.min_peak_relief_m:.2f}m, min_area={params.min_area_m2:.1f}m², "
-        f"max_area={params.max_area_m2:.1f}m², "
-        f"min_extent={params.min_extent:.2f}, max_aspect={params.max_aspect:.2f}, edge_buffer={params.edge_buffer_m:.1f}m, "
-        f"min_spacing={params.min_candidate_spacing_m:.1f}m, min_prominence={params.min_prominence_m:.2f}m, "
-        f"min_compactness={params.min_compactness:.2f}, min_solidity={params.min_solidity:.2f}"
-    )
-    md.append(
-        f"- score exponents: dens^{params.score_density_exp:.2f}, peak^{params.score_peak_exp:.2f}, "
-        f"extent^{params.score_extent_exp:.2f}, consensus_support^{params.score_consensus_exp:.2f}, "
-        f"prominence^{params.score_prominence_exp:.2f}, compactness^{params.score_compactness_exp:.2f}, "
-        f"solidity^{params.score_solidity_exp:.2f}, area^{params.score_area_exp:.2f}"
-    )
+    md.append(f"- detector: **{params.detector}**")
+    if params.detector == "prominence":
+        md.append(f"- min prominence: **{params.mound_min_prominence_m:.2f} m**")
+        md.append(f"- convexity scales: {', '.join(f'{s:g}' for s in params.mound_scales_m)} m")
+        md.append(f"- edge buffer: {params.edge_buffer_m:.1f} m")
+        md.append("- score: prominence in meters")
+    else:
+        md.append(f"- pos_relief_threshold: **{pos_thresh:.4f} m** (spec: `{params.pos_relief_threshold_spec}`)")
+        md.append(f"- min_region_pixels: **{params.min_region_pixels}**")
+        md.append(f"- max_slope_deg: **{params.max_slope_deg:.1f}**")
+        md.append(
+            f"- consensus: enabled={params.consensus_enabled}, percentiles={[float(p) for p in params.consensus_percentiles]}, "
+            f"min_support={params.consensus_min_support}, radius={params.consensus_match_radius_m:.1f}m"
+        )
+        md.append(f"- density_sigma_pix: **{params.density_sigma_pix}**")
+        md.append(f"- min_density: **{min_density:.4f}** (spec: `{params.min_density_spec}`)")
+        md.append(
+            f"- post-filters: min_peak={params.min_peak_relief_m:.2f}m, min_area={params.min_area_m2:.1f}m², "
+            f"max_area={params.max_area_m2:.1f}m², "
+            f"min_extent={params.min_extent:.2f}, max_aspect={params.max_aspect:.2f}, edge_buffer={params.edge_buffer_m:.1f}m, "
+            f"min_spacing={params.min_candidate_spacing_m:.1f}m, min_prominence={params.min_prominence_m:.2f}m, "
+            f"min_compactness={params.min_compactness:.2f}, min_solidity={params.min_solidity:.2f}"
+        )
+        md.append(
+            f"- score exponents: dens^{params.score_density_exp:.2f}, peak^{params.score_peak_exp:.2f}, "
+            f"extent^{params.score_extent_exp:.2f}, consensus_support^{params.score_consensus_exp:.2f}, "
+            f"prominence^{params.score_prominence_exp:.2f}, compactness^{params.score_compactness_exp:.2f}, "
+            f"solidity^{params.score_solidity_exp:.2f}, area^{params.score_area_exp:.2f}"
+        )
     md.append(f"- cluster_eps_mode: **{params.cluster_eps_mode}** (base={params.cluster_eps_m:.1f} m), min_samples: **{params.cluster_min_samples}**")
     md.append(f"- KML labeled top-N: **{params.kml_label_top_n}**")
     md.append("")
@@ -91,29 +98,47 @@ def write_report_md(
     md.append("")
     md.append("## Top candidates")
     md.append("")
-    md.append("| rank | cand_id | score | dens | peak(m) | support | prominence(m) | area(m²) | extent | aspect | compactness | solidity | cluster | lon | lat |")
-    md.append("|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|")
-    for i, c in enumerate(top, start=1):
-        md.append(
-            f"| {i} | {c.cand_id} | {c.score:.4f} | {c.density:.3f} | {c.peak_relief_m:.2f} | {c.consensus_support} | "
-            f"{c.prominence_m:.2f} | {c.area_m2:.0f} | "
-            f"{c.extent:.2f} | {c.aspect:.2f} | {c.compactness:.2f} | {c.solidity:.2f} | {c.cluster_id} | {c.lon:.6f} | {c.lat:.6f} |"
-        )
-    md.append("")
-    md.append("## Notes")
-    md.append("- Extent = **area / bbox_area** (0..1). Higher generally means more coherent/filled region.")
-    md.append("- Aspect = max(width/height, height/width). Very large aspect often means linear/noisy ridges.")
-    md.append("- Local prominence = **region mean relief - surrounding ring mean relief**. Low values often indicate background trends.")
-    md.append("- Edge buffer drops regions near tile boundaries to reduce edge artifacts.")
-    md.append("- Spacing de-dup keeps highest-score candidate within each local spacing radius.")
-    md.append("- Consensus support counts how many threshold runs contain a nearby matching region.")
-    md.append("- Compactness = **4πA/P²** (0..1). Lower values are more line-like and likely false positives.")
-    md.append("- Solidity = **area / convex_hull_area** (0..1). Lower values are fragmented/irregular shapes.")
-    md.append("- Slope filter uses **region slope q75** (not centroid slope).")
-    md.append("- Candidate density uses **region mean density** over each connected region.")
-    md.append("- Clustering/distances are done in **meters** (auto-UTM if source CRS is geographic).")
-    md.append("- KML 'All Candidates' dots have label scale=0 to prevent Google Earth text overload.")
-    md.append("")
+    if params.detector == "prominence":
+        md.append("| rank | cand_id | prominence(m) | convexity(m) | scale(m) | footprint(m²) | elongation | compactness | cluster | lon | lat |")
+        md.append("|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|")
+        for i, c in enumerate(top, start=1):
+            md.append(
+                f"| {i} | {c.cand_id} | {c.prominence_m:.2f} | {c.mean_relief_m:.2f} | {c.scale_m or 0:g} | "
+                f"{c.area_m2:.0f} | {c.aspect:.2f} | {c.compactness:.2f} | {c.cluster_id} | {c.lon:.6f} | {c.lat:.6f} |"
+            )
+        md.append("")
+        md.append("## Notes")
+        md.append("- Prominence = how far the ground drops from the feature's top before it joins higher ground.")
+        md.append("  Mounds on level ground score close to their height; bluff spurs and ridge noses score near zero.")
+        md.append("- Convexity = mean height above the midpoints of opposite points at the detection scale.")
+        md.append("- Footprint = the contour at half the prominence; it is exported as a polygon in `candidates.gpkg`.")
+        md.append("- Elongation = square root of the footprint's principal-axis variance ratio (1 = round).")
+        md.append("- Clustering/distances are done in **meters** (auto-UTM if source CRS is geographic).")
+        md.append("")
+    else:
+        md.append("| rank | cand_id | score | dens | peak(m) | support | prominence(m) | area(m²) | extent | aspect | compactness | solidity | cluster | lon | lat |")
+        md.append("|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|")
+        for i, c in enumerate(top, start=1):
+            md.append(
+                f"| {i} | {c.cand_id} | {c.score:.4f} | {c.density:.3f} | {c.peak_relief_m:.2f} | {c.consensus_support} | "
+                f"{c.prominence_m:.2f} | {c.area_m2:.0f} | "
+                f"{c.extent:.2f} | {c.aspect:.2f} | {c.compactness:.2f} | {c.solidity:.2f} | {c.cluster_id} | {c.lon:.6f} | {c.lat:.6f} |"
+            )
+        md.append("")
+        md.append("## Notes")
+        md.append("- Extent = **area / bbox_area** (0..1). Higher generally means more coherent/filled region.")
+        md.append("- Aspect = max(width/height, height/width). Very large aspect often means linear/noisy ridges.")
+        md.append("- Local prominence = **region mean relief - surrounding ring mean relief**. Low values often indicate background trends.")
+        md.append("- Edge buffer drops regions near tile boundaries to reduce edge artifacts.")
+        md.append("- Spacing de-dup keeps highest-score candidate within each local spacing radius.")
+        md.append("- Consensus support counts how many threshold runs contain a nearby matching region.")
+        md.append("- Compactness = **4πA/P²** (0..1). Lower values are more line-like and likely false positives.")
+        md.append("- Solidity = **area / convex_hull_area** (0..1). Lower values are fragmented/irregular shapes.")
+        md.append("- Slope filter uses **region slope q75** (not centroid slope).")
+        md.append("- Candidate density uses **region mean density** over each connected region.")
+        md.append("- Clustering/distances are done in **meters** (auto-UTM if source CRS is geographic).")
+        md.append("- KML 'All Candidates' dots have label scale=0 to prevent Google Earth text overload.")
+        md.append("")
 
     out_path = out_dir / "report.md"
     out_path.write_text("\n".join(md), encoding="utf-8")

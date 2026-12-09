@@ -262,6 +262,12 @@ def _render_run(run_dir: Path, ui: SimpleNamespace) -> None:
         except Exception:
             run_params_data = None
 
+    if isinstance(run_params_data, dict):
+        used["detector"] = (run_params_data.get("params") or {}).get("detector", "lrm")
+        kept_from_params = (run_params_data.get("candidate_accounting") or {}).get("kept_candidates")
+        if kept_from_params is not None:
+            used.setdefault("candidates_kept", int(kept_from_params))
+
     df_loaded = load_candidates(run_dir)
     if df_loaded is not None and ui.annotation_mode:
         labels_df = load_candidate_labels(run_dir)

@@ -1,18 +1,23 @@
 """Detection presets shared by the Streamlit app and the benchmarks.
 
-Values are heuristic starting points. They have not been calibrated against
+The mound-prominence preset is the one measured on mapped US mounds (see
+docs/VALIDATION.md). The LRM presets configure the original detector; their
+values are heuristic starting points that have not been calibrated against
 surveyed archaeological features.
 """
 from __future__ import annotations
 
-PRESET_BALANCED = "Balanced (Recommended)"
-PRESET_STRICT = "Strict (Low false positives)"
-PRESET_EXPLORATORY = "Exploratory (High recall)"
-PRESET_KARST = "Karst / Low-relief terrain"
-PRESET_MIXED = "Demo / Mixed terrain"
+PRESET_MOUNDS = "Mound prominence (Recommended)"
+PRESET_BALANCED = "LRM: Balanced"
+PRESET_STRICT = "LRM: Strict (Low false positives)"
+PRESET_EXPLORATORY = "LRM: Exploratory (High recall)"
+PRESET_KARST = "LRM: Karst / Low-relief terrain"
+PRESET_MIXED = "LRM: Demo / Mixed terrain"
 
 PRESET_VALUES: dict[str, dict[str, object]] = {
     PRESET_BALANCED: {
+        "cfg_detector": "lrm",
+        "cfg_mound_min_prominence": 0.30,
         "cfg_pos_thresh": "auto:p96",
         "cfg_min_density": "auto:p60",
         "cfg_density_sigma": 40.0,
@@ -132,4 +137,14 @@ PRESET_VALUES[PRESET_MIXED] = {
     "cfg_min_density": "0",
     "cfg_min_peak": 0.20,
     "cfg_max_tpi": 0.0,
+}
+
+# Every LRM preset uses the LRM detector; the recommended preset switches to the
+# prominence detector and keeps Balanced values for the (unused) LRM fields.
+for _name, _values in PRESET_VALUES.items():
+    _values.setdefault("cfg_detector", "lrm")
+    _values.setdefault("cfg_mound_min_prominence", 0.30)
+PRESET_VALUES = {
+    PRESET_MOUNDS: {**PRESET_VALUES[PRESET_BALANCED], "cfg_detector": "prominence"},
+    **PRESET_VALUES,
 }

@@ -41,6 +41,10 @@ def assess_run_quality(used: dict, df: pd.DataFrame | None) -> dict[str, object]
             top_score = float(s.max())
             median_score = float(s.median())
 
+    # The score thresholds below are on the LRM detector's composite-score scale;
+    # prominence scores are heights in meters, so those checks do not apply.
+    lrm_scores = used.get("detector", "lrm") != "prominence"
+
     noise_frac = None
     if clusters is not None and noise is not None and cand_count and cand_count > 0:
         noise_frac = float(noise) / float(max(1, cand_count))
@@ -78,6 +82,8 @@ def assess_run_quality(used: dict, df: pd.DataFrame | None) -> dict[str, object]
         },
     ]
 
+    if not lrm_scores:
+        check_details = [c for c in check_details if "score threshold" not in str(c["label"])]
     checks = [(str(c["label"]), bool(c["passed"])) for c in check_details if c.get("passed") is not None]
 
     total = len(checks)
@@ -123,6 +129,14 @@ def quality_action_hints(quality: dict[str, object], used: dict) -> list[str]:
     pos_spec = str(used.get("pos_thresh_spec") or "").strip()
     dens_spec = str(used.get("min_density_spec") or "").strip()
 
+    if used.get("detector") == "prominence":
+        if cand_count is not None and cand_count < 8:
+            hints.append("Few candidates. Lower `Minimum prominence` to 0.2 m to include lower mounds.")
+        if cand_count is not None and cand_count > 250:
+            hints.append("Many candidates. Raise `Minimum prominence` to 0.5 m, or review from the top of the ranking.")
+        if clusters is not None and clusters < 1:
+            hints.append("No clusters found. Try `--cluster-eps auto` (or increase fixed eps) and reduce `min-samples` to 3-4.")
+        return hints[:4]
     if cand_count is not None and cand_count < 8:
         hints.append("Candidate count is low. Try `Exploratory` preset or lower `min-density` and `min-prominence` slightly.")
     if clusters is not None and clusters < 1:

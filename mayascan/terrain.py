@@ -87,14 +87,18 @@ def looks_height_normalized(dtm: np.ndarray) -> bool:
     Some public archives distribute point clouds whose Z values have already had
     the ground surface subtracted.  Such tiles contain no topography, so an LRM
     built from them only measures normalization residuals.  Their ground surface
-    sits at ~0 m with almost no range.  Genuinely flat terrain at sea level also
-    matches, so callers should warn rather than abort.
+    sits within a few centimeters to decimeters of 0 m: the normalized Belize
+    tiles checked had medians of -0.2 to -0.05 m and 1st-99th percentile spreads
+    of 0.7-1.3 m.  Real coastal terrain usually sits higher and spans more (the
+    Crystal River, Florida benchmark site: median 0.4 m, spread 2.7 m), but very
+    flat ground at sea level can still match, so callers should warn rather
+    than abort.
     """
     vals = dtm[np.isfinite(dtm)]
     if vals.size == 0:
         return False
     p1, p50, p99 = np.percentile(vals, [1, 50, 99])
-    return bool(abs(p50) < 0.5 and (p99 - p1) < 5.0)
+    return bool(abs(p50) < 0.25 and (p99 - p1) < 2.0)
 
 
 def hillshade(dtm: np.ndarray, res_m: float, azimuth_deg: float = 315.0, altitude_deg: float = 45.0) -> np.ndarray:

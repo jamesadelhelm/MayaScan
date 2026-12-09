@@ -58,6 +58,7 @@ def test_height_normalized_input_is_flagged():
     [
         np.full((50, 50), 100.0),  # flat, but at a real elevation
         np.tile(np.linspace(-20, 20, 50), (50, 1)),  # centred on zero, real relief
+        np.tile(np.linspace(-0.2, 2.5, 50), (50, 1)),  # coastal marsh with shell mounds
         np.full((50, 50), np.nan),
     ],
 )
