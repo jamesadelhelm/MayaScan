@@ -7,6 +7,7 @@ import streamlit as st
 
 from mayascan.params import DETECTORS
 from mayascan.presets import PRESET_VALUES
+from mayascan.survey import TILE_ABOVE_KM2, plan_survey
 from mayascan.threedep import BBox
 from webapp.config import MAX_3DEP_AREA_KM2, MODE_3DEP, MODE_UPLOAD, SOURCE_MODES
 from webapp.preset_state import apply_preset_to_session, preset_matches_session
@@ -23,6 +24,13 @@ def _bbox_feedback(text: str) -> bool:
     if bbox.area_km2 > MAX_3DEP_AREA_KM2:
         st.caption(f"⚠️ {bbox.area_km2:.1f} km² is larger than the {MAX_3DEP_AREA_KM2:g} km² limit.")
         return False
+    if bbox.area_km2 > TILE_ABOVE_KM2:
+        tiles = len(plan_survey(bbox).tiles)
+        st.caption(
+            f"{bbox.area_km2:.1f} km², surveyed in {tiles} tiles of 2 km and merged; allow about "
+            f"{max(1, round(bbox.area_km2 * 20 / 60))} minutes. Uses the mound prominence detector."
+        )
+        return True
     st.caption(f"{bbox.area_km2:.2f} km². The download is cached, so reruns on the same box are fast.")
     return True
 
@@ -51,7 +59,14 @@ def render_sidebar() -> SimpleNamespace:
             )
             bbox_ok = _bbox_feedback(bbox_text)
         else:
-            input_local = st.text_input("Local path", value="data/lidar/sample.laz")
+            input_local = st.text_input(
+                "Local file or folder",
+                value="data/lidar/sample.laz",
+                help=(
+                    "A .laz/.las file, or a folder of them. A folder is surveyed in 2 km tiles and merged into one "
+                    "result; its files must share one projected coordinate system in metres."
+                ),
+            )
 
         st.divider()
         st.markdown("### 2) Run")

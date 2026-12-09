@@ -13,4 +13,4 @@ MODE_LOCAL = "Use local path"
 MODE_3DEP = "USGS 3DEP area"
 SOURCE_MODES = [MODE_UPLOAD, MODE_LOCAL, MODE_3DEP]
 DEMO_BBOX = "-91.192,43.088,-91.177,43.097"  # Effigy Mounds National Monument, Iowa
-MAX_3DEP_AREA_KM2 = 10.0
+MAX_3DEP_AREA_KM2 = 50.0  # boxes over 10 km² run as tiled surveys (about 20 s per km²)

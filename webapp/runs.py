@@ -104,7 +104,10 @@ def resolve_source_args(mode: str, uploaded, input_local: str, bbox_text: str = 
         except ValueError as exc:
             st.error(str(exc))
             return None
-        return ["--bbox", bbox.as_text()]
+        args = ["--bbox", bbox.as_text()]
+        if bbox.area_km2 > 10.0:  # the CLI's default limit; larger boxes run as tiled surveys
+            args += ["--max-area-km2", f"{bbox.area_km2 + 0.1:.1f}"]
+        return args
 
     if mode == MODE_UPLOAD:
         if uploaded is None:
@@ -122,7 +125,7 @@ def resolve_source_args(mode: str, uploaded, input_local: str, bbox_text: str = 
     if not input_path.is_absolute():
         input_path = (REPO_ROOT / input_path).resolve()
     if not input_path.exists():
-        st.error(f"Input file not found: {input_path}")
+        st.error(f"Input not found: {input_path}")
         return None
     return ["-i", str(input_path)]
 
@@ -195,7 +198,7 @@ def list_existing_runs(runs_dir_path: Path) -> list[str]:
     if not runs_dir_path.exists():
         return []
     try:
-        runs = [p for p in runs_dir_path.iterdir() if p.is_dir()]
+        runs = [p for p in runs_dir_path.iterdir() if p.is_dir() and not p.name.startswith(".")]
         runs.sort(key=lambda p: p.stat().st_mtime, reverse=True)
         return [p.name for p in runs]
     except Exception:
@@ -222,6 +225,17 @@ def summarize_run_option(run_dir: Path) -> str:
         m = re.search(r"- Input:\s*`([^`]+)`", read_text_safely(report_md))
         if m:
             input_name = Path(m.group(1)).name
+    try:  # tiled surveys write no report.md; their run_params.json says what was surveyed
+        meta = json.loads(read_text_safely(run_dir / "run_params.json") or "{}")
+    except ValueError:
+        meta = {}
+    if isinstance(meta, dict) and meta.get("kind") == "survey":
+        if candidates == "?" and meta.get("candidate_count") is not None:
+            candidates = str(meta["candidate_count"])
+        if meta.get("input_folder"):
+            input_name = f"survey of {Path(meta['input_folder']).name}/"
+        elif meta.get("bbox_wgs84"):
+            input_name = f"3DEP survey, {meta.get('bbox_area_km2', '?')} km²"
 
     return f"{name} | {ts} | cands: {candidates} | {input_name}"
 

@@ -87,12 +87,17 @@ def _render_run_quality(*, quality, score_formula_readable_str, score_weights_df
 
     m1, m2, m3, m4, m5 = st.columns(5)
     m1.metric("Candidates", used.get("candidates_kept", "—"))
-    m2.metric("Relief threshold (m)", used.get("pos_thresh_m", "—"))
-    m3.metric("Density threshold", used.get("min_density", "—"))
+    if used.get("detector") == "prominence":
+        m2.metric("Min prominence (m)", used.get("min_prominence_m", "—"))
+        dome = used.get("dome_fit")
+        m3.metric("Dome fit (σ)", "off" if dome == 0 else (dome if dome is not None else "—"))
+    else:
+        m2.metric("Relief threshold (m)", used.get("pos_thresh_m", "—"))
+        m3.metric("Density threshold", used.get("min_density", "—"))
     m4.metric("Cluster radius (m)", used.get("dbscan_eps_m", "—"))
     m5.metric("Clusters", used.get("clusters_found", "—"))
 
-    if used:
+    if used and used.get("detector") != "prominence":
         st.caption(
             f"Actual values (from process.log): "
             f"relief={used.get('pos_thresh_m','—')} ({used.get('pos_thresh_spec','—')}), "
@@ -263,8 +268,14 @@ def _render_run(run_dir: Path, ui: SimpleNamespace) -> None:
             run_params_data = None
 
     if isinstance(run_params_data, dict):
-        used["detector"] = (run_params_data.get("params") or {}).get("detector", "lrm")
+        params_used = run_params_data.get("params") or {}
+        used["detector"] = params_used.get("detector", "lrm")
+        for key, name in (("min_prominence_m", "mound_min_prominence_m"), ("dome_fit", "mound_dome_fit")):
+            if params_used.get(name) is not None:
+                used.setdefault(key, params_used[name])
         kept_from_params = (run_params_data.get("candidate_accounting") or {}).get("kept_candidates")
+        if kept_from_params is None:
+            kept_from_params = run_params_data.get("candidate_count")  # tiled surveys
         if kept_from_params is not None:
             used.setdefault("candidates_kept", int(kept_from_params))
 
