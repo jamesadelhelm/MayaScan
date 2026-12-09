@@ -94,3 +94,4 @@ temp/
 .pytest_cache/
 .ruff_cache/
 .coverage
+!benchmarks/us_mounds_truth.geojson

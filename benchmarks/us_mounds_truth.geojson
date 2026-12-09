@@ -1,0 +1,5368 @@
+{
+ "type": "FeatureCollection",
+ "name": "us_mounds_truth",
+ "description": "Individually mapped mounds at US mound sites, extracted from OpenStreetMap on 2026-12-08 by benchmarks/build_us_mounds_truth.py. Polygons are mapped outlines; points are hand-placed markers.",
+ "attribution": "\u00a9 OpenStreetMap contributors. Available under the Open Database License (ODbL) 1.0: https://www.openstreetmap.org/copyright",
+ "sites": [
+  {
+   "id": "cahokia-il",
+   "name": "Cahokia Mounds, Collinsville IL",
+   "bbox": "-90.077459,38.645488,-90.050477,38.665273",
+   "split": "tune"
+  },
+  {
+   "id": "moundville-al",
+   "name": "Moundville, Hale County AL",
+   "bbox": "-87.636658,33.001322,-87.624635,33.011430",
+   "split": "test"
+  },
+  {
+   "id": "eagle-township-wi",
+   "name": "Eagle Township mound group, Richland County WI",
+   "bbox": "-90.467523,43.219643,-90.462307,43.224185",
+   "split": "tune"
+  },
+  {
+   "id": "casper-bluff-il",
+   "name": "Casper Bluff, Jo Daviess County IL",
+   "bbox": "-90.435433,42.356192,-90.423516,42.366364",
+   "split": "test"
+  },
+  {
+   "id": "albany-il",
+   "name": "Albany Mounds, Whiteside County IL",
+   "bbox": "-90.237997,41.770792,-90.229020,41.780016",
+   "split": "tune"
+  },
+  {
+   "id": "kolomoki-ga",
+   "name": "Kolomoki Mounds, Early County GA",
+   "bbox": "-84.950712,31.464619,-84.937771,31.472269",
+   "split": "test"
+  },
+  {
+   "id": "high-cliff-wi",
+   "name": "High Cliff State Park, Calumet County WI",
+   "bbox": "-88.300565,44.150948,-88.293769,44.156196",
+   "split": "tune"
+  },
+  {
+   "id": "madison-vilas-wi",
+   "name": "Vilas Park, Madison WI",
+   "bbox": "-89.413295,43.057508,-89.405271,43.064912",
+   "split": "test"
+  },
+  {
+   "id": "kincaid-il",
+   "name": "Kincaid Mounds, Massac County IL",
+   "bbox": "-88.496091,37.077690,-88.488842,37.083925",
+   "split": "tune"
+  },
+  {
+   "id": "pinson-main-tn",
+   "name": "Pinson Mounds (central), Madison County TN",
+   "bbox": "-88.687706,35.489082,-88.678164,35.498944",
+   "split": "test"
+  },
+  {
+   "id": "indian-mounds-park-mn",
+   "name": "Indian Mounds Park, Saint Paul MN",
+   "bbox": "-93.059795,44.943572,-93.052655,44.947817",
+   "split": "tune"
+  },
+  {
+   "id": "madison-mendota-wi",
+   "name": "Mendota mound group, Madison WI",
+   "bbox": "-89.402182,43.127108,-89.392758,43.132142",
+   "split": "test"
+  },
+  {
+   "id": "angel-mounds-in",
+   "name": "Angel Mounds, Vanderburgh County IN",
+   "bbox": "-87.463331,37.935606,-87.450895,37.945427",
+   "split": "tune"
+  },
+  {
+   "id": "crystal-river-fl",
+   "name": "Crystal River, Citrus County FL",
+   "bbox": "-82.631048,28.905663,-82.625394,28.911468",
+   "split": "test"
+  },
+  {
+   "id": "grand-mound-mn",
+   "name": "Grand Mound, Koochiching County MN",
+   "bbox": "-93.713668,48.514888,-93.704819,48.519013",
+   "split": "tune"
+  },
+  {
+   "id": "ocmulgee-ga",
+   "name": "Ocmulgee Mounds, Macon GA",
+   "bbox": "-83.613014,32.834993,-83.601333,32.848164",
+   "split": "test"
+  },
+  {
+   "id": "batesville-ms",
+   "name": "Batesville Mounds, Panola County MS",
+   "bbox": "-89.927962,34.343271,-89.921607,34.350307",
+   "split": "tune"
+  },
+  {
+   "id": "ashland-ky",
+   "name": "Mound group near Ashland, Boyd County KY",
+   "bbox": "-82.642672,38.472818,-82.637401,38.476678",
+   "split": "test"
+  },
+  {
+   "id": "aztalan-wi",
+   "name": "Aztalan State Park, Jefferson County WI",
+   "bbox": "-88.864735,43.062765,-88.858502,43.074061",
+   "split": "test"
+  },
+  {
+   "id": "madison-yahara-wi",
+   "name": "Yahara mound group, Madison WI",
+   "bbox": "-89.347861,43.088154,-89.337589,43.092129",
+   "split": "tune"
+  },
+  {
+   "id": "madison-dudgeon-monroe-wi",
+   "name": "Dudgeon-Monroe mound group, Madison WI",
+   "bbox": "-89.432680,43.055145,-89.418833,43.062079",
+   "split": "test"
+  },
+  {
+   "id": "pinson-28-30-tn",
+   "name": "Pinson Mounds (Mounds 28-30), Madison County TN",
+   "bbox": "-88.675256,35.492762,-88.668353,35.502357",
+   "split": "tune"
+  },
+  {
+   "id": "wickliffe-ky",
+   "name": "Wickliffe Mounds, Ballard County KY",
+   "bbox": "-89.095111,36.969221,-89.089756,36.973214",
+   "split": "test"
+  },
+  {
+   "id": "effigy-great-bear-ia",
+   "name": "Effigy Mounds NM (Great Bear group), Allamakee County IA",
+   "bbox": "-91.186156,43.090625,-91.178196,43.096132",
+   "split": "tune"
+  },
+  {
+   "id": "marietta-oh",
+   "name": "Marietta Earthworks, Washington County OH",
+   "bbox": "-81.463386,39.418556,-81.449202,39.427057",
+   "split": "test"
+  },
+  {
+   "id": "effigy-north-ia",
+   "name": "Effigy Mounds NM (north), Allamakee County IA",
+   "bbox": "-91.183068,43.161822,-91.177847,43.166302",
+   "split": "tune"
+  },
+  {
+   "id": "etowah-ga",
+   "name": "Etowah Mounds, Bartow County GA",
+   "bbox": "-84.809933,34.122241,-84.804465,34.126967",
+   "split": "test"
+  }
+ ],
+ "features": [
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -90.0599482,
+     38.6576707
+    ]
+   },
+   "properties": {
+    "site": "cahokia-il",
+    "osm_id": "node/2923649020",
+    "name": "Mound 50",
+    "area_m2": null,
+    "label_lon": -90.0599482,
+    "label_lat": 38.6576707
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -90.0599699,
+     38.6570214
+    ]
+   },
+   "properties": {
+    "site": "cahokia-il",
+    "osm_id": "node/2923649021",
+    "name": "Mound 54",
+    "area_m2": null,
+    "label_lon": -90.0599699,
+    "label_lat": 38.6570214
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -90.0733817,
+     38.6472846
+    ]
+   },
+   "properties": {
+    "site": "cahokia-il",
+    "osm_id": "node/3646951011",
+    "name": null,
+    "area_m2": null,
+    "label_lon": -90.0733817,
+    "label_lat": 38.6472846
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -90.0751583,
+     38.6481304
+    ]
+   },
+   "properties": {
+    "site": "cahokia-il",
+    "osm_id": "node/3646951012",
+    "name": null,
+    "area_m2": null,
+    "label_lon": -90.0751583,
+    "label_lat": 38.6481304
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -90.0736577,
+     38.6485174
+    ]
+   },
+   "properties": {
+    "site": "cahokia-il",
+    "osm_id": "node/3646951013",
+    "name": null,
+    "area_m2": null,
+    "label_lon": -90.0736577,
+    "label_lat": 38.6485174
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -90.0685523,
+     38.6527276
+    ]
+   },
+   "properties": {
+    "site": "cahokia-il",
+    "osm_id": "node/3646951014",
+    "name": null,
+    "area_m2": null,
+    "label_lon": -90.0685523,
+    "label_lat": 38.6527276
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -90.0687328,
+     38.6521803
+    ]
+   },
+   "properties": {
+    "site": "cahokia-il",
+    "osm_id": "node/3646951015",
+    "name": null,
+    "area_m2": null,
+    "label_lon": -90.0687328,
+    "label_lat": 38.6521803
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -90.0699052,
+     38.6540864
+    ]
+   },
+   "properties": {
+    "site": "cahokia-il",
+    "osm_id": "node/3646951016",
+    "name": null,
+    "area_m2": null,
+    "label_lon": -90.0699052,
+    "label_lat": 38.6540864
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -90.0695858,
+     38.6566645
+    ]
+   },
+   "properties": {
+    "site": "cahokia-il",
+    "osm_id": "node/3646951017",
+    "name": null,
+    "area_m2": null,
+    "label_lon": -90.0695858,
+    "label_lat": 38.6566645
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -90.0697789,
+     38.6569931
+    ]
+   },
+   "properties": {
+    "site": "cahokia-il",
+    "osm_id": "node/3646951018",
+    "name": null,
+    "area_m2": null,
+    "label_lon": -90.0697789,
+    "label_lat": 38.6569931
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -90.0651201,
+     38.6565445
+    ]
+   },
+   "properties": {
+    "site": "cahokia-il",
+    "osm_id": "node/3646951025",
+    "name": null,
+    "area_m2": null,
+    "label_lon": -90.0651201,
+    "label_lat": 38.6565445
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -90.0537197,
+     38.6587745
+    ]
+   },
+   "properties": {
+    "site": "cahokia-il",
+    "osm_id": "node/3646961153",
+    "name": null,
+    "area_m2": null,
+    "label_lon": -90.0537197,
+    "label_lat": 38.6587745
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -90.0536239,
+     38.6593452
+    ]
+   },
+   "properties": {
+    "site": "cahokia-il",
+    "osm_id": "node/3646961154",
+    "name": null,
+    "area_m2": null,
+    "label_lon": -90.0536239,
+    "label_lat": 38.6593452
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -90.0528111,
+     38.6612145
+    ]
+   },
+   "properties": {
+    "site": "cahokia-il",
+    "osm_id": "node/3646961155",
+    "name": null,
+    "area_m2": null,
+    "label_lon": -90.0528111,
+    "label_lat": 38.6612145
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -90.0527775,
+     38.6634765
+    ]
+   },
+   "properties": {
+    "site": "cahokia-il",
+    "osm_id": "node/3646961156",
+    "name": null,
+    "area_m2": null,
+    "label_lon": -90.0527775,
+    "label_lat": 38.6634765
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -90.0535154,
+     38.6613112
+    ]
+   },
+   "properties": {
+    "site": "cahokia-il",
+    "osm_id": "node/3646961157",
+    "name": null,
+    "area_m2": null,
+    "label_lon": -90.0535154,
+    "label_lat": 38.6613112
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -90.0628994,
+     38.6630424
+    ]
+   },
+   "properties": {
+    "site": "cahokia-il",
+    "osm_id": "node/3646961158",
+    "name": null,
+    "area_m2": null,
+    "label_lon": -90.0628994,
+    "label_lat": 38.6630424
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -90.0682859,
+     38.6612437
+    ]
+   },
+   "properties": {
+    "site": "cahokia-il",
+    "osm_id": "node/3646961168",
+    "name": "Mound 76",
+    "area_m2": null,
+    "label_lon": -90.0682859,
+    "label_lat": 38.6612437
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -90.0736607,
+     38.6597477
+    ]
+   },
+   "properties": {
+    "site": "cahokia-il",
+    "osm_id": "node/3646961169",
+    "name": "Mound 44",
+    "area_m2": null,
+    "label_lon": -90.0736607,
+    "label_lat": 38.6597477
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -90.0725484,
+     38.6592954
+    ]
+   },
+   "properties": {
+    "site": "cahokia-il",
+    "osm_id": "node/3646961170",
+    "name": null,
+    "area_m2": null,
+    "label_lon": -90.0725484,
+    "label_lat": 38.6592954
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -90.0719877,
+     38.659637
+    ]
+   },
+   "properties": {
+    "site": "cahokia-il",
+    "osm_id": "node/3646961171",
+    "name": "Mound 43",
+    "area_m2": null,
+    "label_lon": -90.0719877,
+    "label_lat": 38.659637
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -90.07253,
+     38.6600653
+    ]
+   },
+   "properties": {
+    "site": "cahokia-il",
+    "osm_id": "node/3646961172",
+    "name": "Mound 51",
+    "area_m2": null,
+    "label_lon": -90.07253,
+    "label_lat": 38.6600653
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -90.0650251,
+     38.6497083
+    ]
+   },
+   "properties": {
+    "site": "cahokia-il",
+    "osm_id": "node/8117380960",
+    "name": null,
+    "area_m2": null,
+    "label_lon": -90.0650251,
+    "label_lat": 38.6497083
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -90.0644841,
+     38.6545056
+    ]
+   },
+   "properties": {
+    "site": "cahokia-il",
+    "osm_id": "node/10127292228",
+    "name": "Mound 59",
+    "area_m2": null,
+    "label_lon": -90.0644841,
+    "label_lat": 38.6545056
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -90.0631554,
+     38.654511
+    ]
+   },
+   "properties": {
+    "site": "cahokia-il",
+    "osm_id": "node/10127292229",
+    "name": "Mound 60",
+    "area_m2": null,
+    "label_lon": -90.0631554,
+    "label_lat": 38.654511
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -90.0651385,
+     38.6528742
+    ]
+   },
+   "properties": {
+    "site": "cahokia-il",
+    "osm_id": "node/10127292230",
+    "name": "Mound 94",
+    "area_m2": null,
+    "label_lon": -90.0651385,
+    "label_lat": 38.6528742
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -90.0661348,
+       38.6584785
+      ],
+      [
+       -90.0663104,
+       38.6582668
+      ],
+      [
+       -90.0662179,
+       38.6572996
+      ],
+      [
+       -90.0649177,
+       38.6572322
+      ],
+      [
+       -90.0648007,
+       38.6582619
+      ],
+      [
+       -90.0650502,
+       38.6584328
+      ],
+      [
+       -90.0661348,
+       38.6584785
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "site": "cahokia-il",
+    "osm_id": "way/360095282",
+    "name": "Mound 48",
+    "area_m2": 15947.1,
+    "label_lon": -90.0655596,
+    "label_lat": 38.6577808
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -90.0600653,
+       38.6584638
+      ],
+      [
+       -90.0600775,
+       38.6582415
+      ],
+      [
+       -90.0595449,
+       38.6582352
+      ],
+      [
+       -90.0595449,
+       38.6584574
+      ],
+      [
+       -90.0600653,
+       38.6584638
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "site": "cahokia-il",
+    "osm_id": "way/360095544",
+    "name": "Persimmon Mound",
+    "area_m2": 1131.0,
+    "label_lon": -90.0598082,
+    "label_lat": 38.6583495
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -90.0692162,
+       38.6603656
+      ],
+      [
+       -90.0693057,
+       38.6597053
+      ],
+      [
+       -90.0691878,
+       38.659591
+      ],
+      [
+       -90.0686877,
+       38.6596322
+      ],
+      [
+       -90.0682893,
+       38.6596926
+      ],
+      [
+       -90.0681877,
+       38.6597561
+      ],
+      [
+       -90.0681714,
+       38.6602195
+      ],
+      [
+       -90.06833,
+       38.6603402
+      ],
+      [
+       -90.0689723,
+       38.6603814
+      ],
+      [
+       -90.0692162,
+       38.6603656
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "site": "cahokia-il",
+    "osm_id": "way/360095733",
+    "name": "Merrell Mound",
+    "area_m2": 7428.5,
+    "label_lon": -90.0687235,
+    "label_lat": 38.6599878
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -90.0637528,
+       38.660905
+      ],
+      [
+       -90.0633091,
+       38.6613765
+      ],
+      [
+       -90.0628593,
+       38.6616075
+      ],
+      [
+       -90.0620274,
+       38.6616508
+      ],
+      [
+       -90.0614851,
+       38.661492
+      ],
+      [
+       -90.0611915,
+       38.6611532
+      ],
+      [
+       -90.0610225,
+       38.660793
+      ],
+      [
+       -90.0614358,
+       38.659115
+      ],
+      [
+       -90.0616577,
+       38.6590476
+      ],
+      [
+       -90.0620274,
+       38.6590476
+      ],
+      [
+       -90.0625943,
+       38.6591342
+      ],
+      [
+       -90.063494,
+       38.6592208
+      ],
+      [
+       -90.0636665,
+       38.6593411
+      ],
+      [
+       -90.0637528,
+       38.660905
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "site": "cahokia-il",
+    "osm_id": "way/360096331",
+    "name": "Monks Mound",
+    "area_m2": 56825.2,
+    "label_lon": -90.0624539,
+    "label_lat": 38.660067
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -90.0601725,
+       38.6564499
+      ],
+      [
+       -90.0601972,
+       38.6560697
+      ],
+      [
+       -90.0597104,
+       38.6560577
+      ],
+      [
+       -90.0596688,
+       38.6561046
+      ],
+      [
+       -90.0596534,
+       38.6564475
+      ],
+      [
+       -90.0601725,
+       38.6564499
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "site": "cahokia-il",
+    "osm_id": "way/360096332",
+    "name": "Murdock Mound",
+    "area_m2": 1939.3,
+    "label_lon": -90.0599224,
+    "label_lat": 38.6562761
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -90.0638344,
+       38.6514693
+      ],
+      [
+       -90.0632977,
+       38.6510483
+      ],
+      [
+       -90.0630807,
+       38.650878
+      ],
+      [
+       -90.0634021,
+       38.6506283
+      ],
+      [
+       -90.0636499,
+       38.6508227
+      ],
+      [
+       -90.0639502,
+       38.6510584
+      ],
+      [
+       -90.0638344,
+       38.6514693
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "site": "cahokia-il",
+    "osm_id": "way/871494161",
+    "name": "Mound 72",
+    "area_m2": 3156.7,
+    "label_lon": -90.063624,
+    "label_lat": 38.6510533
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -87.628026,
+     33.0038817
+    ]
+   },
+   "properties": {
+    "site": "moundville-al",
+    "osm_id": "node/4979057459",
+    "name": "Mound H",
+    "area_m2": null,
+    "label_lon": -87.628026,
+    "label_lat": 33.0038817
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -87.6281373,
+     33.004815
+    ]
+   },
+   "properties": {
+    "site": "moundville-al",
+    "osm_id": "node/9235544412",
+    "name": "Mound G",
+    "area_m2": null,
+    "label_lon": -87.6281373,
+    "label_lat": 33.004815
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -87.6295052,
+     33.0038748
+    ]
+   },
+   "properties": {
+    "site": "moundville-al",
+    "osm_id": "node/9235544413",
+    "name": "Mound T",
+    "area_m2": null,
+    "label_lon": -87.6295052,
+    "label_lat": 33.0038748
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -87.6291136,
+     33.003119
+    ]
+   },
+   "properties": {
+    "site": "moundville-al",
+    "osm_id": "node/9235544414",
+    "name": "Mound I",
+    "area_m2": null,
+    "label_lon": -87.6291136,
+    "label_lat": 33.003119
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -87.6305084,
+     33.0031909
+    ]
+   },
+   "properties": {
+    "site": "moundville-al",
+    "osm_id": "node/9235544415",
+    "name": "Mound J",
+    "area_m2": null,
+    "label_lon": -87.6305084,
+    "label_lat": 33.0031909
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -87.6315008,
+     33.0032719
+    ]
+   },
+   "properties": {
+    "site": "moundville-al",
+    "osm_id": "node/9235544416",
+    "name": "Mound K",
+    "area_m2": null,
+    "label_lon": -87.6315008,
+    "label_lat": 33.0032719
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -87.6328741,
+     33.0032944
+    ]
+   },
+   "properties": {
+    "site": "moundville-al",
+    "osm_id": "node/9235573517",
+    "name": "Mound L",
+    "area_m2": null,
+    "label_lon": -87.6328741,
+    "label_lat": 33.0032944
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -87.6342796,
+     33.00495
+    ]
+   },
+   "properties": {
+    "site": "moundville-al",
+    "osm_id": "node/9235573518",
+    "name": "Mound N",
+    "area_m2": null,
+    "label_lon": -87.6342796,
+    "label_lat": 33.00495
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -87.6294972,
+     33.0055685
+    ]
+   },
+   "properties": {
+    "site": "moundville-al",
+    "osm_id": "node/9235573519",
+    "name": "Mound S",
+    "area_m2": null,
+    "label_lon": -87.6294972,
+    "label_lat": 33.0055685
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -87.6311923,
+     33.0059914
+    ]
+   },
+   "properties": {
+    "site": "moundville-al",
+    "osm_id": "node/9235573520",
+    "name": "Mound A",
+    "area_m2": null,
+    "label_lon": -87.6311923,
+    "label_lat": 33.0059914
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -87.6338397,
+     33.0082475
+    ]
+   },
+   "properties": {
+    "site": "moundville-al",
+    "osm_id": "node/9235573521",
+    "name": "Mound R",
+    "area_m2": null,
+    "label_lon": -87.6338397,
+    "label_lat": 33.0082475
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -87.6314257,
+     33.0078246
+    ]
+   },
+   "properties": {
+    "site": "moundville-al",
+    "osm_id": "node/9235573522",
+    "name": "Mound B",
+    "area_m2": null,
+    "label_lon": -87.6314257,
+    "label_lat": 33.0078246
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -87.6340221,
+     33.0038613
+    ]
+   },
+   "properties": {
+    "site": "moundville-al",
+    "osm_id": "node/9235573523",
+    "name": "Mound M",
+    "area_m2": null,
+    "label_lon": -87.6340221,
+    "label_lat": 33.0038613
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -87.6343815,
+     33.0056922
+    ]
+   },
+   "properties": {
+    "site": "moundville-al",
+    "osm_id": "node/9235573525",
+    "name": "Mound O",
+    "area_m2": null,
+    "label_lon": -87.6343815,
+    "label_lat": 33.0056922
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -87.6345156,
+     33.0073163
+    ]
+   },
+   "properties": {
+    "site": "moundville-al",
+    "osm_id": "node/9235573526",
+    "name": "Mound Q",
+    "area_m2": null,
+    "label_lon": -87.6345156,
+    "label_lat": 33.0073163
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -87.6293451,
+     33.0075212
+    ]
+   },
+   "properties": {
+    "site": "moundville-al",
+    "osm_id": "node/9235573528",
+    "name": "Mound E",
+    "area_m2": null,
+    "label_lon": -87.6293451,
+    "label_lat": 33.0075212
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -87.6344247,
+     33.0064654
+    ]
+   },
+   "properties": {
+    "site": "moundville-al",
+    "osm_id": "node/13994059626",
+    "name": "Mound P",
+    "area_m2": null,
+    "label_lon": -87.6344247,
+    "label_lat": 33.0064654
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -87.6267775,
+     33.0043702
+    ]
+   },
+   "properties": {
+    "site": "moundville-al",
+    "osm_id": "node/13994059639",
+    "name": "Mound X",
+    "area_m2": null,
+    "label_lon": -87.6267775,
+    "label_lat": 33.0043702
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -87.6321666,
+     33.0095096
+    ]
+   },
+   "properties": {
+    "site": "moundville-al",
+    "osm_id": "node/13994059664",
+    "name": "Mound C",
+    "area_m2": null,
+    "label_lon": -87.6321666,
+    "label_lat": 33.0095096
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -87.6299026,
+     33.0096332
+    ]
+   },
+   "properties": {
+    "site": "moundville-al",
+    "osm_id": "node/13994059665",
+    "name": "Mound D",
+    "area_m2": null,
+    "label_lon": -87.6299026,
+    "label_lat": 33.0096332
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -87.6338062,
+     33.0089042
+    ]
+   },
+   "properties": {
+    "site": "moundville-al",
+    "osm_id": "node/14462502213",
+    "name": "Mound U",
+    "area_m2": null,
+    "label_lon": -87.6338062,
+    "label_lat": 33.0089042
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -87.6308631,
+     33.008127
+    ]
+   },
+   "properties": {
+    "site": "moundville-al",
+    "osm_id": "node/14462510859",
+    "name": "Mound V",
+    "area_m2": null,
+    "label_lon": -87.6308631,
+    "label_lat": 33.008127
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -90.4650572,
+     43.2223887
+    ]
+   },
+   "properties": {
+    "site": "eagle-township-wi",
+    "osm_id": "node/11016381812",
+    "name": null,
+    "area_m2": null,
+    "label_lon": -90.4650572,
+    "label_lat": 43.2223887
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -90.465036,
+     43.2223048
+    ]
+   },
+   "properties": {
+    "site": "eagle-township-wi",
+    "osm_id": "node/11016381813",
+    "name": null,
+    "area_m2": null,
+    "label_lon": -90.465036,
+    "label_lat": 43.2223048
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -90.4650219,
+     43.2222275
+    ]
+   },
+   "properties": {
+    "site": "eagle-township-wi",
+    "osm_id": "node/11016381814",
+    "name": null,
+    "area_m2": null,
+    "label_lon": -90.4650219,
+    "label_lat": 43.2222275
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -90.4650059,
+     43.2221385
+    ]
+   },
+   "properties": {
+    "site": "eagle-township-wi",
+    "osm_id": "node/11016381815",
+    "name": null,
+    "area_m2": null,
+    "label_lon": -90.4650059,
+    "label_lat": 43.2221385
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -90.4650042,
+     43.2220327
+    ]
+   },
+   "properties": {
+    "site": "eagle-township-wi",
+    "osm_id": "node/11016381816",
+    "name": null,
+    "area_m2": null,
+    "label_lon": -90.4650042,
+    "label_lat": 43.2220327
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -90.4650059,
+     43.2219451
+    ]
+   },
+   "properties": {
+    "site": "eagle-township-wi",
+    "osm_id": "node/11016381817",
+    "name": null,
+    "area_m2": null,
+    "label_lon": -90.4650059,
+    "label_lat": 43.2219451
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -90.4649935,
+     43.2218574
+    ]
+   },
+   "properties": {
+    "site": "eagle-township-wi",
+    "osm_id": "node/11016381818",
+    "name": null,
+    "area_m2": null,
+    "label_lon": -90.4649935,
+    "label_lat": 43.2218574
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -90.464967,
+     43.2217594
+    ]
+   },
+   "properties": {
+    "site": "eagle-township-wi",
+    "osm_id": "node/11016381819",
+    "name": null,
+    "area_m2": null,
+    "label_lon": -90.464967,
+    "label_lat": 43.2217594
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -90.4649316,
+     43.2216781
+    ]
+   },
+   "properties": {
+    "site": "eagle-township-wi",
+    "osm_id": "node/11016381820",
+    "name": null,
+    "area_m2": null,
+    "label_lon": -90.4649316,
+    "label_lat": 43.2216781
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -90.4648891,
+     43.2216059
+    ]
+   },
+   "properties": {
+    "site": "eagle-township-wi",
+    "osm_id": "node/11016381821",
+    "name": null,
+    "area_m2": null,
+    "label_lon": -90.4648891,
+    "label_lat": 43.2216059
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -90.4648272,
+     43.2215053
+    ]
+   },
+   "properties": {
+    "site": "eagle-township-wi",
+    "osm_id": "node/11016381822",
+    "name": null,
+    "area_m2": null,
+    "label_lon": -90.4648272,
+    "label_lat": 43.2215053
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -90.4647723,
+     43.2214396
+    ]
+   },
+   "properties": {
+    "site": "eagle-township-wi",
+    "osm_id": "node/11016381823",
+    "name": null,
+    "area_m2": null,
+    "label_lon": -90.4647723,
+    "label_lat": 43.2214396
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -90.4313377,
+     42.3637668
+    ]
+   },
+   "properties": {
+    "site": "casper-bluff-il",
+    "osm_id": "node/3655098921",
+    "name": null,
+    "area_m2": null,
+    "label_lon": -90.4313377,
+    "label_lat": 42.3637668
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -90.429117,
+     42.3609547
+    ]
+   },
+   "properties": {
+    "site": "casper-bluff-il",
+    "osm_id": "node/3655101556",
+    "name": null,
+    "area_m2": null,
+    "label_lon": -90.429117,
+    "label_lat": 42.3609547
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -90.4291277,
+     42.360814
+    ]
+   },
+   "properties": {
+    "site": "casper-bluff-il",
+    "osm_id": "node/3655101557",
+    "name": null,
+    "area_m2": null,
+    "label_lon": -90.4291277,
+    "label_lat": 42.360814
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -90.4298438,
+     42.3608121
+    ]
+   },
+   "properties": {
+    "site": "casper-bluff-il",
+    "osm_id": "node/3655101558",
+    "name": null,
+    "area_m2": null,
+    "label_lon": -90.4298438,
+    "label_lat": 42.3608121
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -90.4296212,
+     42.3607625
+    ]
+   },
+   "properties": {
+    "site": "casper-bluff-il",
+    "osm_id": "node/3655101559",
+    "name": null,
+    "area_m2": null,
+    "label_lon": -90.4296212,
+    "label_lat": 42.3607625
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -90.4300652,
+     42.3625597
+    ]
+   },
+   "properties": {
+    "site": "casper-bluff-il",
+    "osm_id": "node/3655101770",
+    "name": null,
+    "area_m2": null,
+    "label_lon": -90.4300652,
+    "label_lat": 42.3625597
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -90.4274939,
+     42.3587205
+    ]
+   },
+   "properties": {
+    "site": "casper-bluff-il",
+    "osm_id": "node/3655103313",
+    "name": null,
+    "area_m2": null,
+    "label_lon": -90.4274939,
+    "label_lat": 42.3587205
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -90.4267377,
+     42.3588992
+    ]
+   },
+   "properties": {
+    "site": "casper-bluff-il",
+    "osm_id": "node/3655103314",
+    "name": null,
+    "area_m2": null,
+    "label_lon": -90.4267377,
+    "label_lat": 42.3588992
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -90.4266381,
+     42.3590765
+    ]
+   },
+   "properties": {
+    "site": "casper-bluff-il",
+    "osm_id": "node/3655103315",
+    "name": null,
+    "area_m2": null,
+    "label_lon": -90.4266381,
+    "label_lat": 42.3590765
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -90.4259471,
+     42.3579882
+    ]
+   },
+   "properties": {
+    "site": "casper-bluff-il",
+    "osm_id": "node/3655103317",
+    "name": null,
+    "area_m2": null,
+    "label_lon": -90.4259471,
+    "label_lat": 42.3579882
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -90.4329326,
+       42.3646352
+      ],
+      [
+       -90.433103,
+       42.3645438
+      ],
+      [
+       -90.4331404,
+       42.3645067
+      ],
+      [
+       -90.4331264,
+       42.3644886
+      ],
+      [
+       -90.4331007,
+       42.3644825
+      ],
+      [
+       -90.433054,
+       42.3644929
+      ],
+      [
+       -90.4329081,
+       42.3645903
+      ],
+      [
+       -90.4328882,
+       42.3646205
+      ],
+      [
+       -90.4329034,
+       42.3646309
+      ],
+      [
+       -90.4329326,
+       42.3646352
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "site": "casper-bluff-il",
+    "osm_id": "way/360972294",
+    "name": "Mound",
+    "area_m2": 135.4,
+    "label_lon": -90.4330013,
+    "label_lat": 42.3645671
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -90.2342982,
+     41.7777038
+    ]
+   },
+   "properties": {
+    "site": "albany-il",
+    "osm_id": "node/7209381528",
+    "name": null,
+    "area_m2": null,
+    "label_lon": -90.2342982,
+    "label_lat": 41.7777038
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -90.2333592,
+     41.7782189
+    ]
+   },
+   "properties": {
+    "site": "albany-il",
+    "osm_id": "node/7209381529",
+    "name": null,
+    "area_m2": null,
+    "label_lon": -90.2333592,
+    "label_lat": 41.7782189
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -90.2334202,
+     41.7772514
+    ]
+   },
+   "properties": {
+    "site": "albany-il",
+    "osm_id": "node/7209381530",
+    "name": null,
+    "area_m2": null,
+    "label_lon": -90.2334202,
+    "label_lat": 41.7772514
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -90.2314294,
+     41.7758937
+    ]
+   },
+   "properties": {
+    "site": "albany-il",
+    "osm_id": "node/7209381531",
+    "name": null,
+    "area_m2": null,
+    "label_lon": -90.2314294,
+    "label_lat": 41.7758937
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -90.2339195,
+     41.7756474
+    ]
+   },
+   "properties": {
+    "site": "albany-il",
+    "osm_id": "node/7209381532",
+    "name": null,
+    "area_m2": null,
+    "label_lon": -90.2339195,
+    "label_lat": 41.7756474
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -90.2355879,
+     41.7754286
+    ]
+   },
+   "properties": {
+    "site": "albany-il",
+    "osm_id": "node/7209381533",
+    "name": null,
+    "area_m2": null,
+    "label_lon": -90.2355879,
+    "label_lat": 41.7754286
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -90.2339109,
+     41.7739994
+    ]
+   },
+   "properties": {
+    "site": "albany-il",
+    "osm_id": "node/7209381534",
+    "name": null,
+    "area_m2": null,
+    "label_lon": -90.2339109,
+    "label_lat": 41.7739994
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -90.2351068,
+     41.7725885
+    ]
+   },
+   "properties": {
+    "site": "albany-il",
+    "osm_id": "node/7209381535",
+    "name": null,
+    "area_m2": null,
+    "label_lon": -90.2351068,
+    "label_lat": 41.7725885
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -84.9402471,
+       31.4680579
+      ],
+      [
+       -84.9401901,
+       31.4680189
+      ],
+      [
+       -84.9401196,
+       31.4680024
+      ],
+      [
+       -84.9400472,
+       31.4680111
+      ],
+      [
+       -84.9399848,
+       31.4680436
+      ],
+      [
+       -84.9399426,
+       31.4680945
+      ],
+      [
+       -84.9399279,
+       31.4681478
+      ],
+      [
+       -84.939936,
+       31.4682022
+      ],
+      [
+       -84.9399659,
+       31.4682506
+      ],
+      [
+       -84.9400138,
+       31.4682871
+      ],
+      [
+       -84.9400736,
+       31.4683069
+      ],
+      [
+       -84.9401378,
+       31.4683077
+      ],
+      [
+       -84.9402076,
+       31.4682842
+      ],
+      [
+       -84.9402602,
+       31.4682385
+      ],
+      [
+       -84.9402865,
+       31.4681786
+      ],
+      [
+       -84.9402818,
+       31.4681147
+      ],
+      [
+       -84.9402471,
+       31.4680579
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "site": "kolomoki-ga",
+    "osm_id": "way/336472919",
+    "name": "Mound B",
+    "area_m2": 894.9,
+    "label_lon": -84.9401078,
+    "label_lat": 31.4681632
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -84.9406478,
+       31.4704632
+      ],
+      [
+       -84.9406305,
+       31.4704312
+      ],
+      [
+       -84.9405993,
+       31.4704082
+      ],
+      [
+       -84.9405598,
+       31.4703981
+      ],
+      [
+       -84.9405189,
+       31.4704027
+      ],
+      [
+       -84.9404839,
+       31.4704212
+      ],
+      [
+       -84.9404609,
+       31.4704504
+      ],
+      [
+       -84.9404538,
+       31.4704821
+      ],
+      [
+       -84.9404614,
+       31.4705137
+      ],
+      [
+       -84.9404823,
+       31.4705405
+      ],
+      [
+       -84.9405136,
+       31.4705586
+      ],
+      [
+       -84.9405506,
+       31.4705652
+      ],
+      [
+       -84.9405853,
+       31.4705603
+      ],
+      [
+       -84.9406158,
+       31.4705451
+      ],
+      [
+       -84.9406381,
+       31.4705218
+      ],
+      [
+       -84.9406492,
+       31.4704932
+      ],
+      [
+       -84.9406478,
+       31.4704632
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "site": "kolomoki-ga",
+    "osm_id": "way/336472921",
+    "name": "Mound C",
+    "area_m2": 265.0,
+    "label_lon": -84.9405521,
+    "label_lat": 31.4704727
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -84.9434923,
+       31.4685265
+      ],
+      [
+       -84.9434489,
+       31.4684882
+      ],
+      [
+       -84.9433916,
+       31.468467
+      ],
+      [
+       -84.9433291,
+       31.468466
+      ],
+      [
+       -84.9432709,
+       31.4684854
+      ],
+      [
+       -84.9432259,
+       31.4685224
+      ],
+      [
+       -84.9432007,
+       31.4685712
+      ],
+      [
+       -84.943199,
+       31.4686224
+      ],
+      [
+       -84.9432195,
+       31.4686706
+      ],
+      [
+       -84.9432593,
+       31.468709
+      ],
+      [
+       -84.9433129,
+       31.4687322
+      ],
+      [
+       -84.9433727,
+       31.468737
+      ],
+      [
+       -84.9434351,
+       31.4687205
+      ],
+      [
+       -84.9434846,
+       31.4686843
+      ],
+      [
+       -84.9435131,
+       31.4686341
+      ],
+      [
+       -84.9435158,
+       31.4685785
+      ],
+      [
+       -84.9434923,
+       31.4685265
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "site": "kolomoki-ga",
+    "osm_id": "way/336472923",
+    "name": "Mound D",
+    "area_m2": 708.6,
+    "label_lon": -84.9433572,
+    "label_lat": 31.4686005
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -84.9482464,
+       31.4667441
+      ],
+      [
+       -84.9482403,
+       31.4667121
+      ],
+      [
+       -84.9482474,
+       31.4666803
+      ],
+      [
+       -84.9482668,
+       31.4666525
+      ],
+      [
+       -84.9482962,
+       31.466632
+      ],
+      [
+       -84.9483321,
+       31.4666213
+      ],
+      [
+       -84.9483701,
+       31.4666217
+      ],
+      [
+       -84.9484056,
+       31.4666331
+      ],
+      [
+       -84.9484344,
+       31.4666542
+      ],
+      [
+       -84.9484531,
+       31.4666824
+      ],
+      [
+       -84.9484593,
+       31.4667144
+      ],
+      [
+       -84.9484523,
+       31.4667462
+      ],
+      [
+       -84.9482464,
+       31.4667441
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "site": "kolomoki-ga",
+    "osm_id": "way/336472926",
+    "name": "Mound F",
+    "area_m2": 236.8,
+    "label_lon": -84.9483498,
+    "label_lat": 31.4666972
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -84.9469384,
+       31.4663569
+      ],
+      [
+       -84.946901,
+       31.466315
+      ],
+      [
+       -84.9468474,
+       31.4662888
+      ],
+      [
+       -84.9467861,
+       31.4662824
+      ],
+      [
+       -84.9467268,
+       31.4662968
+      ],
+      [
+       -84.9466786,
+       31.4663298
+      ],
+      [
+       -84.9466498,
+       31.4663743
+      ],
+      [
+       -84.9466428,
+       31.4664248
+      ],
+      [
+       -84.9466585,
+       31.4664738
+      ],
+      [
+       -84.9466946,
+       31.4665143
+      ],
+      [
+       -84.9467459,
+       31.4665402
+      ],
+      [
+       -84.9468063,
+       31.4665478
+      ],
+      [
+       -84.9468655,
+       31.4665349
+      ],
+      [
+       -84.9469143,
+       31.4665037
+      ],
+      [
+       -84.9469454,
+       31.4664588
+      ],
+      [
+       -84.9469538,
+       31.4664073
+      ],
+      [
+       -84.9469384,
+       31.4663569
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "site": "kolomoki-ga",
+    "osm_id": "way/336472928",
+    "name": "Mound G",
+    "area_m2": 668.5,
+    "label_lon": -84.9467982,
+    "label_lat": 31.466416
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -84.9427978,
+       31.4665867
+      ],
+      [
+       -84.9428161,
+       31.4666539
+      ],
+      [
+       -84.9428634,
+       31.46671
+      ],
+      [
+       -84.9429323,
+       31.4667461
+      ],
+      [
+       -84.9430073,
+       31.4667569
+      ],
+      [
+       -84.9430818,
+       31.4667438
+      ],
+      [
+       -84.9431456,
+       31.4667085
+      ],
+      [
+       -84.94319,
+       31.4666559
+      ],
+      [
+       -84.943209,
+       31.4665931
+      ],
+      [
+       -84.9431978,
+       31.4665231
+      ],
+      [
+       -84.9431552,
+       31.4664625
+      ],
+      [
+       -84.9430881,
+       31.4664212
+      ],
+      [
+       -84.9430073,
+       31.4664058
+      ],
+      [
+       -84.9429259,
+       31.4664187
+      ],
+      [
+       -84.9428571,
+       31.4664579
+      ],
+      [
+       -84.9428119,
+       31.4665171
+      ],
+      [
+       -84.9427978,
+       31.4665867
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "site": "kolomoki-ga",
+    "osm_id": "way/336472929",
+    "name": "Mound H",
+    "area_m2": 1166.3,
+    "label_lon": -84.9430036,
+    "label_lat": 31.4665549
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -84.9403317,
+       31.4694299
+      ],
+      [
+       -84.9402894,
+       31.4694873
+      ],
+      [
+       -84.9401959,
+       31.4695137
+      ],
+      [
+       -84.9400575,
+       31.4695893
+      ],
+      [
+       -84.9399828,
+       31.4695883
+      ],
+      [
+       -84.9399541,
+       31.4695971
+      ],
+      [
+       -84.9399196,
+       31.4697018
+      ],
+      [
+       -84.9398286,
+       31.4696976
+      ],
+      [
+       -84.9397312,
+       31.4695851
+      ],
+      [
+       -84.9395527,
+       31.4693726
+      ],
+      [
+       -84.9394579,
+       31.4692124
+      ],
+      [
+       -84.9394042,
+       31.4687881
+      ],
+      [
+       -84.9396638,
+       31.4686728
+      ],
+      [
+       -84.940053,
+       31.4685761
+      ],
+      [
+       -84.9402992,
+       31.4690541
+      ],
+      [
+       -84.9403317,
+       31.4694299
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "site": "kolomoki-ga",
+    "osm_id": "way/336472969",
+    "name": "Temple Mound",
+    "area_m2": 7577.0,
+    "label_lon": -84.939877,
+    "label_lat": 31.4691332
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -84.9485862,
+       31.4683411
+      ],
+      [
+       -84.9486021,
+       31.4683471
+      ],
+      [
+       -84.9486151,
+       31.468357
+      ],
+      [
+       -84.9486236,
+       31.46837
+      ],
+      [
+       -84.948627,
+       31.4683845
+      ],
+      [
+       -84.9486247,
+       31.4683993
+      ],
+      [
+       -84.948617,
+       31.4684126
+      ],
+      [
+       -84.9486048,
+       31.4684232
+      ],
+      [
+       -84.9485848,
+       31.4684315
+      ],
+      [
+       -84.9485862,
+       31.4683411
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "site": "kolomoki-ga",
+    "osm_id": "way/336680289",
+    "name": "Mound E",
+    "area_m2": 28.6,
+    "label_lon": -84.9486056,
+    "label_lat": 31.4683919
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -88.2979963,
+     44.1527448
+    ]
+   },
+   "properties": {
+    "site": "high-cliff-wi",
+    "osm_id": "node/2987176268",
+    "name": "Conical Indian Mound",
+    "area_m2": null,
+    "label_lon": -88.2979963,
+    "label_lat": 44.1527448
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -88.2978335,
+     44.1530536
+    ]
+   },
+   "properties": {
+    "site": "high-cliff-wi",
+    "osm_id": "node/2987176269",
+    "name": "Conical Indian Mound",
+    "area_m2": null,
+    "label_lon": -88.2978335,
+    "label_lat": 44.1530536
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -88.2980611,
+     44.153074
+    ]
+   },
+   "properties": {
+    "site": "high-cliff-wi",
+    "osm_id": "node/2987176270",
+    "name": "Panther Indian Mound",
+    "area_m2": null,
+    "label_lon": -88.2980611,
+    "label_lat": 44.153074
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -88.2967344,
+     44.1531569
+    ]
+   },
+   "properties": {
+    "site": "high-cliff-wi",
+    "osm_id": "node/2987176271",
+    "name": "Panther Indian Mound",
+    "area_m2": null,
+    "label_lon": -88.2967344,
+    "label_lat": 44.1531569
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -88.2967283,
+     44.1532605
+    ]
+   },
+   "properties": {
+    "site": "high-cliff-wi",
+    "osm_id": "node/2987176272",
+    "name": "Panther Indian Mound",
+    "area_m2": null,
+    "label_lon": -88.2967283,
+    "label_lat": 44.1532605
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -88.296273,
+     44.1534253
+    ]
+   },
+   "properties": {
+    "site": "high-cliff-wi",
+    "osm_id": "node/2987176273",
+    "name": "Panther Indian Mound",
+    "area_m2": null,
+    "label_lon": -88.296273,
+    "label_lat": 44.1534253
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -88.2968604,
+     44.1543995
+    ]
+   },
+   "properties": {
+    "site": "high-cliff-wi",
+    "osm_id": "node/2987176274",
+    "name": "Indian Mound",
+    "area_m2": null,
+    "label_lon": -88.2968604,
+    "label_lat": 44.1543995
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -89.4108364,
+     43.0631156
+    ]
+   },
+   "properties": {
+    "site": "madison-vilas-wi",
+    "osm_id": "node/3236475008",
+    "name": "Bear Effigy Mound",
+    "area_m2": null,
+    "label_lon": -89.4108364,
+    "label_lat": 43.0631156
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -89.4078115,
+     43.0594442
+    ]
+   },
+   "properties": {
+    "site": "madison-vilas-wi",
+    "osm_id": "node/11016431733",
+    "name": null,
+    "area_m2": null,
+    "label_lon": -89.4078115,
+    "label_lat": 43.0594442
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -89.4078531,
+     43.0593051
+    ]
+   },
+   "properties": {
+    "site": "madison-vilas-wi",
+    "osm_id": "node/11016431734",
+    "name": null,
+    "area_m2": null,
+    "label_lon": -89.4078531,
+    "label_lat": 43.0593051
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -89.4077297,
+     43.059359
+    ]
+   },
+   "properties": {
+    "site": "madison-vilas-wi",
+    "osm_id": "node/11016431735",
+    "name": null,
+    "area_m2": null,
+    "label_lon": -89.4077297,
+    "label_lat": 43.059359
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -89.4080073,
+     43.0594011
+    ]
+   },
+   "properties": {
+    "site": "madison-vilas-wi",
+    "osm_id": "node/11016431736",
+    "name": null,
+    "area_m2": null,
+    "label_lon": -89.4080073,
+    "label_lat": 43.0594011
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -89.4079107,
+     43.0594148
+    ]
+   },
+   "properties": {
+    "site": "madison-vilas-wi",
+    "osm_id": "node/11016431738",
+    "name": null,
+    "area_m2": null,
+    "label_lon": -89.4079107,
+    "label_lat": 43.0594148
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -89.4082125,
+       43.0596456
+      ],
+      [
+       -89.4081655,
+       43.0595662
+      ],
+      [
+       -89.4082366,
+       43.0595123
+      ],
+      [
+       -89.4082742,
+       43.0594712
+      ],
+      [
+       -89.408246,
+       43.0594457
+      ],
+      [
+       -89.4081293,
+       43.0595143
+      ],
+      [
+       -89.4080757,
+       43.0595084
+      ],
+      [
+       -89.4080422,
+       43.0595329
+      ],
+      [
+       -89.4080381,
+       43.059578
+      ],
+      [
+       -89.4079416,
+       43.0596475
+      ],
+      [
+       -89.4079402,
+       43.059673
+      ],
+      [
+       -89.4079899,
+       43.0596632
+      ],
+      [
+       -89.4081065,
+       43.0596064
+      ],
+      [
+       -89.4081776,
+       43.059673
+      ],
+      [
+       -89.4082125,
+       43.0596456
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "site": "madison-vilas-wi",
+    "osm_id": "way/1186039054",
+    "name": "Bird Effigy Mound",
+    "area_m2": 252.9,
+    "label_lon": -89.4081141,
+    "label_lat": 43.0595495
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -88.4923572,
+       37.0796215
+      ],
+      [
+       -88.4919763,
+       37.0796986
+      ],
+      [
+       -88.4918556,
+       37.0796643
+      ],
+      [
+       -88.4917108,
+       37.0793519
+      ],
+      [
+       -88.4922418,
+       37.0791871
+      ],
+      [
+       -88.4923572,
+       37.0796215
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "site": "kincaid-il",
+    "osm_id": "way/683271134",
+    "name": null,
+    "area_m2": 2146.1,
+    "label_lon": -88.4920473,
+    "label_lat": 37.0794867
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -88.4937881,
+       37.0797938
+      ],
+      [
+       -88.493775,
+       37.0798976
+      ],
+      [
+       -88.4936948,
+       37.079997
+      ],
+      [
+       -88.4935666,
+       37.0800847
+      ],
+      [
+       -88.4932994,
+       37.0801403
+      ],
+      [
+       -88.4928723,
+       37.0801958
+      ],
+      [
+       -88.4927907,
+       37.0801442
+      ],
+      [
+       -88.492724,
+       37.0800581
+      ],
+      [
+       -88.4926656,
+       37.0798772
+      ],
+      [
+       -88.4926448,
+       37.0797692
+      ],
+      [
+       -88.4926509,
+       37.0796868
+      ],
+      [
+       -88.4934689,
+       37.0794739
+      ],
+      [
+       -88.4936218,
+       37.0794108
+      ],
+      [
+       -88.4937479,
+       37.0796044
+      ],
+      [
+       -88.4937881,
+       37.0797938
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "site": "kincaid-il",
+    "osm_id": "way/683271135",
+    "name": null,
+    "area_m2": 6120.8,
+    "label_lon": -88.4932202,
+    "label_lat": 37.0798355
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -88.4934448,
+       37.0809664
+      ],
+      [
+       -88.4933368,
+       37.0810135
+      ],
+      [
+       -88.4931752,
+       37.0810713
+      ],
+      [
+       -88.4930351,
+       37.0810627
+      ],
+      [
+       -88.4929409,
+       37.0809793
+      ],
+      [
+       -88.4928857,
+       37.0808263
+      ],
+      [
+       -88.4929352,
+       37.0806711
+      ],
+      [
+       -88.4930358,
+       37.0805855
+      ],
+      [
+       -88.4931853,
+       37.0805449
+      ],
+      [
+       -88.4933214,
+       37.0805213
+      ],
+      [
+       -88.4934341,
+       37.0805417
+      ],
+      [
+       -88.4935199,
+       37.0805968
+      ],
+      [
+       -88.4935521,
+       37.0807142
+      ],
+      [
+       -88.4935655,
+       37.0808178
+      ],
+      [
+       -88.4935186,
+       37.0809039
+      ],
+      [
+       -88.4934448,
+       37.0809664
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "site": "kincaid-il",
+    "osm_id": "way/683271136",
+    "name": null,
+    "area_m2": 2790.9,
+    "label_lon": -88.4932319,
+    "label_lat": 37.080766
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -88.4911649,
+       37.0814586
+      ],
+      [
+       -88.4910456,
+       37.0814848
+      ],
+      [
+       -88.4909852,
+       37.0814425
+      ],
+      [
+       -88.4909343,
+       37.0813751
+      ],
+      [
+       -88.4909296,
+       37.0812697
+      ],
+      [
+       -88.4911314,
+       37.0812179
+      ],
+      [
+       -88.4912615,
+       37.0812981
+      ],
+      [
+       -88.4912494,
+       37.0813762
+      ],
+      [
+       -88.4911649,
+       37.0814586
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "site": "kincaid-il",
+    "osm_id": "way/683271137",
+    "name": null,
+    "area_m2": 623.5,
+    "label_lon": -88.4910941,
+    "label_lat": 37.0813366
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -88.49318,
+       37.0820948
+      ],
+      [
+       -88.4928517,
+       37.0821749
+      ],
+      [
+       -88.492499,
+       37.0822875
+      ],
+      [
+       -88.492364,
+       37.0823762
+      ],
+      [
+       -88.4921558,
+       37.0824195
+      ],
+      [
+       -88.4920076,
+       37.0823438
+      ],
+      [
+       -88.4918496,
+       37.082238
+      ],
+      [
+       -88.4916717,
+       37.0819938
+      ],
+      [
+       -88.4922239,
+       37.081772
+      ],
+      [
+       -88.4925728,
+       37.0814982
+      ],
+      [
+       -88.4929727,
+       37.0814028
+      ],
+      [
+       -88.4932792,
+       37.0813658
+      ],
+      [
+       -88.493388,
+       37.0814605
+      ],
+      [
+       -88.4934267,
+       37.0816304
+      ],
+      [
+       -88.4934553,
+       37.0818663
+      ],
+      [
+       -88.4933825,
+       37.0819943
+      ],
+      [
+       -88.49318,
+       37.0820948
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "site": "kincaid-il",
+    "osm_id": "way/683271138",
+    "name": null,
+    "area_m2": 10554.7,
+    "label_lon": -88.4926247,
+    "label_lat": 37.08193
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -88.4924602,
+       37.0812065
+      ],
+      [
+       -88.4923408,
+       37.0812327
+      ],
+      [
+       -88.4922804,
+       37.0811904
+      ],
+      [
+       -88.4922295,
+       37.081123
+      ],
+      [
+       -88.4922623,
+       37.081054
+      ],
+      [
+       -88.4923364,
+       37.0810035
+      ],
+      [
+       -88.4924266,
+       37.081
+      ],
+      [
+       -88.4924917,
+       37.0810166
+      ],
+      [
+       -88.4925272,
+       37.0810674
+      ],
+      [
+       -88.4925446,
+       37.0811241
+      ],
+      [
+       -88.4924602,
+       37.0812065
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "site": "kincaid-il",
+    "osm_id": "way/683271139",
+    "name": null,
+    "area_m2": 513.5,
+    "label_lon": -88.4923892,
+    "label_lat": 37.0810952
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -88.4939444,
+       37.082255
+      ],
+      [
+       -88.4938847,
+       37.0822766
+      ],
+      [
+       -88.4938251,
+       37.0822812
+      ],
+      [
+       -88.4937647,
+       37.0822389
+      ],
+      [
+       -88.4937138,
+       37.0821715
+      ],
+      [
+       -88.4937278,
+       37.0820854
+      ],
+      [
+       -88.4937724,
+       37.0819963
+      ],
+      [
+       -88.4938572,
+       37.0819543
+      ],
+      [
+       -88.4939411,
+       37.0820822
+      ],
+      [
+       -88.4939766,
+       37.0821779
+      ],
+      [
+       -88.4939672,
+       37.0822304
+      ],
+      [
+       -88.4939444,
+       37.082255
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "site": "kincaid-il",
+    "osm_id": "way/683271140",
+    "name": null,
+    "area_m2": 576.5,
+    "label_lon": -88.4938395,
+    "label_lat": 37.0821284
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -88.6825538,
+     35.4953532
+    ]
+   },
+   "properties": {
+    "site": "pinson-main-tn",
+    "osm_id": "node/356851294",
+    "name": "Saul's Mound (9)",
+    "area_m2": null,
+    "label_lon": -88.6825538,
+    "label_lat": 35.4953532
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -88.6819463,
+     35.4971478
+    ]
+   },
+   "properties": {
+    "site": "pinson-main-tn",
+    "osm_id": "node/4931103871",
+    "name": "Mound 11",
+    "area_m2": null,
+    "label_lon": -88.6819463,
+    "label_lat": 35.4971478
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -88.6808626,
+     35.4952698
+    ]
+   },
+   "properties": {
+    "site": "pinson-main-tn",
+    "osm_id": "node/4931120492",
+    "name": "Mound 10",
+    "area_m2": null,
+    "label_lon": -88.6808626,
+    "label_lat": 35.4952698
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -88.6803712,
+     35.4947747
+    ]
+   },
+   "properties": {
+    "site": "pinson-main-tn",
+    "osm_id": "node/4931120503",
+    "name": "Mound 17",
+    "area_m2": null,
+    "label_lon": -88.6803712,
+    "label_lat": 35.4947747
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -88.6854996,
+     35.4908787
+    ]
+   },
+   "properties": {
+    "site": "pinson-main-tn",
+    "osm_id": "node/4931120515",
+    "name": "Mound 15",
+    "area_m2": null,
+    "label_lon": -88.6854996,
+    "label_lat": 35.4908787
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -88.6844965,
+     35.4946961
+    ]
+   },
+   "properties": {
+    "site": "pinson-main-tn",
+    "osm_id": "node/4931121521",
+    "name": "Mound 12",
+    "area_m2": null,
+    "label_lon": -88.6844965,
+    "label_lat": 35.4946961
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -93.0551929,
+     44.945369
+    ]
+   },
+   "properties": {
+    "site": "indian-mounds-park-mn",
+    "osm_id": "node/3238101468",
+    "name": "Mound 2",
+    "area_m2": null,
+    "label_lon": -93.0551929,
+    "label_lat": 44.945369
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -93.0572568,
+     44.9460202
+    ]
+   },
+   "properties": {
+    "site": "indian-mounds-park-mn",
+    "osm_id": "node/3238101486",
+    "name": "Mound 12",
+    "area_m2": null,
+    "label_lon": -93.0572568,
+    "label_lat": 44.9460202
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -93.0562753,
+     44.94578
+    ]
+   },
+   "properties": {
+    "site": "indian-mounds-park-mn",
+    "osm_id": "node/3238101509",
+    "name": "Mound 7",
+    "area_m2": null,
+    "label_lon": -93.0562753,
+    "label_lat": 44.94578
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -93.056672,
+     44.9458444
+    ]
+   },
+   "properties": {
+    "site": "indian-mounds-park-mn",
+    "osm_id": "node/3238101516",
+    "name": "Mound 9",
+    "area_m2": null,
+    "label_lon": -93.056672,
+    "label_lat": 44.9458444
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -93.0554665,
+     44.9454014
+    ]
+   },
+   "properties": {
+    "site": "indian-mounds-park-mn",
+    "osm_id": "node/3238101521",
+    "name": "Mound 3",
+    "area_m2": null,
+    "label_lon": -93.0554665,
+    "label_lat": 44.9454014
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -93.0570106,
+     44.9458842
+    ]
+   },
+   "properties": {
+    "site": "indian-mounds-park-mn",
+    "osm_id": "node/3238101525",
+    "name": "Mound 10",
+    "area_m2": null,
+    "label_lon": -93.0570106,
+    "label_lat": 44.9458842
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -89.3975315,
+     43.1294611
+    ]
+   },
+   "properties": {
+    "site": "madison-mendota-wi",
+    "osm_id": "node/3243320822",
+    "name": "Eagle Mound",
+    "area_m2": null,
+    "label_lon": -89.3975315,
+    "label_lat": 43.1294611
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -89.3978055,
+     43.1289051
+    ]
+   },
+   "properties": {
+    "site": "madison-mendota-wi",
+    "osm_id": "node/5250555969",
+    "name": "Eagle Mound",
+    "area_m2": null,
+    "label_lon": -89.3978055,
+    "label_lat": 43.1289051
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -89.39522,
+     43.1295237
+    ]
+   },
+   "properties": {
+    "site": "madison-mendota-wi",
+    "osm_id": "node/5250555970",
+    "name": null,
+    "area_m2": null,
+    "label_lon": -89.39522,
+    "label_lat": 43.1295237
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -89.395794,
+     43.1303457
+    ]
+   },
+   "properties": {
+    "site": "madison-mendota-wi",
+    "osm_id": "node/5250555971",
+    "name": "Eagle Mound",
+    "area_m2": null,
+    "label_lon": -89.395794,
+    "label_lat": 43.1303457
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -89.3997207,
+     43.1293787
+    ]
+   },
+   "properties": {
+    "site": "madison-mendota-wi",
+    "osm_id": "node/5250555972",
+    "name": "Panther Mound",
+    "area_m2": null,
+    "label_lon": -89.3997207,
+    "label_lat": 43.1293787
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -89.3971373,
+     43.1301424
+    ]
+   },
+   "properties": {
+    "site": "madison-mendota-wi",
+    "osm_id": "node/5250555973",
+    "name": "Deer Mound",
+    "area_m2": null,
+    "label_lon": -89.3971373,
+    "label_lat": 43.1301424
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -87.4531728,
+     37.9425984
+    ]
+   },
+   "properties": {
+    "site": "angel-mounds-in",
+    "osm_id": "node/10552500408",
+    "name": "Mound B",
+    "area_m2": null,
+    "label_lon": -87.4531728,
+    "label_lat": 37.9425984
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -87.4610531,
+     37.9374031
+    ]
+   },
+   "properties": {
+    "site": "angel-mounds-in",
+    "osm_id": "node/10552717109",
+    "name": "Mound H",
+    "area_m2": null,
+    "label_lon": -87.4610531,
+    "label_lat": 37.9374031
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -87.4578613,
+     37.9419934
+    ]
+   },
+   "properties": {
+    "site": "angel-mounds-in",
+    "osm_id": "node/10552717110",
+    "name": "Mound C",
+    "area_m2": null,
+    "label_lon": -87.4578613,
+    "label_lat": 37.9419934
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -87.4579632,
+     37.9436306
+    ]
+   },
+   "properties": {
+    "site": "angel-mounds-in",
+    "osm_id": "node/10552717111",
+    "name": "Mound E",
+    "area_m2": null,
+    "label_lon": -87.4579632,
+    "label_lat": 37.9436306
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -87.4603786,
+     37.9396496
+    ]
+   },
+   "properties": {
+    "site": "angel-mounds-in",
+    "osm_id": "node/10552717112",
+    "name": "Mound F",
+    "area_m2": null,
+    "label_lon": -87.4603786,
+    "label_lat": 37.9396496
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -87.4554876,
+     37.9415111
+    ]
+   },
+   "properties": {
+    "site": "angel-mounds-in",
+    "osm_id": "node/10552717209",
+    "name": "Mound A",
+    "area_m2": null,
+    "label_lon": -87.4554876,
+    "label_lat": 37.9415111
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -82.6288507,
+     28.908071
+    ]
+   },
+   "properties": {
+    "site": "crystal-river-fl",
+    "osm_id": "node/3232607711",
+    "name": "Midden Mound K",
+    "area_m2": null,
+    "label_lon": -82.6288507,
+    "label_lat": 28.908071
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -82.6289956,
+     28.9085852
+    ]
+   },
+   "properties": {
+    "site": "crystal-river-fl",
+    "osm_id": "node/3232607712",
+    "name": "Midden Mound J",
+    "area_m2": null,
+    "label_lon": -82.6289956,
+    "label_lat": 28.9085852
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -82.6281024,
+     28.9096559
+    ]
+   },
+   "properties": {
+    "site": "crystal-river-fl",
+    "osm_id": "node/3232608014",
+    "name": "Burial Mound G",
+    "area_m2": null,
+    "label_lon": -82.6281024,
+    "label_lat": 28.9096559
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -82.6274463,
+     28.9096715
+    ]
+   },
+   "properties": {
+    "site": "crystal-river-fl",
+    "osm_id": "node/3232608015",
+    "name": "Temple Mound H",
+    "area_m2": null,
+    "label_lon": -82.6274463,
+    "label_lat": 28.9096715
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -82.6285376,
+       28.9076556
+      ],
+      [
+       -82.6285733,
+       28.9075572
+      ],
+      [
+       -82.6284954,
+       28.9074324
+      ],
+      [
+       -82.6284508,
+       28.9073019
+      ],
+      [
+       -82.6284007,
+       28.9072473
+      ],
+      [
+       -82.6283673,
+       28.9071966
+      ],
+      [
+       -82.6283128,
+       28.907183
+      ],
+      [
+       -82.6282204,
+       28.9072229
+      ],
+      [
+       -82.6281781,
+       28.9073262
+      ],
+      [
+       -82.6281915,
+       28.907486
+      ],
+      [
+       -82.6282928,
+       28.9076673
+      ],
+      [
+       -82.6283607,
+       28.9077277
+      ],
+      [
+       -82.6285376,
+       28.9076556
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "site": "crystal-river-fl",
+    "osm_id": "way/146736408",
+    "name": "Temple Mound A",
+    "area_m2": 1496.2,
+    "label_lon": -82.6283507,
+    "label_lat": 28.9074592
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -93.7086169,
+     48.5167853
+    ]
+   },
+   "properties": {
+    "site": "grand-mound-mn",
+    "osm_id": "node/3431643624",
+    "name": "Grand Mound",
+    "area_m2": null,
+    "label_lon": -93.7086169,
+    "label_lat": 48.5167853
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -93.7075658,
+     48.5168329
+    ]
+   },
+   "properties": {
+    "site": "grand-mound-mn",
+    "osm_id": "node/6016861669",
+    "name": "Mound 2",
+    "area_m2": null,
+    "label_lon": -93.7075658,
+    "label_lat": 48.5168329
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -93.7075309,
+     48.5166847
+    ]
+   },
+   "properties": {
+    "site": "grand-mound-mn",
+    "osm_id": "node/6016861673",
+    "name": "Mound 5",
+    "area_m2": null,
+    "label_lon": -93.7075309,
+    "label_lat": 48.5166847
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -93.7109561,
+     48.5172166
+    ]
+   },
+   "properties": {
+    "site": "grand-mound-mn",
+    "osm_id": "node/6016861674",
+    "name": "Mound 4",
+    "area_m2": null,
+    "label_lon": -93.7109561,
+    "label_lat": 48.5172166
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -93.7090893,
+     48.5171164
+    ]
+   },
+   "properties": {
+    "site": "grand-mound-mn",
+    "osm_id": "node/6016861676",
+    "name": "Mound 3",
+    "area_m2": null,
+    "label_lon": -93.7090893,
+    "label_lat": 48.5171164
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -83.6080778,
+     32.8463671
+    ]
+   },
+   "properties": {
+    "site": "ocmulgee-ga",
+    "osm_id": "node/3781523389",
+    "name": "McDougal Mound",
+    "area_m2": null,
+    "label_lon": -83.6080778,
+    "label_lat": 32.8463671
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -83.6083573,
+     32.8367896
+    ]
+   },
+   "properties": {
+    "site": "ocmulgee-ga",
+    "osm_id": "node/3781527968",
+    "name": "Great Temple Mound",
+    "area_m2": null,
+    "label_lon": -83.6083573,
+    "label_lat": 32.8367896
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -83.6037582,
+     32.8390183
+    ]
+   },
+   "properties": {
+    "site": "ocmulgee-ga",
+    "osm_id": "node/3781527969",
+    "name": "Southeast Mound",
+    "area_m2": null,
+    "label_lon": -83.6037582,
+    "label_lat": 32.8390183
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -83.6034719,
+     32.8449939
+    ]
+   },
+   "properties": {
+    "site": "ocmulgee-ga",
+    "osm_id": "node/3781528172",
+    "name": "Dunlap Mound",
+    "area_m2": null,
+    "label_lon": -83.6034719,
+    "label_lat": 32.8449939
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -83.6108751,
+     32.839563
+    ]
+   },
+   "properties": {
+    "site": "ocmulgee-ga",
+    "osm_id": "node/3781528173",
+    "name": "Funeral Mound",
+    "area_m2": null,
+    "label_lon": -83.6108751,
+    "label_lat": 32.839563
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -89.9237829,
+     34.3475804
+    ]
+   },
+   "properties": {
+    "site": "batesville-ms",
+    "osm_id": "node/6813247450",
+    "name": "Mound B",
+    "area_m2": null,
+    "label_lon": -89.9237829,
+    "label_lat": 34.3475804
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -89.9241062,
+     34.34851
+    ]
+   },
+   "properties": {
+    "site": "batesville-ms",
+    "osm_id": "node/6813247451",
+    "name": "Mound A",
+    "area_m2": null,
+    "label_lon": -89.9241062,
+    "label_lat": 34.34851
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -89.9247587,
+     34.3464029
+    ]
+   },
+   "properties": {
+    "site": "batesville-ms",
+    "osm_id": "node/6813247452",
+    "name": "Mound C",
+    "area_m2": null,
+    "label_lon": -89.9247587,
+    "label_lat": 34.3464029
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -89.9257864,
+     34.345068
+    ]
+   },
+   "properties": {
+    "site": "batesville-ms",
+    "osm_id": "node/6813247453",
+    "name": "Mound D",
+    "area_m2": null,
+    "label_lon": -89.9257864,
+    "label_lat": 34.345068
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -82.640377,
+     38.4748811
+    ]
+   },
+   "properties": {
+    "site": "ashland-ky",
+    "osm_id": "node/7710608458",
+    "name": null,
+    "area_m2": null,
+    "label_lon": -82.640377,
+    "label_lat": 38.4748811
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -82.6401611,
+     38.4747918
+    ]
+   },
+   "properties": {
+    "site": "ashland-ky",
+    "osm_id": "node/7710608459",
+    "name": null,
+    "area_m2": null,
+    "label_lon": -82.6401611,
+    "label_lat": 38.4747918
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -82.6399727,
+     38.4747447
+    ]
+   },
+   "properties": {
+    "site": "ashland-ky",
+    "osm_id": "node/7710608460",
+    "name": null,
+    "area_m2": null,
+    "label_lon": -82.6399727,
+    "label_lat": 38.4747447
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -82.6396957,
+     38.4746144
+    ]
+   },
+   "properties": {
+    "site": "ashland-ky",
+    "osm_id": "node/7710608461",
+    "name": null,
+    "area_m2": null,
+    "label_lon": -82.6396957,
+    "label_lat": 38.4746144
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -88.8609614,
+     43.0676775
+    ]
+   },
+   "properties": {
+    "site": "aztalan-wi",
+    "osm_id": "node/1771005221",
+    "name": "Restored Mound",
+    "area_m2": null,
+    "label_lon": -88.8609614,
+    "label_lat": 43.0676775
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -88.8622757,
+     43.0645618
+    ]
+   },
+   "properties": {
+    "site": "aztalan-wi",
+    "osm_id": "node/1771019515",
+    "name": "Restored Mound",
+    "area_m2": null,
+    "label_lon": -88.8622757,
+    "label_lat": 43.0645618
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -88.8618434,
+     43.0722643
+    ]
+   },
+   "properties": {
+    "site": "aztalan-wi",
+    "osm_id": "node/3729909559",
+    "name": "Princess Burial Mound",
+    "area_m2": null,
+    "label_lon": -88.8618434,
+    "label_lat": 43.0722643
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -89.3400495,
+     43.0903321
+    ]
+   },
+   "properties": {
+    "site": "madison-yahara-wi",
+    "osm_id": "node/3236429286",
+    "name": "Bear Effigy Mound",
+    "area_m2": null,
+    "label_lon": -89.3400495,
+    "label_lat": 43.0903321
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -89.3405437,
+     43.0901633
+    ]
+   },
+   "properties": {
+    "site": "madison-yahara-wi",
+    "osm_id": "node/3236429287",
+    "name": "Lynx Effigy Mound",
+    "area_m2": null,
+    "label_lon": -89.3405437,
+    "label_lat": 43.0901633
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -89.3454005,
+     43.0899503
+    ]
+   },
+   "properties": {
+    "site": "madison-yahara-wi",
+    "osm_id": "node/3236440162",
+    "name": "Lizard Effigy Mound",
+    "area_m2": null,
+    "label_lon": -89.3454005,
+    "label_lat": 43.0899503
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -89.4237184,
+     43.0571018
+    ]
+   },
+   "properties": {
+    "site": "madison-dudgeon-monroe-wi",
+    "osm_id": "node/3236501981",
+    "name": "Bird Effigy Mound",
+    "area_m2": null,
+    "label_lon": -89.4237184,
+    "label_lat": 43.0571018
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -89.4212917,
+     43.0569417
+    ]
+   },
+   "properties": {
+    "site": "madison-dudgeon-monroe-wi",
+    "osm_id": "node/13652887358",
+    "name": null,
+    "area_m2": null,
+    "label_lon": -89.4212917,
+    "label_lat": 43.0569417
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -89.4302551,
+       43.0602722
+      ],
+      [
+       -89.4302893,
+       43.0603114
+      ],
+      [
+       -89.430292,
+       43.0603349
+      ],
+      [
+       -89.4302598,
+       43.0603276
+      ],
+      [
+       -89.4302115,
+       43.0602967
+      ],
+      [
+       -89.4301874,
+       43.0603016
+      ],
+      [
+       -89.4301438,
+       43.0603315
+      ],
+      [
+       -89.430121,
+       43.0603741
+      ],
+      [
+       -89.4300935,
+       43.0604026
+      ],
+      [
+       -89.4300828,
+       43.0604026
+      ],
+      [
+       -89.4300821,
+       43.0603967
+      ],
+      [
+       -89.4300989,
+       43.0603688
+      ],
+      [
+       -89.4301062,
+       43.0603359
+      ],
+      [
+       -89.4301176,
+       43.0603149
+      ],
+      [
+       -89.4301371,
+       43.0603041
+      ],
+      [
+       -89.4301773,
+       43.0602899
+      ],
+      [
+       -89.4301813,
+       43.0602742
+      ],
+      [
+       -89.4301659,
+       43.0602477
+      ],
+      [
+       -89.4301478,
+       43.0602316
+      ],
+      [
+       -89.4301478,
+       43.0602188
+      ],
+      [
+       -89.4301565,
+       43.0602046
+      ],
+      [
+       -89.4301746,
+       43.0602027
+      ],
+      [
+       -89.4301934,
+       43.06021
+      ],
+      [
+       -89.4302155,
+       43.0602281
+      ],
+      [
+       -89.430239,
+       43.0602389
+      ],
+      [
+       -89.4302531,
+       43.0602316
+      ],
+      [
+       -89.4302618,
+       43.060213
+      ],
+      [
+       -89.4302732,
+       43.0601958
+      ],
+      [
+       -89.430302,
+       43.0601816
+      ],
+      [
+       -89.430349,
+       43.0601738
+      ],
+      [
+       -89.4303872,
+       43.0601698
+      ],
+      [
+       -89.4303953,
+       43.0601792
+      ],
+      [
+       -89.4303839,
+       43.0601938
+      ],
+      [
+       -89.4303584,
+       43.0602002
+      ],
+      [
+       -89.4303369,
+       43.0602007
+      ],
+      [
+       -89.4303088,
+       43.0602081
+      ],
+      [
+       -89.4302886,
+       43.0602208
+      ],
+      [
+       -89.4302705,
+       43.0602477
+      ],
+      [
+       -89.4302558,
+       43.0602605
+      ],
+      [
+       -89.4302551,
+       43.0602722
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "site": "madison-dudgeon-monroe-wi",
+    "osm_id": "way/452751081",
+    "name": "Goose Mound",
+    "area_m2": 148.2,
+    "label_lon": -89.4302215,
+    "label_lat": 43.060282
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -88.6730488,
+     35.5005604
+    ]
+   },
+   "properties": {
+    "site": "pinson-28-30-tn",
+    "osm_id": "node/4931137745",
+    "name": "Mound 28",
+    "area_m2": null,
+    "label_lon": -88.6730488,
+    "label_lat": 35.5005604
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -88.671359,
+     35.4955204
+    ]
+   },
+   "properties": {
+    "site": "pinson-28-30-tn",
+    "osm_id": "node/4931137777",
+    "name": "Mound 29",
+    "area_m2": null,
+    "label_lon": -88.671359,
+    "label_lat": 35.4955204
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -88.6705597,
+     35.4945585
+    ]
+   },
+   "properties": {
+    "site": "pinson-28-30-tn",
+    "osm_id": "node/4931137778",
+    "name": "Mound 30",
+    "area_m2": null,
+    "label_lon": -88.6705597,
+    "label_lat": 35.4945585
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -89.0928625,
+     36.9710173
+    ]
+   },
+   "properties": {
+    "site": "wickliffe-ky",
+    "osm_id": "node/8322897712",
+    "name": "Ceremonial Mound",
+    "area_m2": null,
+    "label_lon": -89.0928625,
+    "label_lat": 36.9710173
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -89.0923226,
+     36.9712996
+    ]
+   },
+   "properties": {
+    "site": "wickliffe-ky",
+    "osm_id": "node/8322897713",
+    "name": "Chief's Mound",
+    "area_m2": null,
+    "label_lon": -89.0923226,
+    "label_lat": 36.9712996
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -89.0920049,
+     36.9714169
+    ]
+   },
+   "properties": {
+    "site": "wickliffe-ky",
+    "osm_id": "node/8322897714",
+    "name": "Burial Mound",
+    "area_m2": null,
+    "label_lon": -89.0920049,
+    "label_lat": 36.9714169
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -91.1806566,
+     43.0943358
+    ]
+   },
+   "properties": {
+    "site": "effigy-great-bear-ia",
+    "osm_id": "node/12762944564",
+    "name": "Bear Mound",
+    "area_m2": null,
+    "label_lon": -91.1806566,
+    "label_lat": 43.0943358
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -91.1836961,
+     43.0924214
+    ]
+   },
+   "properties": {
+    "site": "effigy-great-bear-ia",
+    "osm_id": "node/12762944569",
+    "name": "Little Bear Mound",
+    "area_m2": null,
+    "label_lon": -91.1836961,
+    "label_lat": 43.0924214
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -91.1820561,
+     43.0939234
+    ]
+   },
+   "properties": {
+    "site": "effigy-great-bear-ia",
+    "osm_id": "node/12762944572",
+    "name": "Great Bear Mound",
+    "area_m2": null,
+    "label_lon": -91.1820561,
+    "label_lat": 43.0939234
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -81.45117,
+       39.4201715
+      ],
+      [
+       -81.4512572,
+       39.4200926
+      ],
+      [
+       -81.4513723,
+       39.4200391
+      ],
+      [
+       -81.4515034,
+       39.4200165
+      ],
+      [
+       -81.451637,
+       39.4200272
+      ],
+      [
+       -81.4517593,
+       39.4200701
+      ],
+      [
+       -81.4518577,
+       39.4201408
+      ],
+      [
+       -81.451922,
+       39.4202319
+      ],
+      [
+       -81.4519456,
+       39.420334
+      ],
+      [
+       -81.4519239,
+       39.4204419
+      ],
+      [
+       -81.4518569,
+       39.4205381
+      ],
+      [
+       -81.451785,
+       39.4205885
+      ],
+      [
+       -81.4517522,
+       39.4206114
+      ],
+      [
+       -81.4516219,
+       39.4206537
+      ],
+      [
+       -81.4514808,
+       39.42066
+      ],
+      [
+       -81.451345,
+       39.4206296
+      ],
+      [
+       -81.4512301,
+       39.4205661
+      ],
+      [
+       -81.4511492,
+       39.4204765
+      ],
+      [
+       -81.4511115,
+       39.4203713
+      ],
+      [
+       -81.4511197,
+       39.4202677
+      ],
+      [
+       -81.45117,
+       39.4201715
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "site": "marietta-oh",
+    "osm_id": "way/457036448",
+    "name": "Conus Mound",
+    "area_m2": 3983.2,
+    "label_lon": -81.4515274,
+    "label_lat": 39.4203526
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -81.4616679,
+       39.4254794
+      ],
+      [
+       -81.4612088,
+       39.4257579
+      ],
+      [
+       -81.460454,
+       39.4250415
+      ],
+      [
+       -81.4609007,
+       39.4247559
+      ],
+      [
+       -81.4616679,
+       39.4254794
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "site": "marietta-oh",
+    "osm_id": "way/772003743",
+    "name": "Quadranaou Mound",
+    "area_m2": 5169.0,
+    "label_lon": -81.4610602,
+    "label_lat": 39.4252604
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -81.4581952,
+       39.4241797
+      ],
+      [
+       -81.4577765,
+       39.4244309
+      ],
+      [
+       -81.4574817,
+       39.4241514
+      ],
+      [
+       -81.4579004,
+       39.4238987
+      ],
+      [
+       -81.4581952,
+       39.4241797
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "site": "marietta-oh",
+    "osm_id": "way/772026208",
+    "name": "Capitolium Mound",
+    "area_m2": 1831.8,
+    "label_lon": -81.4578385,
+    "label_lat": 39.4241655
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -91.1808614,
+       43.1649462
+      ],
+      [
+       -91.1807638,
+       43.1648648
+      ],
+      [
+       -91.1806487,
+       43.164725
+      ],
+      [
+       -91.1805999,
+       43.1646055
+      ],
+      [
+       -91.1804883,
+       43.1644351
+      ],
+      [
+       -91.1803349,
+       43.1642647
+      ],
+      [
+       -91.1803698,
+       43.164135
+      ],
+      [
+       -91.1804569,
+       43.164135
+      ],
+      [
+       -91.1806104,
+       43.164374
+      ],
+      [
+       -91.1807115,
+       43.1645749
+      ],
+      [
+       -91.1807672,
+       43.1646995
+      ],
+      [
+       -91.1808579,
+       43.1648369
+      ],
+      [
+       -91.1808962,
+       43.1649259
+      ],
+      [
+       -91.1808614,
+       43.1649462
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "site": "effigy-north-ia",
+    "osm_id": "way/780332687",
+    "name": "mound",
+    "area_m2": 1011.5,
+    "label_lon": -91.1806052,
+    "label_lat": 43.164505
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -91.1803349,
+       43.1639188
+      ],
+      [
+       -91.1804569,
+       43.1639468
+      ],
+      [
+       -91.1805267,
+       43.1639138
+      ],
+      [
+       -91.1805581,
+       43.1638375
+      ],
+      [
+       -91.1804883,
+       43.163779
+      ],
+      [
+       -91.1803663,
+       43.1637739
+      ],
+      [
+       -91.1803105,
+       43.1637917
+      ],
+      [
+       -91.1802756,
+       43.1638578
+      ],
+      [
+       -91.1803349,
+       43.1639188
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "site": "effigy-north-ia",
+    "osm_id": "way/780332688",
+    "name": "mound",
+    "area_m2": 318.9,
+    "label_lon": -91.1804205,
+    "label_lat": 43.1638858
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -91.1802931,
+       43.1637179
+      ],
+      [
+       -91.1804012,
+       43.1637179
+      ],
+      [
+       -91.1804291,
+       43.1636467
+      ],
+      [
+       -91.1804081,
+       43.1635628
+      ],
+      [
+       -91.1802861,
+       43.1635552
+      ],
+      [
+       -91.1801885,
+       43.1635908
+      ],
+      [
+       -91.1802164,
+       43.1636798
+      ],
+      [
+       -91.1802931,
+       43.1637179
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "site": "effigy-north-ia",
+    "osm_id": "way/780332689",
+    "name": "Mound",
+    "area_m2": 281.4,
+    "label_lon": -91.1803097,
+    "label_lat": 43.1636187
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -84.8065914,
+       34.1248115
+      ],
+      [
+       -84.8066692,
+       34.1248058
+      ],
+      [
+       -84.8067767,
+       34.1247869
+      ],
+      [
+       -84.8068613,
+       34.1247339
+      ],
+      [
+       -84.8069184,
+       34.1246676
+      ],
+      [
+       -84.8068567,
+       34.124484
+      ],
+      [
+       -84.8068041,
+       34.1244385
+      ],
+      [
+       -84.8067332,
+       34.1244063
+      ],
+      [
+       -84.8066486,
+       34.1244101
+      ],
+      [
+       -84.8065137,
+       34.1244537
+      ],
+      [
+       -84.8063993,
+       34.1245067
+      ],
+      [
+       -84.8063604,
+       34.1245654
+      ],
+      [
+       -84.8063833,
+       34.1246884
+      ],
+      [
+       -84.8064085,
+       34.1247604
+      ],
+      [
+       -84.8064816,
+       34.1247944
+      ],
+      [
+       -84.8065914,
+       34.1248115
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "site": "etowah-ga",
+    "osm_id": "way/1071144073",
+    "name": null,
+    "area_m2": 1761.5,
+    "label_lon": -84.8066356,
+    "label_lat": 34.1246165
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -84.8072958,
+       34.125476
+      ],
+      [
+       -84.807385,
+       34.1255669
+      ],
+      [
+       -84.807481,
+       34.1255896
+      ],
+      [
+       -84.807744,
+       34.1255858
+      ],
+      [
+       -84.807975,
+       34.1255574
+      ],
+      [
+       -84.8081351,
+       34.1254968
+      ],
+      [
+       -84.8082266,
+       34.1254306
+      ],
+      [
+       -84.8082563,
+       34.1253491
+      ],
+      [
+       -84.8082403,
+       34.1252337
+      ],
+      [
+       -84.8081946,
+       34.1250595
+      ],
+      [
+       -84.808126,
+       34.1248815
+      ],
+      [
+       -84.8080734,
+       34.1247793
+      ],
+      [
+       -84.8079956,
+       34.1247074
+      ],
+      [
+       -84.8079087,
+       34.1247168
+      ],
+      [
+       -84.8075428,
+       34.124785
+      ],
+      [
+       -84.8073187,
+       34.1248228
+      ],
+      [
+       -84.8072043,
+       34.1248834
+      ],
+      [
+       -84.8071654,
+       34.1249762
+      ],
+      [
+       -84.8071586,
+       34.1251068
+      ],
+      [
+       -84.807218,
+       34.1253378
+      ],
+      [
+       -84.8072958,
+       34.125476
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "site": "etowah-ga",
+    "osm_id": "way/1071144074",
+    "name": null,
+    "area_m2": 7887.4,
+    "label_lon": -84.8076993,
+    "label_lat": 34.1251702
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -84.8075684,
+       34.1241072
+      ],
+      [
+       -84.8076005,
+       34.1241631
+      ],
+      [
+       -84.8076342,
+       34.124191
+      ],
+      [
+       -84.807684,
+       34.1241963
+      ],
+      [
+       -84.807896,
+       34.124187
+      ],
+      [
+       -84.807949,
+       34.124171
+      ],
+      [
+       -84.8079731,
+       34.1241378
+      ],
+      [
+       -84.8079763,
+       34.124078
+      ],
+      [
+       -84.8079506,
+       34.1239091
+      ],
+      [
+       -84.8079346,
+       34.1238613
+      ],
+      [
+       -84.8078912,
+       34.1238214
+      ],
+      [
+       -84.8078061,
+       34.1238227
+      ],
+      [
+       -84.8076005,
+       34.1238533
+      ],
+      [
+       -84.8075588,
+       34.1238839
+      ],
+      [
+       -84.8075427,
+       34.1239211
+      ],
+      [
+       -84.8075475,
+       34.1239969
+      ],
+      [
+       -84.8075684,
+       34.1241072
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "site": "etowah-ga",
+    "osm_id": "way/1071144075",
+    "name": null,
+    "area_m2": 1426.6,
+    "label_lon": -84.8077627,
+    "label_lat": 34.1240375
+   }
+  }
+ ]
+}
