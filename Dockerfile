@@ -10,7 +10,9 @@ FROM condaforge/miniforge3:latest
 WORKDIR /opt/mayascan
 COPY environment.yml pyproject.toml README.md LICENSE ./
 COPY mayascan ./mayascan
-RUN mamba env update -n base -f environment.yml && mamba clean -afy && pdal --version
+RUN mamba env create -f environment.yml && mamba clean -afy
+ENV PATH=/opt/conda/envs/mayascan/bin:$PATH
+RUN pdal --version
 
 COPY app.py maya_scan.py ./
 COPY webapp ./webapp
