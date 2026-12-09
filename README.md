@@ -114,7 +114,7 @@ Candidates are reported down to 0.3 m of prominence. Use `--mound-min-prominence
 streamlit run app.py
 ```
 
-The app opens on the bundled demo tile with the **Mound prominence** preset. Click **Run MayaScan** in the sidebar, or choose **USGS 3DEP area** as the source and enter a bounding box.
+The app opens on the bundled demo tile with the **Mound prominence** preset. Click **Run MayaScan** in the sidebar, or choose **USGS 3DEP area** as the source and enter a bounding box. Boxes up to 50 km² and local folders of LAZ/LAS tiles run as tiled surveys, and their merged results open in the same review screens.
 
 ## Results
 
