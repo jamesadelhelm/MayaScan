@@ -10,7 +10,7 @@
 
 LiDAR is revealing earthworks under forest and farmland, from Maya platforms in Central America to mound groups across the United States, but someone still has to look through every square kilometer. MayaScan automates the first pass. Give it a bounding box and it downloads free USGS 3DEP LiDAR, builds a ground model, writes standard visualizations as GeoTIFFs, finds, measures and ranks raised features, and exports everything for QGIS, ArcGIS and the browser.
 
-> **Status: research prototype.** On 14 US mound sites held out while the detector was designed, the default settings find **54 of 80 mapped mounds (68%)**. Random candidates in the same number would find 9%. Most candidates are still not mapped mounds, and mounds on hillslopes are often missed. See [Results](#results).
+> **Status: research prototype.** On 14 US mound sites held out while the detector was designed, the default settings find **56 of 80 mapped mounds (70%)**. Random candidates in the same number would find 9%. Round mounds on hillslopes and ridge crests are now found too, but linear mounds on slopes are still mostly missed, and most candidates are not mapped mounds. See [Results](#results).
 
 ![MayaScan mound outlines over a hillshade at Moundville, Alabama](assets/moundville_detections.png)
 
@@ -21,7 +21,8 @@ LiDAR is revealing earthworks under forest and farmland, from Maya platforms in 
 - **Any US area in one command:** give a bounding box, and MayaScan picks the best USGS 3DEP dataset, streams only that area's ground points, and caches them
 - **Terrain views for interpretation:** hillshade, 16-direction hillshade, slope, sky-view factor, and positive and negative openness as GeoTIFFs
 - **End-to-end pipeline:** LAZ/LAS → DTM → mound candidates → clusters → reports, from one command
-- **Mound detection by prominence:** every summit is measured by how far the ground drops before it reaches higher ground, so mounds stand out and bluff edges and ridges do not; each candidate gets a traced footprint, area, shape and convexity
+- **Mound detection by prominence:** every summit is measured by how far the ground drops before it reaches higher ground, so mounds stand out and bluff edges and ridges do not
+- **Mounds on slopes:** a dome fitted above the local slope or ridge finds mounds that are not summits, such as rows of conical mounds on sloping ridge crests; each candidate gets a traced footprint, area and shape
 - **Benchmarked on real sites:** 188 mapped mounds at 27 US sites, with tuning and held-out test sites kept apart
 - **Input quality checks:** point density, DTM coverage, UTM zone boundaries, and height-normalized data that contains no topography
 - **Recall against chance:** every recall is reported next to what the same number of random candidates would score
@@ -41,9 +42,10 @@ LiDAR is revealing earthworks under forest and farmland, from Maya platforms in 
 | 2. Build the ground | Turn the point cloud into an elevation grid, optionally removing vegetation first | [`pointcloud.py`](mayascan/pointcloud.py) |
 | 3. Find summits | Take every local high point of the lightly smoothed ground | [`mounds.py`](mayascan/mounds.py) |
 | 4. Measure prominence | Find how far the ground drops from each summit before it joins higher ground; ridges and bluff spurs score near zero | [`mounds.py`](mayascan/mounds.py) |
-| 5. Outline and rank | Trace each footprint at half its prominence, measure its shape, and rank by prominence | [`mounds.py`](mayascan/mounds.py) |
-| 6. Group | Cluster nearby candidates | [`clustering.py`](mayascan/clustering.py) |
-| 7. Report | Write maps, terrain views, GIS files, and reports for a person to review | [`exports.py`](mayascan/exports.py), [`html_report.py`](mayascan/html_report.py) |
+| 5. Fit domes | Fit a dome plus a curved surface around every point; keep domes that stand out cleanly from slopes and ridges | [`mounds.py`](mayascan/mounds.py) |
+| 6. Outline and rank | Trace each footprint at half its height, measure its shape, and rank by height | [`mounds.py`](mayascan/mounds.py) |
+| 7. Group | Cluster nearby candidates | [`clustering.py`](mayascan/clustering.py) |
+| 8. Report | Write maps, terrain views, GIS files, and reports for a person to review | [`exports.py`](mayascan/exports.py), [`html_report.py`](mayascan/html_report.py) |
 
 The original Local Relief Model detector is still available with `--detector lrm`.
 
@@ -105,29 +107,42 @@ The app opens on the bundled demo tile with the **Mound prominence** preset. Cli
 
 | Held-out test sites (14 sites, 80 mounds) | Found | Chance |
 |---|---|---|
-| Top 10 candidates per km² | 33/80 = 41% | 2% |
-| Top 25 candidates per km² | 44/80 = 55% (95% CI 41–68%) | 5% |
-| Default output (348 candidates, ~38 per km²) | 54/80 = 68% | 9% |
+| Top 10 candidates per km² | 32/80 = 40% | 2% |
+| Top 25 candidates per km² | 50/80 = 62% (95% CI 47–78%) | 5% |
+| Default output (398 candidates, ~44 per km²) | 56/80 = 70% | 9% |
 | Original LRM detector, default output | 12/80 = 15% | 3% |
 
-On the tuning sites the default output finds 57 of 97 (59%, chance 10%). Results vary a lot by site: 13 of 15 mapped mounds at Moundville, but almost none of the hillside effigy mounds at Effigy Mounds National Monument.
+On the tuning sites the default output finds 59 of 97 (61%, chance 10%). Results vary a lot by site: 13 of 15 mapped mounds at Moundville, but 4 of 11 at Casper Bluff.
+
+**Mounds on slopes** ([details](docs/VALIDATION.md#mounds-on-slopes)): few mapped mounds sit on slopes, so synthetic mounds 8–16 m across were planted into the real DTMs of the tuning sites. Share found in the default output:
+
+| Slope | 0–3% | 3–7% | 7–12% | 12–20% | 20–35% |
+|---|---|---|---|---|---|
+| Summits only (previous version) | 83% | 46% | 15% | 3% | 0% |
+| With the dome fit (default) | 95% | 80% | 70% | 48% | 55% |
+
+On the held-out test sites the same comparison gives 43% → 83% on 3–7% slopes, 8% → 64% on 7–12%, 2% → 41% on 12–20% and 0% → 16% on 20–35%. The dome fit adds about 5 candidates per km². Planted linear mounds 28–66 m long gain nothing from it, and drop lower in the ranking.
+
+![Mound detections at Effigy Mounds National Monument](assets/effigy_detections.png)
+
+*Effigy Mounds National Monument, Iowa, with default settings. Blue: mounds found only by the dome fit, mostly rows of conical mounds along sloping ridge crests that the previous version missed. Orange: candidates found as summits. Green: mounds mapped in OpenStreetMap; none sits on a mound visible in this LiDAR, so the benchmark cannot credit these finds.*
 
 **Synthetic tile** (15 planted mounds, 8 m radius): 13/15 found with 1 false positive, against 9/15 for the original detector.
 
 ![Hillshade, sky-view factor and negative openness at Effigy Mounds](assets/views_effigy.png)
 
-*Terrain views from `mayascan --bbox` at Effigy Mounds, where detection still fails. The rows of small dark dots in negative openness are mound groups on a ridge, which barely show in a standard hillshade. The views do not depend on the detector, so they still help a person find what it misses.*
+*Terrain views of the same area. The rows of small dark dots in negative openness are the mound rows. The views do not depend on the detector, so they help a person check its candidates and find what it misses.*
 
 An audit of this project retracted two of its own earlier claims: a "100% recall" result that chance could explain, and a Belize demo built on tiles that turned out to contain no topography. Both problems now have automated checks. The full account is in [docs/VALIDATION.md](docs/VALIDATION.md).
 
 ## Limitations
 
 - Candidates are terrain anomalies, not confirmed sites. Expert review and field verification are always required.
-- Most candidates are not mounds. At the default output about one in six is a mapped mound; the rest are natural knolls, levee and road ends, spoil piles, house pads, and mounds nobody has mapped.
-- Mounds on hillslopes and ridges lose prominence and are often missed. A 1 m mound keeps about 0.65 m of prominence on a 2% grade and 0.3 m on a 6% grade.
+- Most candidates are not mounds. At the default output about one in seven is a mapped mound; the rest are natural knolls, levee and road ends, spoil piles, house pads, and mounds nobody has mapped.
+- Linear and effigy mounds on hillslopes are still mostly missed: the dome fit that finds round mounds on slopes uses a round template.
 - The benchmark's answer key is OpenStreetMap, not a survey. Some markers are misplaced or mark mounds that are gone, and unmapped mounds count against the detector.
 - Performance on Maya sites is unmeasured.
-- The score is prominence in meters. It ranks candidates; it is not a probability.
+- The score is a height in meters (prominence or fitted dome height). It ranks candidates; it is not a probability.
 - Each tile is processed alone, so features on tile edges can be missed.
 - The 3DEP download covers the United States and its territories only. Outside it, bring your own LAZ/LAS.
 
@@ -142,6 +157,7 @@ pytest                        # unit and end-to-end tests
 pytest -m "not integration"   # skip tests that need PDAL
 python benchmarks/run_synthetic.py
 python benchmarks/us_mounds.py --split test   # downloads about 400 MB of 3DEP data on first run
+python benchmarks/slope_mounds.py --split tune # planted mounds by slope class
 ```
 
 ```

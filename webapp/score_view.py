@@ -59,7 +59,11 @@ def run_detector(run_params_data: dict | None) -> str:
 
 def score_formula_readable(run_params_data: dict | None) -> tuple[str, pd.DataFrame]:
     if run_detector(run_params_data) == "prominence":
-        readable = "Score = prominence (m)\n  how far the ground drops from the summit before it joins higher ground"
+        readable = (
+            "Score = max(prominence, dome height) (m)\n"
+            "  prominence: how far the ground drops from the summit before it joins higher ground\n"
+            "  dome height: height of a dome fitted above the slope around it, when it fits cleanly"
+        )
         rows = [{
             "Component": "Prominence",
             "Exponent": 1.0,

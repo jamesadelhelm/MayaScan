@@ -72,6 +72,7 @@ _OVERRIDES = {
     "view_radius_m": "view_radius_m",
     "detector": "detector",
     "mound_min_prominence": "mound_min_prominence_m",
+    "mound_dome_fit": "mound_dome_fit",
 }
 
 
@@ -125,7 +126,8 @@ def build_parser() -> argparse.ArgumentParser:
         "--detector",
         choices=DETECTORS,
         default=None,
-        help="prominence (default): convexity peaks ranked by height above their saddle. "
+        help="prominence (default): summits ranked by height above their saddle, plus mounds on slopes "
+        "found by fitting a dome. "
         "lrm: the original local-relief threshold detector; the threshold, consensus, density, "
         "shape-filter and score options below apply only to it",
     )
@@ -133,7 +135,16 @@ def build_parser() -> argparse.ArgumentParser:
         "--mound-min-prominence",
         type=arg_nonnegative_float,
         default=None,
-        help="Report candidates that stand at least this many meters above their saddle (default 0.3)",
+        help="Report candidates that stand at least this many meters above their saddle, or above the "
+        "surface fitted around them (default 0.3)",
+    )
+    detect.add_argument(
+        "--mound-dome-fit",
+        type=arg_nonnegative_float,
+        default=None,
+        help="How cleanly a dome must stand out from the ground around it to count as a mound on a slope: "
+        "its height divided by the roughness of the fit (default 6). Lower finds more, with more false "
+        "positives; 0 turns dome detection off",
     )
 
     # knobs

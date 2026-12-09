@@ -15,9 +15,16 @@
      - A bluff spur or ridge nose connects straight back to higher ground, so its prominence is near zero. This is what separates mounds from the bluff edges that dominate a local relief model.
      - A cheap check discards summits that cannot reach the minimum prominence before the full measurement.
    - **Footprint.** The footprint is the contour at half the prominence, traced at sub-pixel accuracy. It is exported as a polygon, and its area, elongation, compactness and solidity are recorded.
-   - **Convexity.** Each candidate also records its convexity: the mean height of the summit above the midpoints of opposite points *r* meters away, over 8 orientations, at the scale *r* (3–60 m) where it is largest. Convexity is zero on any plane, so it describes the bump independently of the slope it sits on. It is descriptive only and does not affect ranking.
-   - **Output.** Candidates with prominence ≥ `--mound-min-prominence` (default 0.3 m) are reported, ranked by prominence. A density raster of their footprints feeds clustering.
-   - **Limits.** Prominence shrinks on hillslopes. A 1 m, 10 m-wide mound keeps about 0.65 m on a 2% grade and 0.3 m on 6%, and small mounds on steeper ground are not summits at all. See [VALIDATION.md](VALIDATION.md) for what this costs on real sites.
+   - **Why summits are not enough.** Prominence shrinks on hillslopes and ridge crests, because the saddle on the uphill side rises. A 1 m, 10 m-wide mound keeps about 0.65 m on a 2% grade and 0.3 m on 6%, and a small mound on steeper ground is not a summit at all.
+   - **Dome fit.** Around every cell, a quadratic surface plus a round dome is fitted by least squares within 2.5 dome radii, for dome radii of 3, 4, 6, 8 and 11 m:
+
+     z = a + bx + cy + dx² + exy + fy² + H · cos²(πr / 2R) for r < R
+
+     The quadratic absorbs the slope, ridge or valley the mound sits on, and H is the mound's height above it. Each coefficient is a correlation with a fixed kernel, so the whole raster is fitted with seven FFT correlations per radius. For each cell, the radius with the largest t-statistic of H is kept.
+   - **Accepting a dome.** A dome counts only if H is at least `--mound-dome-fit` (default 6) times the residual standard deviation of the fit. Bluff edges, gully heads, tree throws and rough ground fit the template poorly and fail this test. A smooth mound on a slope passes it easily. Local maxima of H that pass, and are at least 12 m from nodata and the edge, are dome peaks.
+   - **Merging.** A dome peak within 8 m of a summit describes the same mound: the summit records the dome height. Other dome peaks become new candidates, marked `detected_by = dome`, outlined at half their height above a quadratic fitted to the ring outside the dome.
+   - **Score and output.** The score is the larger of prominence and accepted dome height, in meters. Candidates scoring ≥ `--mound-min-prominence` (default 0.3 m) are reported, highest first. Every candidate also records its fitted dome height and radius. A density raster of the footprints feeds clustering.
+   - **Limits.** The template is round. Linear and effigy mounds longer than about 25 m on slopes fit it poorly and are still usually missed. On level ground, prominence does the work and the dome fit adds little. See [VALIDATION.md](VALIDATION.md).
 
 4. **Original detector (`--detector lrm`).** Kept for comparison and for tiles where it was tuned:
    - **Local Relief Model:** a broad Gaussian-smoothed surface is subtracted from a narrower one, across several scale pairs (small 1–2 px, large 8–16 px), keeping the maximum at each pixel. The max-fusion operator is not published in peer-reviewed literature.
@@ -37,7 +44,7 @@
 
 ## Scoring
 
-With the default detector, **score = prominence in meters**. It is a physical height, comparable across runs and sites. A high score means a tall, isolated rise, which may be a mound, a natural knoll, a spoil pile or a building pad.
+With the default detector, **score = the larger of prominence and accepted dome height, in meters**. It is a physical height, comparable across runs and sites. A high score means a tall, isolated rise, which may be a mound, a natural knoll, a spoil pile or a building pad.
 
 The LRM detector ranks candidates by a multiplicative score:
 
@@ -64,10 +71,11 @@ The Streamlit app shows a **Settings check** badge based on parameter-output che
 | Flag | Default | Effect |
 |---|---|---|
 | `--detector` | `prominence` | `lrm` switches to the original detector; the options below this table apply only to it. |
-| `--mound-min-prominence` | 0.3 m | Report summits at least this high above their saddle. 0.2 finds lower mounds and more noise; 0.5 gives a short list of clear features. |
+| `--mound-min-prominence` | 0.3 m | Report candidates scoring at least this much (prominence or dome height). 0.2 finds lower mounds and more noise; 0.5 gives a short list of clear features. |
+| `--mound-dome-fit` | 6 | How cleanly a dome must stand out from the fit around it to count as a mound on a slope. 5 finds slightly more; 8 fewer and cleaner; 0 turns the dome fit off. |
 | `--edge-buffer-m` | 10 m | Ignore summits this close to the tile edge. |
 
-Review candidates from the top of the ranking. On the benchmark, the top 10 per km² held 41% of mapped mounds and the default output 59–68%.
+Review candidates from the top of the ranking. On the benchmark, the top 10 per km² held 40% of mapped mounds and the default output 61–70%.
 
 ### Where to start with the LRM detector
 

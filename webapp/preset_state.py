@@ -34,6 +34,7 @@ def current_ui_config_snapshot() -> dict[str, object]:
     keys = [
         "cfg_detector",
         "cfg_mound_min_prominence",
+        "cfg_mound_dome_fit",
         "cfg_pos_thresh",
         "cfg_min_density",
         "cfg_density_sigma",

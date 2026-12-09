@@ -49,6 +49,7 @@ def build_cmd(
     validate_match_radius_m: float = 25.0,
     detector: str = "prominence",
     mound_min_prominence: float = 0.3,
+    mound_dome_fit: float = 6.0,
 ):
     cmd = [sys.executable, str(SCRIPT_PATH)]
     cmd += list(source_args)  # ["-i", path] or ["--bbox", box]
@@ -78,6 +79,7 @@ def build_cmd(
     cmd += ["--detector", detector]
     if detector == "prominence":
         cmd += ["--mound-min-prominence", str(mound_min_prominence)]
+        cmd += ["--mound-dome-fit", str(mound_dome_fit)]
         cmd += ["--edge-buffer-m", str(edge_buffer_m)]
     else:
         if pos_thresh.strip():

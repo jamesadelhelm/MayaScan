@@ -93,13 +93,16 @@ def write_html_report(
 
     if params.detector == "prominence":
         settings_note = (
-            f"detector: <b>prominence</b> &nbsp;|&nbsp; min prominence: <b>{params.mound_min_prominence_m:.2f} m</b>"
+            f"detector: <b>prominence</b> &nbsp;|&nbsp; min score: <b>{params.mound_min_prominence_m:.2f} m</b>"
+            f" &nbsp;|&nbsp; dome fit: <b>{'off' if params.mound_dome_fit <= 0 else f'{params.mound_dome_fit:g}'}</b>"
         )
         score_card = """<details class='card' style='margin-top:14px'>
   <summary>Score</summary>
   <p class='small' style='margin:10px 0 4px 0'>
-    <b>Score = prominence (m)</b>: how far the ground drops from the feature's top before it joins higher ground.
-    A mound on level ground scores close to its height; bluff spurs and ridge noses score near zero.
+    <b>Score (m)</b> = the larger of two heights. <i>Prominence</i>: how far the ground drops from the feature's top
+    before it joins higher ground; a mound on level ground scores close to its height, and bluff spurs and ridge
+    noses score near zero. <i>Dome height</i>: the height of a round dome fitted above the slope or ridge around it,
+    counted only when the dome stands out cleanly from the ground; it finds mounds on hillslopes, where prominence is small.
   </p>
   <p class='small'>
     Every summit of the DTM is measured. On mapped mounds at 26 US sites this found several times as many
@@ -276,6 +279,7 @@ KML labels: top <b>{params.kml_label_top_n}</b>
     <div class='metric-chip'><span class='mk'>peak (m)</span><span class='mv'>{c.peak_relief_m:.2f}</span></div>
     <div class='metric-chip'><span class='mk'>support</span><span class='mv'>{c.consensus_support}</span></div>
     <div class='metric-chip'><span class='mk'>prominence (m)</span><span class='mv'>{c.prominence_m:.2f}</span></div>
+    {"" if c.dome_m is None else f"<div class='metric-chip'><span class='mk'>dome (m)</span><span class='mv'>{c.dome_m:.2f}</span></div>"}
     <div class='metric-chip'><span class='mk'>area (m²)</span><span class='mv'>{c.area_m2:.0f}</span></div>
     <div class='metric-chip'><span class='mk'>extent</span><span class='mv'>{c.extent:.2f}</span></div>
     <div class='metric-chip'><span class='mk'>aspect</span><span class='mv'>{c.aspect:.2f}</span></div>

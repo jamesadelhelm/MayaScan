@@ -4,8 +4,6 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Tuple
 
-from mayascan.mounds import DEFAULT_SCALES_M
-
 DETECTORS = ("prominence", "lrm")
 
 
@@ -23,11 +21,12 @@ class Params:
     smrf_window: float = 16.0
 
     # Mound detector. "prominence" ranks summits by how far they stand above the
-    # saddle joining them to higher ground (see mayascan/mounds.py).
+    # saddle joining them to higher ground, and adds mounds on slopes found by
+    # fitting a dome on a quadratic surface (see mayascan/mounds.py).
     # "lrm" is the original local-relief-threshold detector configured below.
     detector: str = "prominence"
     mound_min_prominence_m: float = 0.3
-    mound_scales_m: Tuple[float, ...] = DEFAULT_SCALES_M
+    mound_dome_fit: float = 6.0  # dome height / fit roughness needed; 0 turns dome detection off
 
     # Multi-scale LRM sigmas (pixels)
     lrm_sigmas_small: Tuple[float, ...] = (1.0, 2.0)

@@ -204,7 +204,23 @@ def render_sidebar() -> SimpleNamespace:
             step=0.05,
             key="cfg_mound_min_prominence",
             disabled=detector != "prominence",
-            help="Report summits that stand at least this high above their saddle. Lower finds smaller mounds and more noise.",
+            help=(
+                "Report candidates that stand at least this high above their saddle, or above the slope fitted "
+                "around them. Lower finds smaller mounds and more noise."
+            ),
+        )
+        mound_dome_fit = st.number_input(
+            "Mounds on slopes: dome fit",
+            min_value=0.0,
+            max_value=50.0,
+            step=0.5,
+            key="cfg_mound_dome_fit",
+            disabled=detector != "prominence",
+            help=(
+                "Finds mounds on hillslopes and ridge crests by fitting a dome above the surrounding slope. "
+                "A dome counts when its height is at least this many times the roughness of the fit. "
+                "Lower finds more, with more false positives; 0 turns it off."
+            ),
         )
         edge_buffer_m = st.number_input(
             "Tile-edge exclusion buffer (m)",
@@ -541,6 +557,7 @@ def render_sidebar() -> SimpleNamespace:
         min_peak=min_peak,
         min_prominence=min_prominence,
         mound_min_prominence=mound_min_prominence,
+        mound_dome_fit=mound_dome_fit,
         min_samples=min_samples,
         min_solidity=min_solidity,
         min_spacing_m=min_spacing_m,

@@ -63,9 +63,10 @@ def write_report_md(
     md.append(f"- detector: **{params.detector}**")
     if params.detector == "prominence":
         md.append(f"- min prominence: **{params.mound_min_prominence_m:.2f} m**")
-        md.append(f"- convexity scales: {', '.join(f'{s:g}' for s in params.mound_scales_m)} m")
+        fit = f"height ≥ {params.mound_dome_fit:g} × fit roughness" if params.mound_dome_fit > 0 else "off"
+        md.append(f"- dome fit for mounds on slopes: {fit}")
         md.append(f"- edge buffer: {params.edge_buffer_m:.1f} m")
-        md.append("- score: prominence in meters")
+        md.append("- score: prominence or accepted dome height in meters, whichever is larger")
     else:
         md.append(f"- pos_relief_threshold: **{pos_thresh:.4f} m** (spec: `{params.pos_relief_threshold_spec}`)")
         md.append(f"- min_region_pixels: **{params.min_region_pixels}**")
@@ -99,19 +100,21 @@ def write_report_md(
     md.append("## Top candidates")
     md.append("")
     if params.detector == "prominence":
-        md.append("| rank | cand_id | prominence(m) | convexity(m) | scale(m) | footprint(m²) | elongation | compactness | cluster | lon | lat |")
-        md.append("|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|")
+        md.append("| rank | cand_id | score(m) | prominence(m) | dome(m) | found by | footprint(m²) | elongation | compactness | cluster | lon | lat |")
+        md.append("|---:|---:|---:|---:|---:|---|---:|---:|---:|---:|---:|---:|")
         for i, c in enumerate(top, start=1):
             md.append(
-                f"| {i} | {c.cand_id} | {c.prominence_m:.2f} | {c.mean_relief_m:.2f} | {c.scale_m or 0:g} | "
+                f"| {i} | {c.cand_id} | {c.score:.2f} | {c.prominence_m:.2f} | {c.dome_m or 0:.2f} | {c.detected_by or ''} | "
                 f"{c.area_m2:.0f} | {c.aspect:.2f} | {c.compactness:.2f} | {c.cluster_id} | {c.lon:.6f} | {c.lat:.6f} |"
             )
         md.append("")
         md.append("## Notes")
         md.append("- Prominence = how far the ground drops from the feature's top before it joins higher ground.")
         md.append("  Mounds on level ground score close to their height; bluff spurs and ridge noses score near zero.")
-        md.append("- Convexity = mean height above the midpoints of opposite points at the detection scale.")
-        md.append("- Footprint = the contour at half the prominence; it is exported as a polygon in `candidates.gpkg`.")
+        md.append("- Dome = height of the best-fitting round dome (radius 3–11 m) above a quadratic surface fitted around it.")
+        md.append("  It finds mounds on slopes and ridge crests, where prominence is small. Found by `dome` means only the dome fit found it.")
+        md.append("- Score = the larger of prominence and the dome height (when the dome fits well), in meters.")
+        md.append("- Footprint = the contour at half the score; it is exported as a polygon in `candidates.gpkg`.")
         md.append("- Elongation = square root of the footprint's principal-axis variance ratio (1 = round).")
         md.append("- Clustering/distances are done in **meters** (auto-UTM if source CRS is geographic).")
         md.append("")

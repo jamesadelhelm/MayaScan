@@ -144,6 +144,7 @@ PRESET_VALUES[PRESET_MIXED] = {
 for _name, _values in PRESET_VALUES.items():
     _values.setdefault("cfg_detector", "lrm")
     _values.setdefault("cfg_mound_min_prominence", 0.30)
+    _values.setdefault("cfg_mound_dome_fit", 6.0)
 PRESET_VALUES = {
     PRESET_MOUNDS: {**PRESET_VALUES[PRESET_BALANCED], "cfg_detector": "prominence"},
     **PRESET_VALUES,

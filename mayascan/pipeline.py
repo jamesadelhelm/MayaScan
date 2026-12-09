@@ -257,7 +257,7 @@ def _candidate_from_mound(
         px_x=m.col,
         px_y=m.row,
         peak_relief_m=m.prominence_m,
-        mean_relief_m=m.convexity_m,
+        mean_relief_m=m.dome_m,
         area_m2=m.area_m2,
         density=float(density[row, col]),
         extent=shape["extent"],
@@ -269,14 +269,16 @@ def _candidate_from_mound(
         peak_offset_ratio=math.hypot(m.peak_row - m.row, m.peak_col - m.col) / math.sqrt(area_px),
         width_m=shape["width_m"],
         height_m=shape["height_m"],
-        score=m.prominence_m,
+        score=m.score_m,
         lon=float(lon),
         lat=float(lat),
         bbox_px_x0=x0,
         bbox_px_y0=y0,
         bbox_px_x1=x1,
         bbox_px_y1=y1,
-        scale_m=m.scale_m,
+        dome_m=m.dome_m,
+        dome_radius_m=m.dome_radius_m,
+        detected_by=m.source,
         footprint_rc=m.footprint_ring(),
     )
 
@@ -285,13 +287,14 @@ def _find_mounds_by_prominence(
     terrain: Terrain, out_dir: Path, to_lonlat: Transformer, params: Params
 ) -> Detections:
     settings = MoundSettings(
-        scales_m=tuple(params.mound_scales_m),
         min_prominence_m=float(params.mound_min_prominence_m),
+        min_dome_fit=float(params.mound_dome_fit),
         edge_buffer_m=float(params.edge_buffer_m),
     )
     mounds = detect_mounds(terrain.dtm, float(terrain.res_m), settings)
     LOG.info(
-        "Prominence detector: %d summits with prominence >= %.2f m", len(mounds), settings.min_prominence_m,
+        "Prominence detector: %d candidates scoring >= %.2f m (%d found only by the dome fit)",
+        len(mounds), settings.min_prominence_m, sum(m.source == "dome" for m in mounds),
     )
 
     footprints = np.zeros(terrain.dtm.shape, dtype=np.int32)

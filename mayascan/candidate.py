@@ -35,8 +35,12 @@ class Candidate:
     bbox_px_y0: int = 0
     bbox_px_x1: int = 0
     bbox_px_y1: int = 0
-    # Prominence detector only: the scale (m) of strongest convexity, and the
-    # half-height contour as a closed ring of (row, col) pixel-center coordinates.
-    scale_m: Optional[float] = None
+    # Prominence detector only: height (m) and radius (m) of the dome fitted on
+    # the local quadratic surface, which detection found the candidate ("summit"
+    # or "dome"), and the half-height contour as a closed ring of (row, col)
+    # pixel-center coordinates.
+    dome_m: Optional[float] = None
+    dome_radius_m: Optional[float] = None
+    detected_by: Optional[str] = None
     footprint_rc: Optional[List[Tuple[float, float]]] = None
 
