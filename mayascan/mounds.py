@@ -167,16 +167,41 @@ def dome_fit(z: np.ndarray, radius_px: float) -> Tuple[np.ndarray, np.ndarray, n
     return height.astype(np.float32), t.astype(np.float32), sigma.astype(np.float32)
 
 
-def best_dome(z: np.ndarray, res_m: float, radii_m: Sequence[float]) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
+def outside_data(valid: np.ndarray) -> np.ndarray:
+    """Nodata cells connected to the raster border: beyond the edge of the survey, not gaps within it.
+
+    Treating these like the raster edge makes a place measure the same in one large
+    raster as near the edge of a survey tile, where the data ends inside the raster.
+    """
+    labels, n = ndi.label(~valid)
+    if n == 0:
+        return np.zeros(valid.shape, bool)
+    border = np.unique(np.concatenate([labels[0], labels[-1], labels[:, 0], labels[:, -1]]))
+    return np.isin(labels, border[border > 0])
+
+
+def _room(inside: np.ndarray) -> np.ndarray:
+    """Distance in cells from each cell to the nearest cell not ``inside``, or to just beyond the raster."""
+    return ndi.distance_transform_edt(np.pad(inside, 1, constant_values=False))[1:-1, 1:-1]
+
+
+def best_dome(
+    z: np.ndarray, res_m: float, radii_m: Sequence[float], inside: Optional[np.ndarray] = None
+) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
     """Per cell, the dome radius with the strongest fit: (height m, height / sigma, radius m).
 
-    Radii under 1.5 cells are skipped. The raster is extended past its edges by
-    point reflection, which continues any plane, so that fits near the edge see
-    terrain rather than the zeros the FFT would pad with. Large rasters are
-    fitted in overlapping row blocks to bound memory.
+    Radii under 1.5 cells are skipped. A radius counts at a cell only when its
+    whole fitting window lies inside the data (``inside``: the raster, less any
+    nodata reaching its border; small interior gaps are filled and allowed), so
+    no fit rests on terrain invented past the edge of the data, and a place gets
+    the same fit in one large raster as near the edge of a survey tile. Cells
+    where no window fits get zeros. (The raster is still extended past its
+    edges by point reflection, but only so the FFT has something to correlate.)
+    Large rasters are fitted in overlapping row blocks to bound memory.
     """
     radii = [r for r in radii_m if r / res_m >= 1.5]
     h, w = z.shape
+    room = _room(np.isfinite(z) if inside is None else inside)
     height = np.zeros(z.shape, np.float32)
     fit = np.zeros(z.shape, np.float32)
     radius = np.zeros(z.shape, np.float32)
@@ -191,7 +216,8 @@ def best_dome(z: np.ndarray, res_m: float, radii_m: Sequence[float]) -> Tuple[np
         best_t = np.full((r1 - r0, w), -np.inf, np.float32)
         for rm in radii:
             hh, tt, ss = (arr[pad:pad + r1 - r0, pad:pad + w] for arr in dome_fit(block, rm / res_m))
-            better = tt > best_t
+            fits = room[r0:r1] > _DOME_MARGIN * rm / res_m  # the window (cells within 2.5 R) is all data
+            better = (tt > best_t) & fits
             best_t[better] = tt[better]
             height[r0:r1][better] = hh[better]
             fit[r0:r1][better] = (hh / ss)[better]
@@ -223,17 +249,20 @@ def measure(
     window_m: float = 150.0,
     snap_m: float = 10.0,
     tol_m: float = 0.02,
+    outside: Optional[np.ndarray] = None,
 ) -> Mound:
     """Prominence and half-height footprint of the summit at (row, col).
 
     The summit first defers to the highest cell within ``snap_m``. Then, lowering
     a water level from the top, the summit's island "escapes" once it joins
-    higher ground or reaches the edge of a ``window_m`` half-width window;
-    prominence is the drop at that point, found by bisection.
+    higher ground or reaches the edge of a ``window_m`` half-width window, the
+    raster edge, or nodata beyond the edge of the data (``outside``); prominence
+    is the drop at that point, found by bisection.
     """
     rows, cols = _window(zs.shape, row, col, int(window_m / res_m))
     y0, x0 = rows.start, cols.start
     win = zs[rows, cols]
+    beyond = None if outside is None or not outside[rows, cols].any() else outside[rows, cols]
 
     snap = max(1, int(snap_m / res_m))
     srows, scols = _window(win.shape, row - y0, col - x0, snap)
@@ -249,6 +278,8 @@ def measure(
     def escaped(level: float) -> bool:
         isl = island(level)
         touches_edge = isl[0].any() or isl[-1].any() or isl[:, 0].any() or isl[:, -1].any()
+        if not touches_edge and beyond is not None:
+            touches_edge = bool((isl & beyond).any())
         return bool(touches_edge or win[isl].max() > z_top + 1e-4)
 
     if escaped(z_top - 1e-3):
@@ -330,15 +361,14 @@ def _dome_mound(z: np.ndarray, row: int, col: int, height: float, radius_px: flo
 def detect_mounds(dtm: np.ndarray, res_m: float, settings: MoundSettings = MoundSettings()) -> List[Mound]:
     """Mounds scoring at least ``settings.min_prominence_m``, highest score first."""
     valid = np.isfinite(dtm)
+    outside = outside_data(valid)
     z = fill_nodata(dtm.astype(np.float32))
-    zs = ndi.gaussian_filter(z, settings.smooth_m / res_m) if settings.smooth_m > 0 else z
+    # Edges are extended by their nearest values, as the nodata fill extends the edge of the data.
+    zs = ndi.gaussian_filter(z, settings.smooth_m / res_m, mode="nearest") if settings.smooth_m > 0 else z
 
-    # Summits: local maxima away from the raster edge and from nodata.
+    # Summits: local maxima away from the edge of the data and from gaps within it.
     usable = ndi.binary_erosion(valid, iterations=2, border_value=0)
-    edge = int(math.ceil(settings.edge_buffer_m / res_m))
-    if edge > 0:
-        usable[:edge] = usable[-edge:] = False
-        usable[:, :edge] = usable[:, -edge:] = False
+    usable &= _room(~outside) > int(math.ceil(settings.edge_buffer_m / res_m))
     summits = np.argwhere((zs == ndi.maximum_filter(zs, size=3)) & usable)
 
     quick_half = int(40.0 / res_m)
@@ -348,14 +378,14 @@ def detect_mounds(dtm: np.ndarray, res_m: float, settings: MoundSettings = Mound
         y, x = int(y), int(x)
         if not rises_at_least(zs, y, x, settings.min_prominence_m, quick_half):
             continue
-        m = measure(zs, y, x, res_m, settings.max_search_m, settings.window_m, settings.snap_m)
+        m = measure(zs, y, x, res_m, settings.max_search_m, settings.window_m, settings.snap_m, outside=outside)
         key = (m.peak_row, m.peak_col)
         if key in seen or m.prominence_m < settings.min_prominence_m:
             continue
         seen.add(key)
         found.append(m)
 
-    height, fit, radius = best_dome(z, res_m, settings.dome_radii_m)
+    height, fit, radius = best_dome(z, res_m, settings.dome_radii_m, ~outside)
     # Describe every summit by the dome fitted at its top.
     for m in found:
         m.dome_m = float(height[m.peak_row, m.peak_col])

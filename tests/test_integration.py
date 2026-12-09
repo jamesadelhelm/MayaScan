@@ -132,6 +132,24 @@ def test_files_in_feet_give_the_same_candidates_as_metres(tmp_path):
     meta = json.loads((runs / "mixed_folder" / "run_params.json").read_text())
     assert any("Reprojecting" in n for n in meta["conversions"])
 
+
+def test_a_survey_gives_exactly_the_candidates_of_one_run(tmp_path):
+    import csv
+
+    sample = REPO / "data" / "lidar" / "sample.laz"
+    folder, runs = tmp_path / "in", tmp_path / "runs"
+    folder.mkdir()
+    shutil.copy(sample, folder / sample.name)
+    run_scan(runs, "-i", str(sample), "--name", "single", "--no-html")
+    run_scan(runs, "-i", str(folder), "--name", "tiled", "--no-html", "--tile-km", "0.3", "--jobs", "2")
+
+    def rows(name):
+        keep = ("lon", "lat", "score", "prominence_m", "dome_m", "detected_by", "area_m2")
+        return sorted(tuple(r[k] for k in keep) for r in csv.DictReader((runs / name / "candidates.csv").open()))
+
+    single, tiled = rows("single"), rows("tiled")
+    assert len(single) > 20 and single == tiled  # six tiles with seams through the data, same answer
+
 def test_sample_tile_writes_all_outputs(tmp_path):
     run_scan(
         tmp_path, "-i", "data/lidar/sample.laz", "--name", "demo",

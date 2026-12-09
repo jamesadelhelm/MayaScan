@@ -10,7 +10,7 @@
 
 LiDAR is revealing earthworks under forest and farmland, from Maya platforms in Central America to mound groups across the United States, but someone still has to look through every square kilometer. MayaScan automates the first pass. Give it a bounding box and it downloads free USGS 3DEP LiDAR, builds a ground model, writes standard visualizations as GeoTIFFs, finds, measures and ranks raised features, and exports everything for QGIS, ArcGIS and the browser.
 
-> **Status: research prototype.** On 14 US mound sites held out while the detector was designed, the default settings find **56 of 80 mapped mounds (70%)**. Random candidates in the same number would find 9%. Round mounds on hillslopes and ridge crests are now found too, but linear mounds on slopes are still mostly missed, and most candidates are not mapped mounds. See [Results](#results).
+> **Status: research prototype.** On 14 US mound sites held out while the detector was designed, the default settings find **57 of 80 mapped mounds (71%)**. Random candidates in the same number would find 9%. Round mounds on hillslopes and ridge crests are now found too, but linear mounds on slopes are still mostly missed, and most candidates are not mapped mounds. See [Results](#results).
 
 ![MayaScan mound outlines over a hillshade at Moundville, Alabama](assets/moundville_detections.png)
 
@@ -125,26 +125,26 @@ The app opens on the bundled demo tile with the **Mound prominence** preset. Cli
 | Held-out test sites (14 sites, 80 mounds) | Found | Chance |
 |---|---|---|
 | Top 10 candidates per km² | 32/80 = 40% | 2% |
-| Top 25 candidates per km² | 50/80 = 62% (95% CI 47–78%) | 5% |
-| Default output (398 candidates, ~44 per km²) | 56/80 = 70% | 9% |
+| Top 25 candidates per km² | 51/80 = 64% (95% CI 49–79%) | 5% |
+| Default output (365 candidates, ~40 per km²) | 57/80 = 71% | 9% |
 | Original LRM detector, default output | 12/80 = 15% | 3% |
 
-On the tuning sites the default output finds 59 of 97 (61%, chance 10%). Results vary a lot by site: 13 of 15 mapped mounds at Moundville, but 4 of 11 at Casper Bluff.
+On the tuning sites the default output finds 61 of 97 (63%, chance 10%). The test sites have now been scored six times, each time after a change was settled on the tuning sites ([details](docs/VALIDATION.md#tuning-and-testing)). Results vary a lot by site: 13 of 15 mapped mounds at Moundville, but 4 of 11 at Casper Bluff.
 
 **Mounds on slopes** ([details](docs/VALIDATION.md#mounds-on-slopes)): few mapped mounds sit on slopes, so synthetic mounds 8–16 m across were planted into the real DTMs of the tuning sites. Share found in the default output:
 
 | Slope | 0–3% | 3–7% | 7–12% | 12–20% | 20–35% |
 |---|---|---|---|---|---|
-| Summits only (previous version) | 83% | 46% | 15% | 3% | 0% |
-| With the dome fit (default) | 95% | 80% | 70% | 48% | 55% |
+| Summits only (previous version) | 83% | 37% | 4% | 5% | 4% |
+| With the dome fit (default) | 94% | 80% | 61% | 56% | 39% |
 
-On the held-out test sites the same comparison gives 43% → 83% on 3–7% slopes, 8% → 64% on 7–12%, 2% → 41% on 12–20% and 0% → 16% on 20–35%. The dome fit adds about 5 candidates per km². Planted linear mounds 28–66 m long gain nothing from it, and drop lower in the ranking.
+On the held-out test sites the same comparison gives 45% → 78% on 3–7% slopes, 11% → 68% on 7–12%, 2% → 39% on 12–20% and 3% → 30% on 20–35%. The dome fit adds about 6 candidates per km². Planted linear mounds 28–66 m long gain nothing from it, and drop lower in the ranking.
 
 ![Mound detections at Effigy Mounds National Monument](assets/effigy_detections.png)
 
 *Effigy Mounds National Monument, Iowa, with default settings. Blue: mounds found only by the dome fit, mostly rows of conical mounds along sloping ridge crests that the previous version missed. Orange: candidates found as summits. Green: mounds mapped in OpenStreetMap; none sits on a mound visible in this LiDAR, so the benchmark cannot credit these finds.*
 
-**Synthetic tile** (15 planted mounds, 8 m radius): 13/15 found with 1 false positive, against 9/15 for the original detector.
+**Synthetic tile** (15 planted mounds, 8 m radius): 13/15 found with no false positives, against 9/15 for the original detector.
 
 ![Hillshade, sky-view factor and negative openness at Effigy Mounds](assets/views_effigy.png)
 

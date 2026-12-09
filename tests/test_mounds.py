@@ -37,17 +37,37 @@ def test_dome_fit_is_zero_on_a_steep_plane_and_curved_ground():
     assert np.abs(height[30:-30, 30:-30]).max() < 1e-3
 
 
-def test_dome_fit_reaches_the_raster_edge_and_is_the_same_in_row_blocks(monkeypatch):
+def test_dome_fit_uses_only_windows_on_data_and_is_the_same_in_row_blocks(monkeypatch):
     import mayascan.mounds as mounds
 
     y, x = grid()
-    ground = 40.0 + 0.2 * x + 0.1 * y + dome(y, x, 8, 100, 0.6, 5.0) + noise()
-    height, fit, _ = best_dome(ground, 1.0, (4.0, 6.0))
-    assert height[8, 100] == pytest.approx(0.6, abs=0.06)  # a mound 8 m from the edge
-    assert np.abs(height[30:, :]).max() < 0.1  # no false relief from the edge
+    ground = 40.0 + 0.2 * x + 0.1 * y + dome(y, x, 8, 60, 0.6, 4.0) + dome(y, x, 16, 140, 0.6, 4.0) + noise()
+    height, fit, radius = best_dome(ground, 1.0, (4.0, 6.0))
+    assert height[8, 60] == 0.0  # 8 m from the edge no window fits: nothing is invented past the edge
+    assert height[16, 140] == pytest.approx(0.6, abs=0.06) and radius[16, 140] == 4.0  # a 10 m window fits
+    assert np.abs(height[30:, :]).max() < 0.1
     monkeypatch.setattr(mounds, "_BLOCK_ROWS", 37)
     blocked, _, _ = best_dome(ground, 1.0, (4.0, 6.0))
     assert np.abs(blocked - height).max() < 1e-4
+
+
+def test_dome_fit_does_not_depend_on_where_the_raster_or_its_data_ends():
+    y, x = grid()
+    ground = 40.0 + 0.3 * x - 0.1 * y + 0.001 * (x - 90) ** 2 + dome(y, x, 100, 40, 0.5, 6.0) + noise()
+    radii = (3.0, 4.0, 6.0, 8.0)
+    full = best_dome(ground, 1.0, radii)
+    cut = best_dome(ground[:, 20:], 1.0, radii)  # the raster ends 20 m west of the mound
+    holed = ground.copy()
+    holed[:, :20] = np.nan  # the same edge as a band of nodata, as in a survey tile
+    filled = best_dome(fill_nodata(holed), 1.0, radii, inside=np.isfinite(holed))
+    # A raster edge and a band of nodata are treated alike.
+    for b, c in zip(cut, filled):
+        assert np.allclose(b, c[:, 20:], atol=1e-4)
+    # Wherever the same radius wins, the cut raster gives the full raster's answer.
+    assert cut[0][100, 20] == pytest.approx(0.5, abs=0.06)  # the mound is still found, by a window that fits
+    same = (cut[2] == full[2][:, 20:]) & (cut[2] > 0)
+    assert same.mean() > 0.5
+    assert np.allclose(cut[0][same], full[0][:, 20:][same], atol=1e-3)
 
 
 def test_dome_fit_measures_a_mound_on_a_slope():
@@ -178,3 +198,23 @@ def test_fill_nodata():
     assert np.isfinite(fill_nodata(a)).all()
     with pytest.raises(ValueError):
         fill_nodata(np.full((3, 3), np.nan, dtype=np.float32))
+
+
+def test_detection_is_the_same_where_the_raster_ends_and_where_the_data_ends():
+    y, x = grid()
+    rng = np.random.default_rng(3)
+    ground = 30.0 + 0.01 * x + 2.0 * np.sin(y / 23.0) + noise(0.02, 4)
+    for _ in range(25):  # mounds and domes everywhere, some close to the western edge
+        r, c = rng.uniform(15, SIZE - 15, 2)
+        ground += dome(y, x, r, c, rng.uniform(0.3, 1.0), rng.uniform(3, 7))
+    ground += dome(y, x, 108, 46, 0.8, 4.0)  # a summit 6 m from the edge of the data, on level ground
+    ground += dome(y, x, 170, 58, 0.6, 5.0)  # a mound on the slope 18 m from it
+    ground[60:64, 90:95] = np.nan  # a gap inside the data stays a gap in both
+    cut = ground[:, 40:]
+    padded = ground.copy()
+    padded[:, :40] = np.nan  # the same edge of the data, as in a survey tile with overlap
+    a = detect_mounds(cut, 1.0)
+    b = detect_mounds(padded, 1.0)
+    key = lambda m: (m.peak_row, m.peak_col, round(m.prominence_m, 4), round(m.dome_m, 4), m.source)  # noqa: E731
+    assert len(a) > 10
+    assert sorted(key(m) for m in a) == sorted((r, c - 40, p, d, s) for r, c, p, d, s in map(key, b))

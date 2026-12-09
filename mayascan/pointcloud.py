@@ -101,6 +101,24 @@ def check_point_cloud_density(laz_path: Path, dtm_resolution_m: float, ground_on
     return density
 
 
+def snapped_bounds(laz_path: Path, resolution_m: float) -> Optional[Tuple[float, float, float, float]]:
+    """The file's header extent, padded by a cell and snapped outward to multiples of the resolution.
+
+    Headers are often rounded (a file whose points start at 647559.98 may say
+    647560), so the extent is widened by one cell on every side; the extra cells
+    are nodata where there are no points. Returns None if the header is unreadable.
+    """
+    import math
+
+    try:
+        x0, y0, x1, y1 = read_header(laz_path).extent
+    except RuntimeError:
+        return None
+    r = float(resolution_m)
+    return (math.floor(x0 / r) * r - r, math.floor(y0 / r) * r - r,
+            (math.floor(x1 / r) + 2) * r, (math.floor(y1 / r) + 2) * r)
+
+
 def build_dtm_from_laz(
     laz_path: Path,
     out_dtm_tif: Path,
@@ -120,7 +138,9 @@ def build_dtm_from_laz(
 
     ``bounds`` (min_x, min_y, max_x, max_y), multiples of the resolution, fixes
     the grid: the raster then covers exactly that rectangle, so DTMs of
-    neighbouring tiles line up cell for cell.
+    neighbouring tiles line up cell for cell. Without it the file's extent is
+    snapped outward to whole cells, so every DTM of the same area shares one grid
+    whatever the exact coordinates of its outermost points.
     """
     if not laz_path.exists():
         raise FileNotFoundError(
@@ -130,6 +150,8 @@ def build_dtm_from_laz(
 
     tmp_dir.mkdir(parents=True, exist_ok=True)
     in_path = laz_path
+    if bounds is None:
+        bounds = snapped_bounds(laz_path, resolution_m)
 
     if try_smrf:
         smrf_out = tmp_dir / "ground_smrf.las"
@@ -166,6 +188,12 @@ def build_dtm_from_laz(
             "type": "writers.gdal",
             "filename": str(out_dtm_tif),
             "resolution": float(resolution_m),
+            # PDAL takes points within this radius of each cell centre (default √2 cells). With
+            # coordinates stored to the centimetre or millimetre many points sit exactly on that
+            # circle, and floating-point rounding (which depends on the file's offsets and the
+            # grid origin) then decides whether they count. A radius just under √2 cannot be hit
+            # exactly, so the same points always give the same DTM.
+            "radius": float(resolution_m) * 1.41421,
             "output_type": "min",
             "dimension": "Z",
             "data_type": "float32",

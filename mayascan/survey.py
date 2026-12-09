@@ -234,7 +234,11 @@ def plan_folder(
     files: Sequence[PointFile], crs: CRS, res_m: float = 1.0,
     tile_m: float = DEFAULT_TILE_M, overlap_m: float = DEFAULT_OVERLAP_M,
 ) -> SurveyPlan:
-    """Tiles over the union of the files' extents, in the survey CRS."""
+    """Tiles over the union of the files' extents, in the survey CRS.
+
+    A rounded header can put a few points just outside this envelope; each tile
+    reads its overlap beyond its core, so they are still gridded.
+    """
     envelope = (min(f.extent[0] for f in files), min(f.extent[1] for f in files),
                 max(f.extent[2] for f in files), max(f.extent[3] for f in files))
     return plan_grid(envelope, crs, res_m, tile_m, overlap_m)
