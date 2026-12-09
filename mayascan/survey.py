@@ -49,11 +49,15 @@ from mayascan.pipeline import (
 )
 from mayascan.plots import generate_candidate_panels
 from mayascan.pointcloud import (
+    CloudHeader,
     build_dtm_from_laz,
     check_point_cloud_density,
-    crop_point_clouds,
+    extent_in,
+    metric_target,
     pdal_version,
-    point_cloud_extent,
+    read_header,
+    write_metric_points,
+    z_to_metres,
 )
 from mayascan.reports import update_manifest
 from mayascan.threedep import AreaRequest, BBox, choose_dataset, default_cache_dir, load_index
@@ -163,9 +167,24 @@ def plan_survey(
 
 @dataclass(frozen=True)
 class PointFile:
-    path: Path
-    extent: Rect
-    points: int
+    header: CloudHeader
+    extent: Rect  # in the survey CRS
+
+    @property
+    def path(self) -> Path:
+        return self.header.path
+
+    @property
+    def points(self) -> int:
+        return self.header.count
+
+
+@dataclass(frozen=True)
+class FolderScan:
+    files: List[PointFile]
+    crs: CRS                 # the survey grid's CRS: the files' own, or a UTM zone they are converted to
+    reproject: bool          # points are reprojected from the files' CRSs to ``crs``
+    notes: List[str]         # unit and CRS conversions, for the log and run_params.json
 
 
 def find_point_clouds(folder: Path) -> List[Path]:
@@ -173,43 +192,45 @@ def find_point_clouds(folder: Path) -> List[Path]:
     return sorted(p for p in folder.rglob("*") if p.is_file() and p.suffix.lower() in (".las", ".laz"))
 
 
-def _linear_unit(crs: CRS) -> str:
-    axes = crs.axis_info
-    return axes[0].unit_name if axes else ""
+def scan_point_clouds(paths: Sequence[Path]) -> FolderScan:
+    """Read every file's header and choose the survey CRS.
 
-
-def scan_point_clouds(paths: Sequence[Path]) -> Tuple[List[PointFile], CRS]:
-    """Read every file's header; all files must share one projected CRS in metres."""
+    Files that share one projected CRS in metres are gridded in it. Otherwise (feet,
+    degrees, or a mix of CRSs) every file is reprojected to the UTM zone of the data's
+    center. Heights in feet are converted to metres either way.
+    """
     if not paths:
         raise InputError("No .las or .laz files found.")
-    files: List[PointFile] = []
-    crs: Optional[CRS] = None
+    headers = []
     for path in paths:
-        rect, wkt, count = point_cloud_extent(path)
-        if not wkt:
+        h = read_header(path)
+        if not h.horizontal_wkt:
             raise InputError(f"{path.name} has no coordinate system in its header. Assign one, e.g. with "
-                             "pdal translate --writers.las.a_srs EPSG:xxxx.")
-        file_crs = CRS.from_wkt(wkt)
-        if file_crs.is_geographic or _linear_unit(file_crs) not in ("metre", "meter"):
-            raise InputError(f"{path.name} is in {file_crs.name}; surveys need a projected CRS in metres "
-                             "(reproject with pdal translate and filters.reprojection).")
-        if crs is None:
-            crs = file_crs
-        elif not file_crs.equals(crs, ignore_axis_order=True):
-            raise InputError(f"{path.name} is in {file_crs.name} but {paths[0].name} is in {crs.name}; "
-                             "all files of a survey must share one CRS.")
-        if count > 0:
-            files.append(PointFile(path, rect, count))
-    if not files or crs is None:
+                             "pdal translate in.laz out.laz --writers.las.a_srs EPSG:xxxx.")
+        if h.count > 0:
+            headers.append(h)
+    if not headers:
         raise InputError("None of the files contains points.")
-    return files, crs
+    target = metric_target(headers)
+    crs = target if target is not None else headers[0].crs
+    assert crs is not None
+    notes: List[str] = []
+    if target is not None:
+        names = sorted({h.crs.name for h in headers if h.crs is not None})
+        notes.append(f"Reprojecting from {', '.join(names)} to {target.name} (metres).")
+    for h in headers:
+        factor, why = z_to_metres(h)
+        if abs(factor - 1.0) > 1e-12:
+            notes.append(f"{h.path.name}: heights × {factor:.10g} to metres ({why}).")
+    files = [PointFile(h, extent_in(h, target)) for h in headers]
+    return FolderScan(files, crs, target is not None, notes)
 
 
 def plan_folder(
     files: Sequence[PointFile], crs: CRS, res_m: float = 1.0,
     tile_m: float = DEFAULT_TILE_M, overlap_m: float = DEFAULT_OVERLAP_M,
 ) -> SurveyPlan:
-    """Tiles over the union of the files' extents, in the files' CRS."""
+    """Tiles over the union of the files' extents, in the survey CRS."""
     envelope = (min(f.extent[0] for f in files), min(f.extent[1] for f in files),
                 max(f.extent[2] for f in files), max(f.extent[3] for f in files))
     return plan_grid(envelope, crs, res_m, tile_m, overlap_m)
@@ -501,7 +522,7 @@ def run_folder_survey(
     overlap_m: float = DEFAULT_OVERLAP_M,
     cutout_top_n: Optional[int] = None,
 ) -> Path:
-    """Run a tiled survey of a folder of LAS/LAZ files that share one projected CRS."""
+    """Run a tiled survey of a folder of LAS/LAZ files, converted to metres where needed."""
     folder = Path(folder)
     if not folder.is_dir():
         raise FileNotFoundError(f"Not a folder: {folder}")
@@ -511,8 +532,13 @@ def run_folder_survey(
         raise InputError(f"The run folder {run_dir} would contain the input {folder}; use another --name or --runs-dir.")
     if folder in run_dir.parents:  # a later survey of the folder would read this run's files
         raise InputError(f"The run folder {run_dir} is inside the input folder; use another --runs-dir.")
-    files, crs = scan_point_clouds(find_point_clouds(folder))  # fails before a run folder is made
+    scan = scan_point_clouds(find_point_clouds(folder))  # fails before a run folder is made
+    files, crs = scan.files, scan.crs
     out_dir, t0 = _start(runs_dir, run_name, overwrite, params, [folder])
+    for note in scan.notes:
+        LOG.info(note)
+    if len(scan.notes) > 6:
+        LOG.info("(%d unit and CRS notes in all; every file is listed in run_params.json)", len(scan.notes))
     plan = plan_folder(files, crs, params.dtm_resolution_m, tile_m, overlap_m)
     area_km2 = (plan.area[2] - plan.area[0]) * (plan.area[3] - plan.area[1]) / 1e6
     LOG.info(
@@ -525,7 +551,9 @@ def run_folder_survey(
         if not overlapping:
             raise RuntimeError("no input file overlaps this tile")
         laz = tile_dir / "_tmp" / "points.laz"
-        count = crop_point_clouds([f.path for f in overlapping], tile.extent, laz)
+        count = write_metric_points(
+            [f.header for f in overlapping], laz, target=crs if scan.reproject else None, rect=tile.extent
+        )
         if count == 0:
             raise RuntimeError("no points inside this tile")
         names = ", ".join(f.path.name for f in overlapping[:5]) + (" …" if len(overlapping) > 5 else "")
@@ -539,8 +567,12 @@ def run_folder_survey(
         label=str(folder),
         summary_extra={
             "input_folder": str(folder),
-            "input_files": [{"file": str(f.path.relative_to(folder)), "points": f.points, "extent": list(f.extent)}
-                            for f in files],
+            "input_files": [
+                {"file": str(f.path.relative_to(folder)), "points": f.points, "extent": list(f.extent),
+                 "crs": f.header.crs.name if f.header.crs else None, "z_to_metres": z_to_metres(f.header)[0]}
+                for f in files
+            ],
+            "conversions": scan.notes,
             "envelope_area_km2": round(area_km2, 3),
             "tile_m": tile_m,
             "overlap_m": overlap_m,

@@ -12,6 +12,7 @@ from shapely.geometry import Polygon, box
 
 from mayascan import survey
 from mayascan.params import Params
+from mayascan.pointcloud import CloudHeader, metric_target, needs_conversion, z_to_metres
 from mayascan.threedep import AreaRequest, BBox
 
 BOX = BBox(-91.20, 43.090, -91.19, 43.096)  # about 0.8 × 0.7 km, UTM zone 15
@@ -141,29 +142,52 @@ def test_survey_needs_the_prominence_detector(tmp_path):
 
 # --- Folder surveys -----------------------------------------------------------------------------
 
-UTM15 = CRS.from_epsg(32615).to_wkt()
+def _header(path, extent, crs, count=5, vertical=None):
+    to_wkt = lambda c: None if c is None else CRS.from_user_input(c).to_wkt()  # noqa: E731
+    return CloudHeader(path, extent, to_wkt(crs), to_wkt(vertical), count)
 
 
-def test_scan_rejects_files_a_survey_cannot_grid(tmp_path, monkeypatch):
+def test_scan_keeps_metric_files_and_converts_the_rest(tmp_path, monkeypatch):
     headers = {}
-    monkeypatch.setattr(survey, "point_cloud_extent", lambda p: headers[p.name])
+    monkeypatch.setattr(survey, "read_header", lambda p: headers[p.name])
     a, b = tmp_path / "a.laz", tmp_path / "b.laz"
 
-    headers.update({"a.laz": ((0, 0, 10, 10), UTM15, 5), "b.laz": ((10, 0, 20, 10), UTM15, 0)})
-    files, crs = survey.scan_point_clouds([a, b])
-    assert [f.path.name for f in files] == ["a.laz"] and crs.to_epsg() == 32615  # the empty file is left out
+    headers.update({"a.laz": _header(a, (640000, 4770000, 640100, 4770100), 32615),
+                    "b.laz": _header(b, (640100, 4770000, 640200, 4770100), 32615, count=0)})
+    scan = survey.scan_point_clouds([a, b])
+    assert [f.path.name for f in scan.files] == ["a.laz"]  # the empty file is left out
+    assert scan.crs.to_epsg() == 32615 and not scan.reproject and scan.notes == []
 
-    for bad, message in [
-        (None, "no coordinate system"),
-        (CRS.from_epsg(4326).to_wkt(), "projected CRS in metres"),
-        (CRS.from_epsg(2236).to_wkt(), "projected CRS in metres"),  # Florida East, US survey feet
-        (CRS.from_epsg(32616).to_wkt(), "share one CRS"),
-    ]:
-        headers["b.laz"] = ((10, 0, 20, 10), bad, 5)
-        with pytest.raises(ValueError, match=message):
-            survey.scan_point_clouds([a, b])
+    # Iowa North in US survey feet, heights in NAVD88 feet: reprojected to UTM 15N, heights scaled.
+    headers["b.laz"] = _header(b, (5539018.0, 3870000.0, 5541283.0, 3872000.0), 3417, vertical=6360)
+    scan = survey.scan_point_clouds([a, b])
+    assert scan.reproject and scan.crs.to_epsg() == 32615
+    assert any("heights × 0.3048006096" in n and "NAVD88" in n for n in scan.notes)
+    east = scan.files[1].extent
+    assert 647000 < east[0] < east[2] < 649500 and 4771500 < east[1] < east[3] < 4773500  # near Effigy Mounds
+
+    headers["b.laz"] = _header(b, (240000, 4770000, 240100, 4770100), 32616)  # just across the zone line
+    scan = survey.scan_point_clouds([a, b])
+    assert scan.reproject and scan.crs.to_epsg() in (32615, 32616)  # one grid, in the zone of the data's center
+
+    headers["b.laz"] = _header(b, (640100, 4770000, 640200, 4770100), None)
+    with pytest.raises(ValueError, match="no coordinate system"):
+        survey.scan_point_clouds([a, b])
     with pytest.raises(ValueError, match="No .las"):
         survey.scan_point_clouds([])
+
+
+def test_heights_follow_the_vertical_crs_or_the_horizontal_unit(tmp_path):
+    p = tmp_path / "x.laz"
+    assert z_to_metres(_header(p, (0, 0, 1, 1), 32615))[0] == 1.0
+    assert z_to_metres(_header(p, (0, 0, 1, 1), 3417))[0] == pytest.approx(1200 / 3937)  # US survey foot
+    assert z_to_metres(_header(p, (0, 0, 1, 1), 32615, vertical=6360))[0] == pytest.approx(1200 / 3937)
+    assert z_to_metres(_header(p, (0, 0, 1, 1), 2236, vertical=5703))[0] == 1.0  # feet plan, metre heights
+    assert z_to_metres(_header(p, (-91.2, 43.1, -91.1, 43.2), 4326))[0] == 1.0
+    assert not needs_conversion(_header(p, (0, 0, 1, 1), 32615))
+    assert needs_conversion(_header(p, (0, 0, 1, 1), 32615, vertical=6360))  # metre plan, heights in feet
+    assert needs_conversion(_header(p, (-91.2, 43.1, -91.1, 43.2), 4326))
+    assert metric_target([_header(p, (-91.2, 43.1, -91.1, 43.2), 4326)]).to_epsg() == 32615
 
 
 def test_folder_survey_crops_only_overlapping_files_and_skips_gaps(tmp_path, monkeypatch):
@@ -180,12 +204,13 @@ def test_folder_survey_crops_only_overlapping_files_and_skips_gaps(tmp_path, mon
     mounds = [(640300.0, 4770150.0), (640150.0, 4770100.0), (642150.0, 4770150.0)]  # the first on the file seam
 
     def header(path):
-        return extents[str(path.relative_to(folder))], UTM15, 1000
+        return _header(path, extents[str(path.relative_to(folder))], 32615, count=1000)
 
     crops = []
 
-    def fake_crop(paths, rect, out_path):
-        crops.append(({str(p.relative_to(folder)) for p in paths}, rect))
+    def fake_crop(headers, out_path, target=None, rect=None):
+        assert target is None  # metric files are cropped, not reprojected
+        crops.append(({str(h.path.relative_to(folder)) for h in headers}, rect))
         return 1000
 
     def fake_build_dtm(laz_path, out_dtm_tif, tmp_dir, resolution_m, try_smrf, bounds=None, **kwargs):
@@ -202,8 +227,8 @@ def test_folder_survey_crops_only_overlapping_files_and_skips_gaps(tmp_path, mon
         with rasterio.open(out_dtm_tif, "w", **profile) as dst:
             dst.write(z, 1)
 
-    monkeypatch.setattr(survey, "point_cloud_extent", header)
-    monkeypatch.setattr(survey, "crop_point_clouds", fake_crop)
+    monkeypatch.setattr(survey, "read_header", header)
+    monkeypatch.setattr(survey, "write_metric_points", fake_crop)
     monkeypatch.setattr(survey, "build_dtm_from_laz", fake_build_dtm)
     monkeypatch.setattr(survey, "check_point_cloud_density", lambda *a, **k: 8.0)
     monkeypatch.setattr(survey, "pdal_version", lambda: "pdal (stub)")

@@ -64,7 +64,7 @@ def render_sidebar() -> SimpleNamespace:
                 value="data/lidar/sample.laz",
                 help=(
                     "A .laz/.las file, or a folder of them. A folder is surveyed in 2 km tiles and merged into one "
-                    "result; its files must share one projected coordinate system in metres."
+                    "result. Files in feet or degrees are converted to metres."
                 ),
             )
 

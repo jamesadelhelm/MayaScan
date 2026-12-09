@@ -95,7 +95,7 @@ def build_parser() -> argparse.ArgumentParser:
     source = ap.add_mutually_exclusive_group(required=True)
     source.add_argument(
         "-i", "--input",
-        help="Input LAZ/LAS file, or a folder of them sharing one projected CRS (surveyed in tiles)",
+        help="Input LAZ/LAS file, or a folder of them (surveyed in tiles). Feet and degrees are converted to metres.",
     )
     source.add_argument(
         "--bbox",

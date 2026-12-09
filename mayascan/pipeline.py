@@ -36,7 +36,16 @@ from mayascan.log import LOG, configure_runtime_cache_dirs, setup_logging
 from mayascan.mounds import Mound, MoundSettings, detect_mounds
 from mayascan.params import Params
 from mayascan.plots import generate_candidate_panels, make_plots
-from mayascan.pointcloud import build_dtm_from_laz, check_point_cloud_density, pdal_version
+from mayascan.pointcloud import (
+    build_dtm_from_laz,
+    check_point_cloud_density,
+    metric_target,
+    needs_conversion,
+    pdal_version,
+    read_header,
+    write_metric_points,
+    z_to_metres,
+)
 from mayascan.regions import build_density_from_regions, detect_candidates
 from mayascan.reports import update_manifest, write_report_md, write_report_pdf, write_run_params_json
 from mayascan.scoring import (
@@ -124,6 +133,34 @@ def _prepare_run_dir(runs_dir: Path, run_name: str, overwrite: bool, inputs: Seq
         shutil.rmtree(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     return out_dir
+
+
+def _conversion_record(path: Path) -> Dict[str, Any]:
+    header = read_header(path)
+    factor, why = z_to_metres(header)
+    return {"crs": header.crs.name if header.crs else None, "z_to_metres": factor, "z_unit_source": why}
+
+
+def _convert_to_metres(input_path: Path, tmp_dir: Path) -> Optional[Path]:
+    """A copy of the input in metres (UTM, heights in metres) when its CRS or heights are not; else None."""
+    try:
+        header = read_header(input_path)
+    except RuntimeError:
+        return None  # unreadable headers fail later with PDAL's own message
+    if header.crs is None:
+        LOG.warning("%s has no coordinate system; assuming coordinates and heights are in metres.", input_path.name)
+        return None
+    if not needs_conversion(header):
+        return None
+    target = metric_target([header])
+    factor, why = z_to_metres(header)
+    LOG.info(
+        "Converting %s from %s to %s, heights × %.10g to metres (%s)",
+        input_path.name, header.crs.name, target.name if target else "the same CRS", factor, why,
+    )
+    out = tmp_dir / "input_in_metres.laz"
+    write_metric_points([header], out, target=target)
+    return out
 
 
 def _build_terrain(
@@ -494,15 +531,20 @@ def run_pipeline(
             try_smrf = False
     if input_path is None:  # unreachable: checked at entry; narrows the type
         raise ValueError("No input point cloud.")
+    converted: Optional[Path] = None
+    if area is None:
+        converted = _convert_to_metres(input_path, out_dir / "_tmp")
+        if converted is not None:
+            source = {"converted_from": str(input_path), **_conversion_record(input_path)}
 
     LOG.info("Step 0: Point cloud QC + DTM build")
     dtm_path = out_dir / "dtm.tif"
     with _timed(metrics, "step0_dtm_sec"):
         point_density = check_point_cloud_density(
-            input_path, params.dtm_resolution_m, ground_only=area is not None and area.ground_only
+            converted or input_path, params.dtm_resolution_m, ground_only=area is not None and area.ground_only
         )
         build_dtm_from_laz(
-            laz_path=input_path,
+            laz_path=converted or input_path,
             out_dtm_tif=dtm_path,
             tmp_dir=out_dir / "_tmp",
             resolution_m=params.dtm_resolution_m,
@@ -512,6 +554,8 @@ def run_pipeline(
             smrf_threshold=params.smrf_threshold,
             smrf_window=params.smrf_window,
         )
+    if converted is not None:
+        converted.unlink(missing_ok=True)
     LOG.info("DTM written: %s", dtm_path)
 
     LOG.info("Step 1: Building multi-scale LRM")

@@ -73,6 +73,65 @@ def test_folder_survey_of_split_files_matches_the_whole_file(tmp_path):
     assert len(meta["input_files"]) == 4 and {t["status"] for t in meta["tiles"]} == {"ok"}
     assert (runs / "parts" / "dtm.vrt").exists()
 
+
+def _to_iowa_feet(src, dst, bounds=None):
+    """Write the points of ``src`` (UTM 15N, metres) in Iowa North State Plane with NAVD88 heights, all in US feet."""
+    stages = [{"type": "readers.las", "filename": str(src)}]
+    if bounds:
+        stages.append({"type": "filters.crop", "bounds": bounds})
+    stages += [
+        {"type": "filters.reprojection", "out_srs": "EPSG:3417"},
+        {"type": "filters.assign", "value": "Z = Z * 3937 / 1200"},
+        {"type": "writers.las", "filename": str(dst), "a_srs": "EPSG:3417+6360",
+         "scale_x": 0.01, "scale_y": 0.01, "scale_z": 0.01, "offset_x": 5540000, "offset_y": 3870000, "offset_z": 0},
+    ]
+    spec = dst.with_suffix(".json")
+    spec.write_text(json.dumps({"pipeline": stages}))
+    subprocess.run(["pdal", "pipeline", str(spec)], check=True, capture_output=True)
+    spec.unlink()
+
+
+def _candidate_points(run_dir):
+    import csv
+
+    from pyproj import Transformer
+
+    to_utm = Transformer.from_crs("EPSG:4326", "EPSG:32615", always_xy=True)
+    rows = csv.DictReader((run_dir / "candidates.csv").open())
+    return sorted((*to_utm.transform(float(r["lon"]), float(r["lat"])), float(r["score"])) for r in rows)
+
+
+def _same_candidates(a, b, tol_m=0.05):
+    assert len(a) == len(b) > 5
+    for x, y, score in a:
+        assert any(abs(x - u) < tol_m and abs(y - v) < tol_m and abs(score - s) < 0.011 for u, v, s in b)
+
+
+def test_files_in_feet_give_the_same_candidates_as_metres(tmp_path):
+    sample = REPO / "data" / "lidar" / "sample.laz"  # UTM 15N, 647560-648250 E
+    runs = tmp_path / "runs"
+    feet = tmp_path / "sample_ft.laz"
+    _to_iowa_feet(sample, feet)
+    run_scan(runs, "-i", str(sample), "--name", "metres", "--no-html")
+    run_scan(runs, "-i", str(feet), "--name", "feet", "--no-html")
+    _same_candidates(_candidate_points(runs / "metres"), _candidate_points(runs / "feet"))
+    source = json.loads((runs / "feet" / "run_params.json").read_text())["source"]
+    assert source["crs"] == "NAD83 / Iowa North (ftUS)" and abs(source["z_to_metres"] - 1200 / 3937) < 1e-12
+
+    # A folder mixing a metre file and a feet file is surveyed as one area.
+    metric, mixed = tmp_path / "metric", tmp_path / "mixed"
+    metric.mkdir()
+    mixed.mkdir()
+    shutil.copy(sample, metric / sample.name)
+    subprocess.run(["pdal", "translate", str(sample), str(mixed / "west.laz"), "crop",
+                    "--filters.crop.bounds=([647500,647905],[4772000,4773500])"], check=True, capture_output=True)
+    _to_iowa_feet(sample, mixed / "east_ft.las", "([647905,648300],[4772000,4773500])")
+    run_scan(runs, "-i", str(metric), "--name", "metric_folder", "--no-html", "--tile-km", "1")
+    run_scan(runs, "-i", str(mixed), "--name", "mixed_folder", "--no-html", "--tile-km", "1")
+    _same_candidates(_candidate_points(runs / "metric_folder"), _candidate_points(runs / "mixed_folder"))
+    meta = json.loads((runs / "mixed_folder" / "run_params.json").read_text())
+    assert any("Reprojecting" in n for n in meta["conversions"])
+
 def test_sample_tile_writes_all_outputs(tmp_path):
     run_scan(
         tmp_path, "-i", "data/lidar/sample.laz", "--name", "demo",

@@ -4,9 +4,14 @@ from __future__ import annotations
 import json
 import subprocess
 import sys
+from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Sequence, Tuple
 
+import numpy as np
+from pyproj import CRS, Transformer
+
+from mayascan.geo import _utm_epsg_from_lonlat
 from mayascan.log import LOG, run_cmd
 
 
@@ -193,12 +198,26 @@ def build_dtm_from_laz(
         raise RuntimeError(f"DTM did not get written (expected {out_dtm_tif})")
 
 
+Rect = Tuple[float, float, float, float]
 
-def point_cloud_extent(path: Path) -> Tuple[Tuple[float, float, float, float], Optional[str], int]:
-    """A LAS/LAZ file's header extent (min_x, min_y, max_x, max_y), horizontal CRS as WKT, and point count.
 
-    Reads only the header, so it is fast on large files.
-    """
+@dataclass(frozen=True)
+class CloudHeader:
+    """What a LAS/LAZ header says: extent, coordinate systems and point count."""
+
+    path: Path
+    extent: Rect                  # min_x, min_y, max_x, max_y in the file's CRS
+    horizontal_wkt: Optional[str]
+    vertical_wkt: Optional[str]
+    count: int
+
+    @property
+    def crs(self) -> Optional[CRS]:
+        return CRS.from_wkt(self.horizontal_wkt) if self.horizontal_wkt else None
+
+
+def read_header(path: Path) -> CloudHeader:
+    """Read a LAS/LAZ header with ``pdal info --metadata`` (fast: no points are read)."""
     proc = subprocess.run(
         ["pdal", "info", "--metadata", str(path)],
         stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, timeout=120,
@@ -211,27 +230,119 @@ def point_cloud_extent(path: Path) -> Tuple[Tuple[float, float, float, float], O
     except (KeyError, TypeError, ValueError) as exc:
         raise RuntimeError(f"{path} has no extent in its header") from exc
     srs = meta.get("srs") or {}
-    wkt = srs.get("horizontal") or srs.get("wkt") or None
-    return rect, wkt, int(meta.get("count") or 0)
+    return CloudHeader(
+        Path(path), rect, srs.get("horizontal") or srs.get("wkt") or None, srs.get("vertical") or None,
+        int(meta.get("count") or 0),
+    )
 
 
-def crop_point_clouds(paths: List[Path], rect: Tuple[float, float, float, float], out_path: Path) -> int:
-    """Write the points of several LAS/LAZ files that fall inside ``rect`` to one LAZ file.
+def _unit_factor(crs: CRS) -> Optional[float]:
+    """Metres per unit of the first axis, or None when the axis is not a length (degrees)."""
+    axes = crs.axis_info
+    if not axes or crs.is_geographic:
+        return None
+    return float(axes[0].unit_conversion_factor)
 
-    Returns the number of points written.
+
+def is_metric(crs: CRS) -> bool:
+    """A projected CRS whose coordinates are metres."""
+    f = _unit_factor(crs)
+    return bool(crs.is_projected) and f is not None and abs(f - 1.0) < 1e-9
+
+
+def z_to_metres(header: CloudHeader) -> Tuple[float, str]:
+    """Metres per Z unit, and where that came from.
+
+    The vertical CRS says it when the file has one. Otherwise heights are taken
+    to be in the horizontal unit, as in nearly all national and state deliveries.
+    """
+    if header.vertical_wkt:
+        vertical = CRS.from_wkt(header.vertical_wkt)
+        f = _unit_factor(vertical)
+        if f is not None:
+            return f, f"vertical CRS {vertical.name}"
+    crs = header.crs
+    f = _unit_factor(crs) if crs is not None else None
+    if f is not None:
+        return f, f"assumed the same as the horizontal unit of {crs.name}"
+    return 1.0, "assumed metres (the file has no vertical or projected CRS)"
+
+
+def metric_target(headers: Sequence[CloudHeader]) -> Optional[CRS]:
+    """None when the files already share one projected CRS in metres; otherwise the UTM zone of their center."""
+    crss = [h.crs for h in headers]
+    if any(c is None for c in crss):
+        raise ValueError("A file has no coordinate system.")
+    first = crss[0]
+    if is_metric(first) and all(c.equals(first, ignore_axis_order=True) for c in crss[1:]):
+        return None
+    lons, lats = [], []
+    for h, c in zip(headers, crss):
+        to_ll = Transformer.from_crs(c, "EPSG:4326", always_xy=True)
+        for x, y in ((h.extent[0], h.extent[1]), (h.extent[2], h.extent[3])):
+            lon, lat = to_ll.transform(x, y)
+            lons.append(lon)
+            lats.append(lat)
+    return CRS.from_epsg(_utm_epsg_from_lonlat((min(lons) + max(lons)) / 2, (min(lats) + max(lats)) / 2))
+
+
+def extent_in(header: CloudHeader, target: Optional[CRS]) -> Rect:
+    """The file's extent in the target CRS: an envelope of its reprojected outline."""
+    if target is None:
+        return header.extent
+    x0, y0, x1, y1 = header.extent
+    t = np.linspace(0.0, 1.0, 16)
+    xs = np.concatenate([x0 + (x1 - x0) * t, np.full(16, x1), x1 - (x1 - x0) * t, np.full(16, x0)])
+    ys = np.concatenate([np.full(16, y0), y0 + (y1 - y0) * t, np.full(16, y1), y1 - (y1 - y0) * t])
+    tx, ty = Transformer.from_crs(header.crs, target, always_xy=True).transform(xs, ys)
+    return float(min(tx)), float(min(ty)), float(max(tx)), float(max(ty))
+
+
+def write_metric_points(
+    headers: Sequence[CloudHeader], out_path: Path, target: Optional[CRS] = None, rect: Optional[Rect] = None
+) -> int:
+    """Merge files into one LAZ in metres: Z scaled to metres, reprojected to ``target`` if given, cropped to ``rect``.
+
+    ``rect`` is in the target CRS (or the files' CRS when there is no target). Returns the points written.
     """
     out_path.parent.mkdir(parents=True, exist_ok=True)
-    x0, y0, x1, y1 = rect
-    pipeline: List[Dict[str, Any]] = [{"type": "readers.las", "filename": str(p)} for p in paths]
-    pipeline += [
-        {"type": "filters.merge"},
-        {"type": "filters.crop", "bounds": f"([{x0},{x1}],[{y0},{y1}])"},
-        {"type": "writers.las", "filename": str(out_path), "compression": "laszip", "minor_version": 4},
-    ]
+    stages: List[Dict[str, Any]] = []
+    tips = []
+    for i, h in enumerate(headers):
+        stages.append({"type": "readers.las", "filename": str(h.path), "tag": f"read{i}"})
+        tip = f"read{i}"
+        factor, _ = z_to_metres(h)
+        if abs(factor - 1.0) > 1e-12:
+            stages.append({"type": "filters.assign", "value": f"Z = Z * {factor!r}", "inputs": [tip], "tag": f"z{i}"})
+            tip = f"z{i}"
+        if target is not None:
+            stages.append({
+                "type": "filters.reprojection", "in_srs": h.horizontal_wkt, "out_srs": target.to_wkt(),
+                "inputs": [tip], "tag": f"proj{i}",
+            })
+            tip = f"proj{i}"
+        tips.append(tip)
+    stages.append({"type": "filters.merge", "inputs": tips, "tag": "merged"})
+    if rect is not None:
+        x0, y0, x1, y1 = rect
+        stages.append({"type": "filters.crop", "bounds": f"([{x0},{x1}],[{y0},{y1}])"})
+    writer: Dict[str, Any] = {"type": "writers.las", "filename": str(out_path), "compression": "laszip", "minor_version": 4}
+    if target is not None:
+        writer["a_srs"] = target.to_wkt()
+    elif headers and headers[0].horizontal_wkt:
+        writer["a_srs"] = headers[0].horizontal_wkt  # heights are now metres: drop a vertical CRS in feet
+    stages.append(writer)
     spec = out_path.with_suffix(".json")
-    spec.write_text(json.dumps({"pipeline": pipeline}, indent=2), encoding="utf-8")
+    spec.write_text(json.dumps({"pipeline": stages}, indent=2), encoding="utf-8")
     run_cmd(["pdal", "pipeline", str(spec)])
     if not out_path.exists():
-        raise RuntimeError(f"Cropped point cloud was not written ({out_path})")
-    _, _, count = point_cloud_extent(out_path)
-    return count
+        raise RuntimeError(f"Point cloud was not written ({out_path})")
+    return read_header(out_path).count
+
+
+def needs_conversion(header: CloudHeader) -> bool:
+    """Whether a file must be converted before gridding in metres."""
+    crs = header.crs
+    if crs is None:
+        return False  # nothing to convert from; a warning is logged by the caller
+    return not is_metric(crs) or abs(z_to_metres(header)[0] - 1.0) > 1e-12

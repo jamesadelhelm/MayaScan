@@ -93,9 +93,9 @@ mayascan -i data/lidar/sample.laz --name demo
 mayascan -i path/to/delivery/ --name site_survey
 ```
 
-Give a folder instead of a file to survey a whole delivery, such as a national mapping agency's tiles or a project's flight lines. MayaScan reads every `.laz` and `.las` file in the folder and its subfolders, cuts their combined extent into 2 km tiles with 200 m overlap (`--tile-km` to change), and gathers each tile's points from whichever files reach it. A mound on the boundary between two files is measured from both and reported once. The outputs are the same merged candidates, report and mosaics as a large 3DEP box. All files must share one projected coordinate system in metres. Files with no coordinate system, in degrees or in feet are refused with the PDAL command that fixes them. Like a single file, folder input uses every point class (minimum per cell) unless `--try-smrf` classifies ground first.
+Give a folder instead of a file to survey a whole delivery, such as a national mapping agency's tiles or a project's flight lines. MayaScan reads every `.laz` and `.las` file in the folder and its subfolders, cuts their combined extent into 2 km tiles with 200 m overlap (`--tile-km` to change), and gathers each tile's points from whichever files reach it. A mound on the boundary between two files is measured from both and reported once. The outputs are the same merged candidates, report and mosaics as a large 3DEP box. Files in feet (such as US State Plane deliveries), in degrees, or in a mix of coordinate systems are converted to metres in the UTM zone of the data, so a delivery can be scanned as it arrives. Every file needs a coordinate system in its header. Like a single file, folder input uses every point class (minimum per cell) unless `--try-smrf` classifies ground first.
 
-Candidates are reported down to 0.3 m of prominence. Use `--mound-min-prominence 0.5` for a shorter list of clearer features, or 0.2 to look for lower mounds.
+A file in feet or degrees is converted to metres first, as for folders. Candidates are reported down to 0.3 m of prominence. Use `--mound-min-prominence 0.5` for a shorter list of clearer features, or 0.2 to look for lower mounds.
 
 ### What you get
 
