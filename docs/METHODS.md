@@ -93,7 +93,7 @@ The Streamlit app shows a **Settings check** badge based on parameter-output che
 | `--detector` | `prominence` | `lrm` switches to the original detector; the options below this table apply only to it. |
 | `--mound-min-prominence` | 0.3 m | Report candidates scoring at least this much (prominence or dome height). 0.2 finds lower mounds and more noise; 0.5 gives a short list of clear features. |
 | `--mound-dome-fit` | 6 | How cleanly a dome must stand out from the fit around it to count as a mound on a slope. 5 finds slightly more; 8 fewer and cleaner; 0 turns the dome fit off. |
-| `--mound-linear-fit` | 6 | The same for the straight ridge piece that finds linear mounds on slopes; 0 turns the ridge fit off (about 4 s per km² faster). |
+| `--mound-linear-fit` | 6 | The same for the straight ridge piece that finds linear mounds on slopes; 0 turns the ridge fit off (about 1 s per km² faster on a multi-core machine, 4 s on one core). |
 | `--edge-buffer-m` | 10 m | Ignore summits this close to the tile edge. |
 
 Review candidates from the top of the ranking. On the benchmark, the top 10 per km² held 40% of mapped mounds and the default output 63–71%.
