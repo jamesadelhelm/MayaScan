@@ -45,7 +45,7 @@ LiDAR is revealing earthworks under forest and farmland, from Maya platforms in 
 | 3. Find summits | Take every local high point of the lightly smoothed ground | [`mounds.py`](mayascan/mounds.py) |
 | 4. Measure prominence | Find how far the ground drops from each summit before it joins higher ground; ridges and bluff spurs score near zero | [`mounds.py`](mayascan/mounds.py) |
 | 5. Fit domes | Fit a dome plus a curved surface around every point; keep domes that stand out cleanly from slopes and ridges | [`mounds.py`](mayascan/mounds.py) |
-| 6. Outline and rank | Trace each footprint at half its height, measure its shape, and rank by height | [`mounds.py`](mayascan/mounds.py) |
+| 6. Outline and rank | Trace each footprint at half its height, measure its shape, and rank by height, moving humps on roads and levees down | [`mounds.py`](mayascan/mounds.py) |
 | 7. Group | Cluster nearby candidates | [`clustering.py`](mayascan/clustering.py) |
 | 8. Report | Write maps, terrain views, GIS files, and reports for a person to review | [`exports.py`](mayascan/exports.py), [`html_report.py`](mayascan/html_report.py) |
 
@@ -170,12 +170,12 @@ In QGIS: *Plugins → Manage and Install Plugins → Install from ZIP*. If QGIS 
 
 | Held-out test sites (14 sites, 80 mounds) | Found | Chance |
 |---|---|---|
-| Top 10 candidates per km² | 32/80 = 40% | 2% |
-| Top 25 candidates per km² | 51/80 = 64% (95% CI 49–79%) | 5% |
+| Top 10 candidates per km² | 34/80 = 42% | 2% |
+| Top 25 candidates per km² | 51/80 = 64% (95% CI 46–81%) | 5% |
 | Default output (365 candidates, ~40 per km²) | 57/80 = 71% | 9% |
 | Original LRM detector, default output | 12/80 = 15% | 3% |
 
-On the tuning sites the default output finds 61 of 97 (63%, chance 10%). The test sites have now been scored seven times, each time after a change was settled on the tuning sites ([details](docs/VALIDATION.md#tuning-and-testing)). Results vary a lot by site: 13 of 15 mapped mounds at Moundville, but 4 of 11 at Casper Bluff.
+On the tuning sites the default output finds 61 of 97 (63%, chance 10%). The test sites have now been scored eight times, each time after a change was settled on the tuning sites ([details](docs/VALIDATION.md#tuning-and-testing)). Results vary a lot by site: 13 of 15 mapped mounds at Moundville, but 4 of 11 at Casper Bluff.
 
 **Mounds on slopes** ([details](docs/VALIDATION.md#mounds-on-slopes)): few mapped mounds sit on slopes, so synthetic mounds 8–16 m across were planted into the real DTMs of the tuning sites. Share found in the default output:
 
@@ -201,11 +201,11 @@ An audit of this project retracted two of its own earlier claims: a "100% recall
 ## Limitations
 
 - Candidates are terrain anomalies, not confirmed sites. Expert review and field verification are always required.
-- Most candidates are not mounds. At the default output about one in seven is a mapped mound; the rest are natural knolls, levee and road ends, spoil piles, house pads, and mounds nobody has mapped.
+- Most candidates are not mounds. At the default output about one in seven is a mapped mound; the rest are natural knolls, levee and road ends, spoil piles, house pads, and mounds nobody has mapped. OpenStreetMap lacks many real mounds (it maps about 30 of Cahokia's), so the measured precision is a floor.
 - Linear and effigy mounds on hillslopes are still mostly missed: the dome fit that finds round mounds on slopes uses a round template.
 - The benchmark's answer key is OpenStreetMap, not a survey. Some markers are misplaced or mark mounds that are gone, and unmapped mounds count against the detector.
 - Performance on Maya sites is unmeasured: no public Maya LiDAR comes with a georeferenced map of structures ([details](docs/VALIDATION.md#why-there-is-no-maya-benchmark)). On public NASA G-LiHT DEMs from the Yucatán, the top candidates sit on platforms, but many lower ones are bumps in rough ground; `--mound-min-retention 0.3` drops most of them, along with some small real mounds.
-- The score is a height in meters (prominence or fitted dome height). It ranks candidates; it is not a probability. Each candidate also gets a footprint `regularity` (0–1); ranking by it (`--rank-by-shape`) helped on the tuning sites but not on the held-out ones.
+- The score is a height in meters (prominence or fitted dome height), lowered for humps on longer ridges such as road embankments and levees. It ranks candidates; it is not a probability. Mounds built on a narrow ridge crest can be ranked lower too (`--rank-by-height` turns this off). Each candidate also gets a footprint `regularity` (0–1); ranking by it (`--rank-by-shape`) helped on the tuning sites but not on the held-out ones.
 - Run neighbouring LAZ/LAS files as one folder (`-i folder/`), not one file at a time: separate runs can miss features on the edges between files.
 - The 3DEP download covers the United States and its territories only. Outside it, bring your own LAZ/LAS or DTM.
 

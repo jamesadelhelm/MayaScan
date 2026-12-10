@@ -38,13 +38,14 @@ The sites were split in two before any detector was designed:
 - **Tuning sites** (13 sites, 97 mounds) were used to compare designs.
 - **Test sites** (14 sites, 80 mounds) were scored to check the result.
 
-The test sites have been scored seven times:
+The test sites have been scored eight times:
 1. After the first version of the detector, which took its candidates from peaks of multi-scale convexity. It found 42% at 25 candidates/km².
 2. After a change found by inspecting a tuning site (Effigy Mounds): using every summit as a candidate, so that a large landform no longer hides the small mounds near it.
 3. Once more after one test site (Ashland, KY) became usable. Its first download came back empty, and a bug fix made MayaScan fall back to the next dataset.
 4. After the dome fit for mounds on slopes was added. It was designed on the tuning sites and on mounds planted into their DTMs; the test sites were scored after its settings were fixed, and once more after a bug fix to how the fit treats the edge of the raster, which changed one candidate.
 5. After changes that make every result independent of where a raster or survey tile ends: DTM grids snapped to whole cells, a PDAL search radius that cannot tie, and nodata beyond the edge of the data treated like the raster edge. These were made so that a survey gives exactly the same candidates as one large raster, not to raise a score; the tuning sites were scored first (61% → 63% at the default output).
-6. After ranking by footprint regularity was chosen on the tuning sites. It did not hold up on the test sites, so it was made an option (`--rank-by-shape`) and the default was left as it was. The default results below are unchanged from the 6th scoring ([details](#ranking-by-footprint-regularity)).
+6. After ranking by footprint regularity was chosen on the tuning sites. It did not hold up on the test sites, so it was made an option (`--rank-by-shape`) and the default was left as it was ([details](#ranking-by-footprint-regularity)).
+7. After the ranking that demotes humps on longer ridges (roads, levees, field banks) was chosen on the tuning sites and checked on the planted mounds. It became the default; `--rank-by-height` gives the previous ranking ([details](#roads-levees-and-embankments)). The results below are from this 8th scoring.
 
 No setting was chosen by looking at test-site results.
 
@@ -56,19 +57,23 @@ Default settings. USGS 3DEP ground points, 1 m DTM.
 
 | Detector | Top 10 / km² | Top 25 / km² | Top 50 / km² | Default output | 95% CI at 25 / km² |
 |---|---|---|---|---|---|
-| Prominence + dome fit (default) | 32/80 = 40% (chance 2%) | 51/80 = 64% (chance 5%) | 57/80 = 71% (chance 10%) | 57/80 = 71% (chance 9%), 365 candidates | 49%–79% |
-| Prominence only (`--mound-dome-fit 0`) | 32/80 = 40% (chance 2%) | 45/80 = 56% (chance 5%) | 57/80 = 71% (chance 9%) | 54/80 = 68% (chance 8%), 311 candidates | 43%–69% |
+| Prominence + dome fit (default) | 34/80 = 42% (chance 2%) | 51/80 = 64% (chance 5%) | 57/80 = 71% (chance 10%) | 57/80 = 71% (chance 9%), 365 candidates | 46%–81% |
+| Same, ranked by height (`--rank-by-height`, the default before 0.4) | 32/80 = 40% (chance 2%) | 51/80 = 64% (chance 5%) | 57/80 = 71% (chance 10%) | 57/80 = 71% (chance 9%), 365 candidates | 49%–79% |
+| Prominence only (`--mound-dome-fit 0`, ranked by height; 6th scoring) | 32/80 = 40% (chance 2%) | 45/80 = 56% (chance 5%) | 57/80 = 71% (chance 9%) | 54/80 = 68% (chance 8%), 311 candidates | 43%–69% |
 | LRM (original) | 9/80 = 11% (chance 1%) | 11/80 = 14% (chance 2%) | 12/80 = 15% (chance 3%) | 12/80 = 15% (chance 3%), 137 candidates | 3%–26% |
 
 **Tuning sites:** 13 sites, 97 mapped mounds, 9.1 km².
 
 | Detector | Top 10 / km² | Top 25 / km² | Top 50 / km² | Default output | 95% CI at 25 / km² |
 |---|---|---|---|---|---|
-| Prominence + dome fit (default) | 39/97 = 40% (chance 3%) | 58/97 = 60% (chance 6%) | 65/97 = 67% (chance 11%) | 61/97 = 63% (chance 10%), 361 candidates | 45%–74% |
-| Prominence only (`--mound-dome-fit 0`) | 41/97 = 42% (chance 3%) | 56/97 = 58% (chance 6%) | 62/97 = 64% (chance 11%) | 57/97 = 59% (chance 9%), 316 candidates | 41%–72% |
+| Prominence + dome fit (default) | 40/97 = 41% (chance 3%) | 58/97 = 60% (chance 6%) | 67/97 = 69% (chance 11%) | 61/97 = 63% (chance 10%), 361 candidates | 45%–74% |
+| Same, ranked by height (`--rank-by-height`) | 39/97 = 40% (chance 3%) | 58/97 = 60% (chance 6%) | 65/97 = 67% (chance 11%) | 61/97 = 63% (chance 10%), 361 candidates | 45%–74% |
+| Prominence only (`--mound-dome-fit 0`, ranked by height) | 41/97 = 42% (chance 3%) | 56/97 = 58% (chance 6%) | 62/97 = 64% (chance 11%) | 57/97 = 59% (chance 9%), 316 candidates | 41%–72% |
 | LRM (original) | 15/97 = 15% (chance 2%) | 22/97 = 23% (chance 3%) | 22/97 = 23% (chance 3%) | 22/97 = 23% (chance 3%), 103 candidates | 10%–31% |
 
 At its default output the detector reports about 40 candidates per km². Roughly one in six of them is a mapped mound. The rest are mostly natural knolls, levee and road-embankment ends, spoil piles, house pads, and real mounds that are not mapped.
+
+Under the footprint rule (a mound inside a candidate's outline grown by 10 m also counts) the default finds 39 / 52 / 58 of 80 test mounds at 10 / 25 / 50 candidates per km² (chance 4 / 7 / 11%), and 50 / 65 / 71 of 97 tuning mounds (chance 4 / 8 / 14%).
 
 On mapped mounds the dome fit changes little: most were mapped on level ground, where prominence already works. On the test sites it gains 6 mounds at 25 candidates/km² and 3 at the default output; on the tuning sites it loses 2 at 10 per km² and gains 2–4 at the others. Its value shows on slopes, below.
 
@@ -79,9 +84,9 @@ On mapped mounds the dome fit changes little: most were mapped on level ground, 
 | Site | Split | Mapped mounds | Prominence @25/km² | LRM @25/km² | Prominence default (candidates) |
 |---|---|---|---|---|---|
 | Cahokia Mounds, Collinsville IL | tune | 30 | 18 | 9 | 18 (137) |
-| Moundville, Hale County AL | test | 15 | 11 | 6 | 13 (59) |
+| Moundville, Hale County AL | test | 15 | 12 | 6 | 13 (59) |
 | Eagle Township mound group, Richland County WI | tune | 12 | 8 | 4 | 8 (4) |
-| Casper Bluff, Jo Daviess County IL | test | 11 | 3 | 1 | 4 (46) |
+| Casper Bluff, Jo Daviess County IL | test | 11 | 2 | 1 | 4 (46) |
 | Albany Mounds, Whiteside County IL | tune | 8 | 2 | 0 | 2 (33) |
 | Kolomoki Mounds, Early County GA | test | 8 | 4 | 0 | 4 (31) |
 | High Cliff State Park, Calumet County WI | tune | 7 | 1 | 0 | 4 (18) |
@@ -141,7 +146,7 @@ Six rankings were compared on the tuning sites, on mapped mounds and on the plan
 
 | Ranking (tuning sites) | Mapped, 10 / 25 / 50 per km² (of 97) | Planted round (of 276) | Planted linear (of 249) |
 |---|---|---|---|
-| Height (default) | 39 / 58 / 65 | 93 | 26 |
+| Height (then the default) | 39 / 58 / 65 | 93 | 26 |
 | Height × compactness × solidity × centring | 48 / 61 / 67 | 130 | 4 |
 | Height × solidity² × centring | 47 / 61 / 67 | 120 | 10 |
 | Height × solidity² | 43 / 59 / 68 | 100 | 25 |
@@ -152,7 +157,7 @@ Compactness, and centring along the long axis, push linear mounds almost out of 
 
 | Ranking (test sites) | Mapped, 10 / 25 / 50 per km² (of 80) | Planted round (of 364) | Planted linear (of 342) |
 |---|---|---|---|
-| Height (default) | 32 / 51 / 57 | 138 | 25 |
+| Height (then the default) | 32 / 51 / 57 | 138 | 25 |
 | Height × solidity² × centring across the long axis | 30 / 50 / 55 | 156 | 27 |
 
 On the mapped mounds of the test sites it is slightly worse, within noise. The planted mounds are smooth and regular by construction, which favours this ranking, so their gain is weak evidence. It is kept as `--rank-by-shape`, and every candidate's `regularity` is exported so it can be sorted or filtered on.
@@ -180,10 +185,19 @@ To measure junk directly, `us_mounds.py` also counts top candidates on a mapped 
 
 | Ranking (tuning sites) | Mapped, 10 / 25 / 50 per km² (of 97) | On roads, rails or buildings, 10 / 25 / 50 per km² |
 |---|---|---|
-| Height (default) | 39 / 58 / 65 | 2/78, 4/193, 8/383 (random 6%) |
+| Height (the default before 0.4) | 39 / 58 / 65 | 2/78, 4/193, 8/383 (random 6%) |
 | Height × exp(−max(0, through_ridge − 0.3) / 0.5) | 40 / 58 / 67 | 2/78, 3/193, 4/383 |
 
-Only 2–3% of top candidates sit on mapped infrastructure, less than random placement (6%): roads are crowned, not humped, and rarely form summits. Down-ranking candidates on longer ridges halves that and finds one or two more mapped mounds, with no loss at any budget. Stronger penalties (scales 0.1–0.25, or from 0.2) lost two or three mapped mounds at 25 per km², because mound groups on ridge crests read as ridges. The gain is too small to spend a scoring of the test sites on by itself, so the ranking is kept as the benchmark's `prominence-ridge` detector and will be scored with the next ranking change. `through_ridge` is exported for every candidate, and the app's map flags values over 0.5.
+Only 2–3% of top candidates sit on mapped infrastructure, less than random placement (6%): roads are crowned, not humped, and rarely form summits. Down-ranking candidates on longer ridges halves that and finds one or two more mapped mounds, with no loss at any budget. Stronger penalties (scales 0.1–0.25, or from 0.2) lost two or three mapped mounds at 25 per km², because mound groups on ridge crests read as ridges.
+
+On the planted mounds of the tuning sites (top 25 per km², all slope classes) the ridge ranking finds 96 of 276 round mounds against 93 by height, and 26 of 249 linear mounds, the same as by height. It cost nothing on either benchmark, so it was made the default and the test sites were scored once (the 8th scoring):
+
+| Ranking (test sites) | Mapped, 10 / 25 / 50 per km² (of 80) | Same, footprint rule | On roads, rails or buildings, 10 / 25 / 50 per km² (13 sites) | Planted round (of 364) | Planted linear (of 342) |
+|---|---|---|---|---|---|
+| Height (the default before 0.4) | 32 / 51 / 57 | 37 / 52 / 58 | 7/88, 15/223, 30/448 (random 15%) | 138 | 25 |
+| **Height × exp(−max(0, through_ridge − 0.3) / 0.5)** | **34 / 51 / 57** | **39 / 52 / 58** | **6/88, 14/223, 23/448** | **138** | **25** |
+
+At 10 candidates per km² it finds two more mapped mounds and puts fewer candidates on roads at every budget. Two test sites changed at 25 per km²: Moundville gains Mound S, and Casper Bluff loses one point-marked mound on its narrow bluff crest, where the crest runs on through the mound (through_ridge 0.61). That is the expected cost: a mound built on a ridge crest can look like a hump on a ridge. Candidates are only reordered, never dropped; `--rank-by-height` restores the previous order. `through_ridge` is exported for every candidate, and the app's map flags values over 0.5.
 
 ## Mounds on slopes
 
