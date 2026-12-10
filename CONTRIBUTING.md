@@ -20,6 +20,12 @@ pytest -m integration         # end-to-end runs with PDAL
 
 CI runs the same on Python 3.10–3.14, plus the integration tests in the conda environment and a Docker build that scans the bundled tile and starts the app.
 
+A `qgis` job runs the QGIS plugin in a real, headless QGIS (conda-forge) on the bundled tile and opens the run's `.qgs` and `.qlr`. It is not a required check, since a QGIS release can break it without any change here, but a failure there should be fixed before landing plugin or project changes. Locally, with QGIS's Python and `mayascan` installed elsewhere:
+
+```bash
+QT_QPA_PLATFORM=offscreen python scripts/check_qgis.py data/lidar/sample.laz /tmp/runs --exe "$(command -v mayascan)"
+```
+
 ## Branches
 
 - `main` is always releasable. Nobody commits to it directly.

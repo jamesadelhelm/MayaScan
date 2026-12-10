@@ -6,6 +6,7 @@ Recall figures are from the US mound benchmark's held-out test sites at the defa
 
 Project
 - Tested on Python 3.10–3.14. Pull requests, a pre-commit setup (ruff, a guard against committing LiDAR) and a written workflow in CONTRIBUTING.md. `main` now reports its version as `0.4.0.dev0`.
+- CI runs the QGIS plugin in a headless QGIS and opens each run's `.qgs` and `.qlr` (`scripts/check_qgis.py`).
 
 Detection
 - `through_ridge` no longer reads past the edge of the data, so a tiled survey again gives exactly the candidates of one run.

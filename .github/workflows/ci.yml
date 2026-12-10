@@ -65,3 +65,23 @@ jobs:
           docker run -d --name app -p 8501:8501 mayascan app
           for i in $(seq 1 30); do curl -fs http://localhost:8501/_stcore/health && exit 0; sleep 2; done
           docker logs app; exit 1
+
+  qgis:  # not a required check: the QGIS plugin and the run's .qgs and .qlr, in a real headless QGIS
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash -el {0}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: conda-incubator/setup-miniconda@v3
+        with:
+          miniforge-version: latest
+          environment-file: environment.yml
+          activate-environment: mayascan
+      - run: echo "MAYASCAN_EXE=$(command -v mayascan)" >> "$GITHUB_ENV"
+      - run: conda create -y -q -n qgis -c conda-forge qgis
+      - name: Run the plugin on the bundled tile and open the run's project files
+        run: |
+          conda activate qgis
+          QT_QPA_PLATFORM=offscreen PYTHONPATH="$CONDA_PREFIX/share/qgis/python" \
+            python scripts/check_qgis.py data/lidar/sample.laz "$RUNNER_TEMP/runs" --exe "$MAYASCAN_EXE"
