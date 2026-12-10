@@ -62,12 +62,16 @@ def score_formula_readable(run_params_data: dict | None) -> tuple[str, pd.DataFr
         params = run_params_data.get("params", {}) if isinstance(run_params_data, dict) else {}
         shaped = bool(params.get("mound_shape_ranking", False))  # older runs ranked by height
         ridged = bool(params.get("mound_ridge_demotion", False))
+        linear = float(params.get("mound_linear_fit", 0.0) or 0.0) > 0  # older runs had no linear candidates
         height = (
-            "height = max(prominence, dome height) (m)\n"
+            "height = max(prominence, dome height" + (", linear height" if linear else "") + ") (m)\n"
             "  prominence: how far the ground drops from the summit before it joins higher ground\n"
             "  dome height: height of a dome fitted above the slope around it, when it fits cleanly"
+            + ("\n  linear height: height of a straight ridge fitted the same way, whose crest ends within 70 m"
+               if linear else "")
         )
-        readable = ("Score = height" + (" × ridge demotion" if ridged else "") + (" × regularity" if shaped else "")
+        readable = ("Score = height" + (" × ridge demotion" if ridged else "") + (" × 0.3 if linear" if linear else "")
+                    + (" × regularity" if shaped else "")
                     + "\n" + height)
         rows = [{
             "Component": "Height",
@@ -79,6 +83,13 @@ def score_formula_readable(run_params_data: dict | None) -> tuple[str, pd.DataFr
                 "Component": "Ridge demotion",
                 "Exponent": 1.0,
                 "Meaning": "exp(−max(0, through_ridge − 0.3) / 0.5): humps on roads, levees and banks rank lower.",
+            })
+        if linear:
+            rows.append({
+                "Component": "Linear candidates",
+                "Exponent": 1.0,
+                "Meaning": "× 0.3 for candidates found only by the ridge fit (detected_by = linear): listed, "
+                           "but after summits and domes of similar height.",
             })
         if shaped:
             rows.append({

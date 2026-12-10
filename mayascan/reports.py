@@ -72,6 +72,8 @@ def write_report_md(
         score = "prominence, or accepted dome or linear ridge height, in meters, whichever is larger"
         if params.mound_ridge_demotion:
             score += ", lowered for humps on longer ridges (through_ridge > 0.3)"
+        if params.mound_linear_fit > 0:
+            score += ", × 0.3 for linear candidates"
         if params.mound_shape_ranking:
             score += ", × footprint regularity"
         md.append(f"- score: {score}")
@@ -134,6 +136,9 @@ def write_report_md(
             md.append(f"- Score = height{ridge} × regularity; it orders the list. Effigy mounds with limbs rank lower.")
         else:
             md.append(f"- Score = height{ridge}; it orders the list. `--rank-by-shape` also multiplies by regularity.")
+        if params.mound_linear_fit > 0:
+            md.append("- Linear candidates (`detected_by` = linear, found only by the ridge fit) count 0.3 of their height in")
+            md.append("  the score: they are listed after summits and domes of similar height. `crest_length_m` gives their length.")
         md.append("- Footprint = the contour at half the height; it is exported as a polygon in `candidates.gpkg`.")
         md.append("- Elongation = square root of the footprint's principal-axis variance ratio (1 = round).")
         md.append("- Clustering/distances are done in **meters** (auto-UTM if source CRS is geographic).")

@@ -110,6 +110,11 @@ def write_html_report(
                 " Candidates that are humps on a longer ridge (a road or rail embankment, levee or field bank: high"
                 " <i>through_ridge</i>) are ranked lower but still listed; <code>--rank-by-height</code> turns this off."
             )
+        if params.mound_linear_fit > 0:
+            rank_note += (
+                " Linear candidates (found only by the ridge fit) count 0.3 of their height, so they are listed after"
+                " summits and domes of similar height."
+            )
         score_card = f"""<details class='card' style='margin-top:14px'>
   <summary>Score</summary>
   <p class='small' style='margin:10px 0 4px 0'>
