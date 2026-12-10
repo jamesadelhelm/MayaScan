@@ -61,17 +61,25 @@ def score_formula_readable(run_params_data: dict | None) -> tuple[str, pd.DataFr
     if run_detector(run_params_data) == "prominence":
         params = run_params_data.get("params", {}) if isinstance(run_params_data, dict) else {}
         shaped = bool(params.get("mound_shape_ranking", False))  # older runs ranked by height
+        ridged = bool(params.get("mound_ridge_demotion", False))
         height = (
             "height = max(prominence, dome height) (m)\n"
             "  prominence: how far the ground drops from the summit before it joins higher ground\n"
             "  dome height: height of a dome fitted above the slope around it, when it fits cleanly"
         )
-        readable = ("Score = height × regularity\n" if shaped else "Score = height\n") + height
+        readable = ("Score = height" + (" × ridge demotion" if ridged else "") + (" × regularity" if shaped else "")
+                    + "\n" + height)
         rows = [{
             "Component": "Height",
             "Exponent": 1.0,
             "Meaning": "Mounds on level ground score close to their height; bluff spurs and ridge noses score near zero.",
         }]
+        if ridged:
+            rows.append({
+                "Component": "Ridge demotion",
+                "Exponent": 1.0,
+                "Meaning": "exp(−max(0, through_ridge − 0.3) / 0.5): humps on roads, levees and banks rank lower.",
+            })
         if shaped:
             rows.append({
                 "Component": "Regularity",

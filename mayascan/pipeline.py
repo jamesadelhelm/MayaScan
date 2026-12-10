@@ -35,7 +35,7 @@ from mayascan.exports import (
 from mayascan.geo import check_utm_zone_boundary, project_points_to_meters
 from mayascan.html_report import write_html_report
 from mayascan.log import LOG, configure_runtime_cache_dirs, setup_logging
-from mayascan.mounds import Mound, MoundSettings, detect_mounds
+from mayascan.mounds import Mound, MoundSettings, detect_mounds, ridge_demoted
 from mayascan.params import Params
 from mayascan.plots import generate_candidate_panels, make_plots
 from mayascan.pointcloud import (
@@ -293,7 +293,8 @@ def _find_mounds_by_lrm(
 
 
 def _candidate_from_mound(
-    m: Mound, cand_id: int, density: np.ndarray, terrain: Terrain, to_lonlat: Transformer, shape_ranking: bool = False
+    m: Mound, cand_id: int, density: np.ndarray, terrain: Terrain, to_lonlat: Transformer, shape_ranking: bool = False,
+    ridge_demotion: bool = True,
 ) -> Candidate:
     res = float(terrain.res_m)
     regularity = m.regularity(res)
@@ -321,7 +322,8 @@ def _candidate_from_mound(
         peak_offset_ratio=math.hypot(m.peak_row - m.row, m.peak_col - m.col) / math.sqrt(area_px),
         width_m=shape["width_m"],
         height_m=shape["height_m"],
-        score=m.score_m * regularity if shape_ranking else m.score_m,
+        score=(ridge_demoted(m.score_m, m.through_ridge) if ridge_demotion else m.score_m)
+        * (regularity if shape_ranking else 1.0),
         lon=float(lon),
         lat=float(lat),
         bbox_px_x0=x0,
@@ -364,10 +366,12 @@ def _find_mounds_by_prominence(
         footprints, list(range(1, len(mounds) + 1)), terrain.profile, params, out_dir / "mound_density.tif"
     )
     candidates = [
-        _candidate_from_mound(m, i, density, terrain, to_lonlat, bool(params.mound_shape_ranking))
+        _candidate_from_mound(m, i, density, terrain, to_lonlat, bool(params.mound_shape_ranking),
+                              bool(params.mound_ridge_demotion))
         for i, m in enumerate(mounds, start=1)
     ]
     candidates.sort(key=lambda c: -c.score)  # stable: equal scores keep relief order
+    # The default output is everything at least min_prominence_m high; the score only orders it.
     for i, c in enumerate(candidates, start=1):
         c.cand_id = i
     dropped = {"edge": 0, "consensus": 0, "density": 0, "post": 0, "spacing": 0}

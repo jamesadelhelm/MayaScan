@@ -105,7 +105,7 @@ def plant(dtm: np.ndarray, truth: list[dict], rng: np.random.Generator) -> tuple
 
 def candidates(dtm: np.ndarray, settings: MoundSettings) -> list[tuple[float, float, float, float, float]]:
     """(row, col, height, height × regularity, ridge-demoted height): the default output cuts on height
-    and ranks by height; --rank-by-shape and --rank-by-ridge rank by the other two."""
+    and ranks by ridge-demoted height, as the pipeline does; --rank-by-height and --rank-by-shape rank by the others."""
     deep = replace(settings, min_prominence_m=0.05)  # rank deep; cut for the default output
     return [(m.row, m.col, m.score_m, m.score_m * m.regularity(1.0), ridge_demoted(m.score_m, m.through_ridge))
             for m in detect_mounds(dtm, 1.0, deep)]
@@ -122,7 +122,7 @@ def main() -> None:
     ap.add_argument("--seeds", type=int, default=2, help="Plantings per site")
     ap.add_argument("--cache-dir", type=Path, default=default_cache_dir())
     ap.add_argument("--rank-by-shape", action="store_true", help="Rank the top candidates by height × regularity")
-    ap.add_argument("--rank-by-ridge", action="store_true", help="Rank the top candidates with ridges demoted")
+    ap.add_argument("--rank-by-height", action="store_true", help="Rank the top candidates by height alone")
     ap.add_argument("--min-retention", type=float, default=0.0, help="As --mound-min-retention (default 0, off)")
     args = ap.parse_args()
     logging.getLogger("maya_scan").setLevel(logging.ERROR)
@@ -161,7 +161,7 @@ def main() -> None:
             for name, settings in variants.items():
                 cands = candidates(planted_dtm, settings)
                 default = [c for c in cands if c[2] >= cut]
-                rank_col = 3 if args.rank_by_shape else 4 if args.rank_by_ridge else 2
+                rank_col = 3 if args.rank_by_shape else 2 if args.rank_by_height else 4  # 4: the default ranking
                 top = sorted(cands, key=lambda c: -c[rank_col])[: max(1, round(BUDGET * km2))]
                 for p, hit_d, hit_t in zip(planted, found(default, planted), found(top, planted)):
                     key = (p["kind"], p["cls"])

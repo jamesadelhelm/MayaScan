@@ -194,6 +194,12 @@ def build_parser() -> argparse.ArgumentParser:
         "rough karst and tree throws, but also some real mounds under about 8 m across, mostly on slopes",
     )
     detect.add_argument(
+        "--rank-by-height", action="store_true",
+        help="Rank mound candidates by height alone. By default a candidate that is a hump on a longer ridge "
+        "(a road or rail embankment, levee or field bank, where the crest runs on past both ends of its footprint) "
+        "ranks lower; it is still reported",
+    )
+    detect.add_argument(
         "--rank-by-shape", action="store_true",
         help="Rank mound candidates by height × footprint regularity (convex, with the top on its midline) instead "
         "of height alone. Experimental: it helped on the tuning sites but not on the held-out test sites; effigy "
@@ -313,6 +319,8 @@ def params_from_args(args: argparse.Namespace) -> Params:
         params.terrain_views = False
     if args.rank_by_shape:
         params.mound_shape_ranking = True
+    if args.rank_by_height:
+        params.mound_ridge_demotion = False
     return params
 
 

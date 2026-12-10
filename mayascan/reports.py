@@ -66,10 +66,12 @@ def write_report_md(
         fit = f"height ≥ {params.mound_dome_fit:g} × fit roughness" if params.mound_dome_fit > 0 else "off"
         md.append(f"- dome fit for mounds on slopes: {fit}")
         md.append(f"- edge buffer: {params.edge_buffer_m:.1f} m")
+        score = "prominence or accepted dome height in meters, whichever is larger"
+        if params.mound_ridge_demotion:
+            score += ", lowered for humps on longer ridges (through_ridge > 0.3)"
         if params.mound_shape_ranking:
-            md.append("- score: height (prominence or accepted dome height, whichever is larger) × footprint regularity")
-        else:
-            md.append("- score: prominence or accepted dome height in meters, whichever is larger")
+            score += ", × footprint regularity"
+        md.append(f"- score: {score}")
     else:
         md.append(f"- pos_relief_threshold: **{pos_thresh:.4f} m** (spec: `{params.pos_relief_threshold_spec}`)")
         md.append(f"- min_region_pixels: **{params.min_region_pixels}**")
@@ -122,10 +124,13 @@ def write_report_md(
         md.append("  Candidates are kept when their height reaches the minimum.")
         md.append("- Regularity = solidity² × centring of the footprint, from 0 to 1. Built mounds, round or linear, have")
         md.append("  convex footprints with the top on their midline; knolls, spurs and noise bumps are often lobed or lopsided.")
+        md.append("- Through-ridge = how much of a ridge runs on through the candidate past both ends of its footprint,")
+        md.append("  as a share of its own local relief: near 0 for mounds, near 1 for humps on roads, levees and banks.")
+        ridge = " × exp(−max(0, through-ridge − 0.3) / 0.5)" if params.mound_ridge_demotion else ""
         if params.mound_shape_ranking:
-            md.append("- Score = height × regularity; it orders the list. Effigy mounds with limbs rank lower.")
+            md.append(f"- Score = height{ridge} × regularity; it orders the list. Effigy mounds with limbs rank lower.")
         else:
-            md.append("- Score = height. `--rank-by-shape` ranks by height × regularity instead.")
+            md.append(f"- Score = height{ridge}; it orders the list. `--rank-by-shape` also multiplies by regularity.")
         md.append("- Footprint = the contour at half the height; it is exported as a polygon in `candidates.gpkg`.")
         md.append("- Elongation = square root of the footprint's principal-axis variance ratio (1 = round).")
         md.append("- Clustering/distances are done in **meters** (auto-UTM if source CRS is geographic).")

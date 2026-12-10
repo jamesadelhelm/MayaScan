@@ -49,7 +49,6 @@ from scipy.ndimage import distance_transform_edt
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from mayascan import pipeline  # noqa: E402
-from mayascan.mounds import ridge_demoted  # noqa: E402
 from mayascan.params import Params  # noqa: E402
 from mayascan.pointcloud import build_dtm_from_laz  # noqa: E402
 from mayascan.threedep import AreaRequest, BBox, default_cache_dir  # noqa: E402
@@ -245,18 +244,15 @@ def detectors(params: Params) -> dict:
     def prominence_rough(terrain, out_dir, crs, to_ll):  # with the rough-ground filter (--mound-min-retention 0.3)
         return _prominence(replace(params, mound_min_retention=0.3), terrain, out_dir, to_ll)
 
-    def prominence_ridge(terrain, out_dir, crs, to_ll):  # ranked down when a ridge runs on through the footprint
-        ranked, default = _prominence(params, terrain, out_dir, to_ll)
-        for c in ranked:
-            c.score = ridge_demoted(c.relief_m, c.through_ridge)
-        return ranked, default
+    def prominence_height(terrain, out_dir, crs, to_ll):  # ranked by height alone (the default before 0.4)
+        return _prominence(replace(params, mound_ridge_demotion=False), terrain, out_dir, to_ll)
 
     def lrm(terrain, out_dir, crs, to_ll):
         cands = pipeline._find_mounds_by_lrm(terrain, out_dir, crs, to_ll, replace(params, detector="lrm")).candidates
         return cands, cands
 
     return {"prominence": prominence, "prominence-only": prominence_only, "prominence-shape": prominence_shape,
-            "prominence-rough": prominence_rough, "prominence-ridge": prominence_ridge, "lrm": lrm}
+            "prominence-rough": prominence_rough, "prominence-height": prominence_height, "lrm": lrm}
 
 
 def run_site(site: dict, features: list[dict], names: list[str], cache_dir: Path) -> dict:

@@ -104,6 +104,11 @@ def write_html_report(
             "<b>Score</b> = height. Each candidate's footprint <i>regularity</i> (0&ndash;1: solidity&sup2; &times; how near"
             " the top sits to its midline) is listed too; <code>--rank-by-shape</code> ranks by height &times; regularity."
         )
+        if params.mound_ridge_demotion:
+            rank_note += (
+                " Candidates that are humps on a longer ridge (a road or rail embankment, levee or field bank: high"
+                " <i>through_ridge</i>) are ranked lower but still listed; <code>--rank-by-height</code> turns this off."
+            )
         score_card = f"""<details class='card' style='margin-top:14px'>
   <summary>Score</summary>
   <p class='small' style='margin:10px 0 4px 0'>

@@ -29,6 +29,7 @@ class Params:
     mound_dome_fit: float = 6.0  # dome height / fit roughness needed; 0 turns dome detection off
     mound_min_retention: float = 0.0  # drop candidates keeping less local relief at 2.5 m smoothing (0.3: rough ground); 0 = off
     mound_shape_ranking: bool = False  # True ranks by relief × footprint regularity (--rank-by-shape)
+    mound_ridge_demotion: bool = True  # rank candidates on longer ridges (roads, levees) lower; False: --rank-by-height
 
     # Multi-scale LRM sigmas (pixels)
     lrm_sigmas_small: Tuple[float, ...] = (1.0, 2.0)
