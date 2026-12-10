@@ -241,6 +241,39 @@ def _ridge_design(radius_px: float, theta: float, along_px: float) -> Tuple[np.n
     return mask, cols, np.linalg.inv(X.T @ X)
 
 
+def _orthonormal(mask: np.ndarray, cols: List[np.ndarray]) -> Tuple[List[np.ndarray], float]:
+    """Regressors made orthonormal over ``mask`` (QR, template last) and R's last diagonal entry.
+
+    With orthonormal kernels q_i, the fit's coefficients in that basis are plain correlations
+    c_i = corr(z, q_i), the residual sum of squares is corr(z², mask) - Σ c_i², and the template's
+    height is c_last / R_last. That is the same least-squares fit as _template_fit, with far fewer
+    whole-raster operations.
+    """
+    X = np.stack([c[mask] for c in cols], 1)
+    q, r = np.linalg.qr(X)
+    kernels = []
+    for i in range(q.shape[1]):
+        k = np.zeros(mask.shape)
+        k[mask] = q[:, i]
+        kernels.append(k)
+    return kernels, float(r[-1, -1])
+
+
+def _orthonormal_fit(spectra: "_Spectra", mask: np.ndarray, kernels: List[np.ndarray], r_last: float):
+    """(height, t-statistic, residual sigma) of the template, as _template_fit, from the kept transforms
+    and _orthonormal kernels. (QR may return a negative R_last; the height takes its sign, the t-statistic
+    its size.)"""
+    n, k = int(mask.sum()), len(kernels)
+    rss = spectra.correlate(mask.astype(float), squared=True)
+    c = None
+    for q in kernels:
+        c = spectra.correlate(q)
+        rss -= c * c
+    sigma = np.sqrt(np.maximum(rss, 1e-12) / (n - k))
+    height = c / r_last
+    return height.astype(np.float32), (height * abs(r_last) / sigma).astype(np.float32), sigma.astype(np.float32)
+
+
 def _ridge_reach_px(radius_px: float, along_px: float) -> float:
     """How far the ridge fit window reaches from its center."""
     return math.hypot(along_px, _DOME_MARGIN * radius_px)
@@ -381,8 +414,9 @@ def best_ridge(
             theta = math.pi * k / thetas
             theta_t = np.full((r1 - r0, w), -np.inf, np.float32)
             for rm in radii:
+                mask, cols, _ = _ridge_design(rm / res_m, theta, along)
                 hh, tt, ss = (a[pad:pad + r1 - r0, pad:pad + w]
-                              for a in _template_fit(block, *_ridge_design(rm / res_m, theta, along), spectra))
+                              for a in _orthonormal_fit(spectra, mask, *_orthonormal(mask, cols)))
                 fits = room[r0:r1] > _ridge_reach_px(rm / res_m, along)
                 better = (tt > best_t) & fits
                 best_t[better] = tt[better]

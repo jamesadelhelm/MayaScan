@@ -334,3 +334,23 @@ def test_linear_mounds_on_a_slope_are_found_and_embankments_are_not():
     assert not [m for m in on_crest(175, 175, 0, 199) if m.source == "linear"]
     off = MoundSettings(min_linear_fit=0.0)
     assert not [m for m in detect_mounds(dtm, 1.0, off) if m.source == "linear"]
+
+
+def test_orthonormal_ridge_fit_matches_plain_least_squares_in_every_orientation():
+    from mayascan import mounds as M
+
+    y, x = grid()
+    z = 0.05 * x - 0.02 * y + 0.0004 * (x - 90) ** 2 + capsule(y, x, 100, 60, 140, 0.8, 5) + noise(0.02)
+    z = z - z.mean()
+    spectra = M._Spectra(z, 30)
+    signs = set()
+    for k in range(M.LINEAR_THETAS):
+        for r in M.LINEAR_RADII_M:
+            mask, cols, inv = M._ridge_design(r, math.pi * k / M.LINEAR_THETAS, M.LINEAR_ALONG_M)
+            kernels, r_last = M._orthonormal(mask, cols)
+            signs.add(r_last > 0)
+            plain = M._template_fit(z, mask, cols, inv)
+            fast = M._orthonormal_fit(spectra, mask, kernels, r_last)
+            for a, b in zip(plain, fast):
+                np.testing.assert_allclose(b, a, rtol=1e-4, atol=1e-5)
+    assert signs == {True, False}  # both signs of R's last entry occur, and both give the same fit
