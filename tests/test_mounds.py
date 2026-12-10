@@ -284,6 +284,21 @@ def test_through_ridge_marks_embankments_not_mounds_or_mound_rows():
     assert len(row) == 4 and max(m.through_ridge for m in row) < 0.3
 
 
+
+def test_through_ridge_does_not_depend_on_where_the_raster_stops():
+    y, x = grid()
+    dtm = 50 + 0.01 * y + noise(0.005)
+    dtm += np.exp(-((y - 40) ** 2) / (2 * 3.0**2)) * (1.5 + 0.6 * np.exp(-((x - 100) ** 2) / (2 * 10.0**2)))
+    dtm += dome(y, x, 120, 100, 1.0, 8)
+    cut = dtm[:, 82:]  # the hump on the embankment ends up 18 m from the raster's left edge
+    padded = np.full((cut.shape[0], cut.shape[1] + 30), np.nan)
+    padded[:, 30:] = cut  # the same data inside a larger raster, as in a survey tile
+    a = {(m.peak_row, m.peak_col): m.through_ridge for m in detect_mounds(cut, 1.0, MoundSettings())}
+    b = {(m.peak_row, m.peak_col - 30): m.through_ridge for m in detect_mounds(padded, 1.0, MoundSettings())}
+    assert a and a == b
+    assert any(abs(r - 40) <= 3 and c < 30 for r, c in a)  # the hump near the edge is among them
+
+
 def test_ridge_demotion_leaves_mounds_alone_and_lowers_ridges():
     from mayascan.mounds import ridge_demoted
 

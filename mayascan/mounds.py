@@ -440,7 +440,7 @@ def detect_mounds(dtm: np.ndarray, res_m: float, settings: MoundSettings = Mound
     if settings.min_dome_fit > 0 and height.any():
         found += _accept_domes(z, res_m, settings, valid, height, fit, radius, found)
     _measure_retention(z, zs, res_m, found)
-    _measure_through_ridge(z, zs, res_m, found)
+    _measure_through_ridge(z, zs, res_m, found, ~outside)
     if settings.min_retention > 0:
         found = [m for m in found if m.retention >= settings.min_retention]
     found.sort(key=lambda m: m.score_m, reverse=True)
@@ -465,7 +465,9 @@ def _measure_retention(z: np.ndarray, zs: np.ndarray, res_m: float, mounds: List
         m.retention = float((mid[r, c] - back[r, c]) / relief) if relief > 1e-3 else 0.0
 
 
-def _measure_through_ridge(z: np.ndarray, zs: np.ndarray, res_m: float, mounds: List[Mound]) -> None:
+def _measure_through_ridge(
+    z: np.ndarray, zs: np.ndarray, res_m: float, mounds: List[Mound], inside: Optional[np.ndarray] = None
+) -> None:
     """Record whether a raised crest runs through each mound and on past both ends of its footprint.
 
     Roads, railways, levees and field banks are long ridges: a summit on one has a footprint
@@ -475,9 +477,14 @@ def _measure_through_ridge(z: np.ndarray, zs: np.ndarray, res_m: float, mounds: 
     relief on the way from inside the footprint to RIDGE_REACH_M beyond it (the crest may bend
     by RIDGE_ANGLE_DEG), pairs opposite directions, and keeps the best pair, as a share of the
     mound's own local relief. Near 0: the mound ends. Near 1 or more: it is part of a longer ridge.
+
+    A direction whose path leaves the data (``inside``: the raster minus nodata joined to its
+    border) shows nothing about a ridge and counts as ending. So the value does not depend on where
+    a raster or survey tile stops, and a mound at the edge of the data is never ranked lower for it.
     """
     if not mounds:
         return
+    data = np.ones(z.shape, np.float32) if inside is None else inside.astype(np.float32)
     back = ndi.gaussian_filter(z, RETENTION_BACKGROUND_M / res_m, mode="nearest")
     relief = zs - back
     step = 2.0
@@ -492,7 +499,10 @@ def _measure_through_ridge(z: np.ndarray, zs: np.ndarray, res_m: float, mounds: 
         half_px = _half_length_px(m, res_m)
         radii = np.arange(max(2.0, 0.7 * half_px), half_px + RIDGE_REACH_M / res_m + 1e-6, 1.0)
         rad, ang = np.meshgrid(radii, theta, indexing="ij")
-        ring = ndi.map_coordinates(relief, [r + rad * np.sin(ang), c + rad * np.cos(ang)], order=1, mode="nearest")
+        at = [r + rad * np.sin(ang), c + rad * np.cos(ang)]
+        ring = ndi.map_coordinates(relief, at, order=1, mode="nearest")
+        known = ndi.map_coordinates(data, at, order=1, mode="constant", cval=0.0) > 1.0 - 1e-6
+        ring = np.where(known.all(axis=0), ring, -np.inf)  # a path that leaves the data ends
         ring = ndi.maximum_filter1d(ring, width, axis=1, mode="wrap")
         crest = ring.min(axis=0)  # lowest point on the way out, per direction
         both = np.minimum(crest, np.roll(crest, len(theta) // 2))
