@@ -27,7 +27,10 @@ height, both in meters.
 from __future__ import annotations
 
 import math
+import os
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
+from functools import partial
 from typing import List, Optional, Sequence, Tuple
 
 import contourpy
@@ -409,25 +412,50 @@ def best_ridge(
         block = zp[r0:r1 + 2 * pad]
         block = block - float(block.mean())
         spectra = _Spectra(block, pad)
+        block_room = room[r0:r1]
+
+        with ThreadPoolExecutor(max_workers=max(1, min(thetas, _threads()))) as pool:
+            per_k = list(pool.map(partial(_ridge_orientation, spectra, block_room, thetas=thetas, radii=radii,
+                                          res_m=res_m, along=along, pad=pad), range(thetas)))
         best_t = np.full((r1 - r0, w), -np.inf, np.float32)
-        for k in range(thetas):
-            theta = math.pi * k / thetas
-            theta_t = np.full((r1 - r0, w), -np.inf, np.float32)
-            for rm in radii:
-                mask, cols, _ = _ridge_design(rm / res_m, theta, along)
-                hh, tt, ss = (a[pad:pad + r1 - r0, pad:pad + w]
-                              for a in _orthonormal_fit(spectra, mask, *_orthonormal(mask, cols)))
-                fits = room[r0:r1] > _ridge_reach_px(rm / res_m, along)
-                better = (tt > best_t) & fits
-                best_t[better] = tt[better]
-                height[r0:r1][better] = hh[better]
-                fit[r0:r1][better] = (hh / ss)[better]
-                orient[r0:r1][better] = k
-                radius[r0:r1][better] = rm
-                here = (tt > theta_t) & fits
-                theta_t[here] = tt[here]
-                per_theta[k, r0:r1][here] = hh[here]
+        for k, (tt, hh, ff, rr) in enumerate(per_k):  # in order, so ties go to the first orientation as before
+            fits = np.isfinite(tt)
+            per_theta[k, r0:r1][fits] = hh[fits]
+            better = tt > best_t
+            best_t[better] = tt[better]
+            height[r0:r1][better], fit[r0:r1][better], radius[r0:r1][better] = hh[better], ff[better], rr[better]
+            orient[r0:r1][better] = k
     return height, fit, orient, radius, per_theta
+
+
+
+def _ridge_orientation(spectra: "_Spectra", room: np.ndarray, k: int, thetas: int, radii: Sequence[float],
+                       res_m: float, along: float, pad: int):
+    """The best width at orientation k over one block: (t, height, height / sigma, radius); t is -inf where
+    no window fits. ``room`` is the block's distance to the edge of the data."""
+    theta = math.pi * k / thetas
+    n, w = room.shape
+    best = (np.full((n, w), -np.inf, np.float32), np.zeros((n, w), np.float32),
+            np.zeros((n, w), np.float32), np.zeros((n, w), np.float32))
+    for rm in radii:
+        mask, cols, _ = _ridge_design(rm / res_m, theta, along)
+        hh, tt, ss = (a[pad:pad + n, pad:pad + w] for a in _orthonormal_fit(spectra, mask, *_orthonormal(mask, cols)))
+        here = (tt > best[0]) & (room > _ridge_reach_px(rm / res_m, along))
+        best[0][here], best[1][here], best[2][here], best[3][here] = tt[here], hh[here], (hh / ss)[here], rm
+    return best
+
+
+_THREAD_LIMIT: Optional[int] = None
+
+
+def set_threads(n: Optional[int]) -> None:
+    """Cap the threads the ridge fit uses (None: one per CPU). Survey workers share the CPUs this way."""
+    global _THREAD_LIMIT
+    _THREAD_LIMIT = n
+
+
+def _threads() -> int:
+    return _THREAD_LIMIT or os.cpu_count() or 1
 
 
 def _crest_ends(per_theta: np.ndarray, k: int, row: int, col: int, peak_m: float, res_m: float) -> Tuple[float, float]:

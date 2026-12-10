@@ -354,3 +354,20 @@ def test_orthonormal_ridge_fit_matches_plain_least_squares_in_every_orientation(
             for a, b in zip(plain, fast):
                 np.testing.assert_allclose(b, a, rtol=1e-4, atol=1e-5)
     assert signs == {True, False}  # both signs of R's last entry occur, and both give the same fit
+
+
+def test_ridge_fit_gives_the_same_answer_on_any_number_of_threads():
+    from mayascan import mounds as M
+
+    y, x = grid()
+    z = 50 + 0.08 * y + capsule(y, x, 60, 40, 90, 0.7, 5) + capsule(y, x, 150, 100, 140, 0.6, 4, along_rows=True)
+    z = z + noise(0.02)
+    try:
+        M.set_threads(1)
+        one = M.best_ridge(z, 1.0)
+        M.set_threads(4)
+        four = M.best_ridge(z, 1.0)
+    finally:
+        M.set_threads(None)
+    for a, b in zip(one, four):
+        assert np.array_equal(a, b, equal_nan=True)

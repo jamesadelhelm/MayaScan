@@ -43,6 +43,7 @@ from mayascan.dtm_input import RasterCrop, find_rasters, scan_rasters, snapped_a
 from mayascan.geo import _utm_epsg_from_lonlat
 from mayascan.html_report import write_html_report
 from mayascan.log import LOG, configure_runtime_cache_dirs, setup_logging
+from mayascan.mounds import set_threads
 from mayascan.params import Params
 from mayascan.pipeline import (
     InputError,
@@ -518,7 +519,9 @@ def _survey_tiles(
             finished(job, _run_tile(job))
     elif todo:
         LOG.info("Processing %d tiles, %d at a time; each tile logs to tiles/<tile>/process.log", len(todo), jobs)
-        with ProcessPoolExecutor(max_workers=jobs, mp_context=multiprocessing.get_context("spawn")) as pool:
+        threads = max(1, (os.cpu_count() or 1) // jobs)  # each tile's ridge fit shares the CPUs with the others
+        with ProcessPoolExecutor(max_workers=jobs, mp_context=multiprocessing.get_context("spawn"),
+                                 initializer=set_threads, initargs=(threads,)) as pool:
             futures = {pool.submit(_run_tile, job): job for job in todo}
             for future in as_completed(futures):
                 finished(futures[future], future.result())
