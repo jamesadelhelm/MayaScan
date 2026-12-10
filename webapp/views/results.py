@@ -349,7 +349,7 @@ def render_results(ui: SimpleNamespace) -> None:
         render_hint_block(
             "No run loaded yet.",
             [
-                "Choose a LAZ/LAS source in the sidebar.",
+                "Choose a point cloud, DTM or 3DEP area in the sidebar.",
                 "Pick a scientific preset (Balanced is recommended to start).",
                 "Click `Run MayaScan` and return here for map, rankings, and exports.",
             ],

@@ -4,6 +4,10 @@ Recall figures are from the US mound benchmark's held-out test sites at the defa
 
 ## Unreleased
 
+Input
+- DTM rasters as input: `-i dtm.tif` (also `.vrt`, `.img`, `.asc`) or a folder of them, warped to metres on the usual grid, averaged from finer data, surveyed in tiles when large. No PDAL needed. `--input-crs` for rasters without a CRS. The app accepts them too.
+- A TerraScan FastBinary file named `.laz` (as NASA G-LiHT publishes its ground points) is recognised and explained, instead of PDAL's "invalid file signature".
+
 Detection
 - Every mound candidate records its height (`relief_m`) and a footprint `regularity` (0–1: solidity² × how near the top sits to the footprint's midline), in the CSV, GeoJSON, GeoPackage, reports and app.
 - `--rank-by-shape` ranks candidates by height × regularity. It found more mapped mounds on the tuning sites but slightly fewer on the held-out test sites, so ranking by height stays the default. See [docs/VALIDATION.md](docs/VALIDATION.md#ranking-by-footprint-regularity).

@@ -203,10 +203,10 @@ def run_failure_hints(log_text: str) -> list[str]:
     if "pdal" in t and ("not found" in t or "no such file" in t):
         hints.insert(0, "PDAL appears unavailable; install/verify it (`pdal --version`).")
     if "input laz/las not found" in t or "input file not found" in t:
-        hints.insert(0, "Input path looks invalid; verify the selected `.laz/.las` file exists.")
+        hints.insert(0, "Input path looks invalid; verify the selected point cloud or DTM file exists.")
     if "run dir already exists" in t:
         hints.insert(0, "Run folder already exists; enable overwrite or change run name.")
     if "dtm has no crs" in t:
-        hints.insert(0, "DTM CRS is missing; confirm source LAS/LAZ has valid georeferencing.")
+        hints.insert(0, "DTM CRS is missing; confirm the source file has valid georeferencing (or pass --input-crs for a raster).")
     return hints
 

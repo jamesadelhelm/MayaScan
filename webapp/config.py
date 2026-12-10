@@ -8,7 +8,7 @@ SCRIPT_PATH = REPO_ROOT / "maya_scan.py"
 LOGO_PATH = REPO_ROOT / "assets" / "mayascan_logo.svg"
 
 # Input sources offered in the sidebar.
-MODE_UPLOAD = "Upload .laz/.las"
+MODE_UPLOAD = "Upload a LAZ/LAS or DTM file"
 MODE_LOCAL = "Use local path"
 MODE_3DEP = "USGS 3DEP area"
 SOURCE_MODES = [MODE_UPLOAD, MODE_LOCAL, MODE_3DEP]

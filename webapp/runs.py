@@ -111,7 +111,7 @@ def resolve_source_args(mode: str, uploaded, input_local: str, bbox_text: str = 
 
     if mode == MODE_UPLOAD:
         if uploaded is None:
-            st.error("Please upload a .laz or .las file.")
+            st.error("Please upload a .laz/.las point cloud or a DTM GeoTIFF.")
             return None
         data_dir = REPO_ROOT / "data" / "lidar"
         data_dir.mkdir(parents=True, exist_ok=True)

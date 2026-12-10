@@ -21,6 +21,7 @@ LiDAR is revealing earthworks under forest and farmland, from Maya platforms in 
 - **Any US area in one command:** give a bounding box, and MayaScan picks the best USGS 3DEP dataset, streams only that area's ground points, and caches them
 - **Terrain views for interpretation:** hillshade, 16-direction hillshade, slope, sky-view factor, and positive and negative openness as GeoTIFFs
 - **End-to-end pipeline:** LAZ/LAS → DTM → mound candidates → clusters → reports, from one command
+- **DTM rasters too:** a bare-earth GeoTIFF, VRT, Imagine or ASCII grid, or a folder of them, for data that is only published as a DTM; no PDAL needed
 - **Large areas and tile deliveries:** a big box or a folder of LAZ/LAS tiles is processed in overlapping tiles and merged into one candidate list, report, and seamless DTM and terrain-view mosaics
 - **Mound detection by prominence:** every summit is measured by how far the ground drops before it reaches higher ground, so mounds stand out and bluff edges and ridges do not
 - **Mounds on slopes:** a dome fitted above the local slope or ridge finds mounds that are not summits, such as rows of conical mounds on sloping ridge crests; each candidate gets a traced footprint, area and shape
@@ -111,6 +112,15 @@ Give a folder instead of a file to survey a whole delivery, such as a national m
 
 A file in feet or degrees is converted to metres first, as for folders. Candidates are reported down to 0.3 m of prominence. Use `--mound-min-prominence 0.5` for a shorter list of clearer features, or 0.2 to look for lower mounds.
 
+### A DTM raster, or a folder of them
+
+```bash
+mayascan -i dtm.tif --name site_dtm
+mayascan -i path/to/dtm_tiles/ --name region --input-crs EPSG:27700
+```
+
+Many archives publish LiDAR only as a bare-earth DTM (GeoTIFF, `.vrt`, `.img`, `.asc`). MayaScan puts it on the same grid a point cloud would get: projected metres (UTM when the raster is in feet, degrees or several CRSs), heights in metres, and 1 m cells. Finer rasters are averaged to 1 m. A coarser raster keeps its own resolution, with a warning that small mounds will be missed. A folder of rasters, or one raster over 10 km², is surveyed in tiles like a folder of point clouds. `--input-crs` gives the CRS of rasters that have none, as ASCII grids often do. PDAL is not needed. The raster must be bare earth: a surface model with trees and buildings will be full of false candidates.
+
 ### What you get
 
 | Output | Open it in |
@@ -170,10 +180,10 @@ An audit of this project retracted two of its own earlier claims: a "100% recall
 - Most candidates are not mounds. At the default output about one in seven is a mapped mound; the rest are natural knolls, levee and road ends, spoil piles, house pads, and mounds nobody has mapped.
 - Linear and effigy mounds on hillslopes are still mostly missed: the dome fit that finds round mounds on slopes uses a round template.
 - The benchmark's answer key is OpenStreetMap, not a survey. Some markers are misplaced or mark mounds that are gone, and unmapped mounds count against the detector.
-- Performance on Maya sites is unmeasured.
+- Performance on Maya sites is unmeasured: no public Maya LiDAR comes with a georeferenced map of structures ([details](docs/VALIDATION.md#why-there-is-no-maya-benchmark)). On public NASA G-LiHT DEMs from the Yucatán, the top candidates sit on platforms, but many lower ones are bumps in rough ground.
 - The score is a height in meters (prominence or fitted dome height). It ranks candidates; it is not a probability. Each candidate also gets a footprint `regularity` (0–1); ranking by it (`--rank-by-shape`) helped on the tuning sites but not on the held-out ones.
 - Run neighbouring LAZ/LAS files as one folder (`-i folder/`), not one file at a time: separate runs can miss features on the edges between files.
-- The 3DEP download covers the United States and its territories only. Outside it, bring your own LAZ/LAS.
+- The 3DEP download covers the United States and its territories only. Outside it, bring your own LAZ/LAS or DTM.
 
 **Responsible use:** coordinates of archaeological features can enable looting. Do not publish precise locations of unprotected sites. In the United States, site locations on federal and tribal land are protected (ARPA, NHPA Section 304), and work near them may call for consultation with the relevant tribes and the State Historic Preservation Office. The HTML report loads map tiles from public servers, which reveals the area being viewed; use `--no-html` for sensitive areas.
 

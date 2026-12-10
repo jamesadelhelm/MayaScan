@@ -46,7 +46,7 @@ def render_sidebar() -> SimpleNamespace:
         bbox_text = ""
         bbox_ok = False
         if mode == MODE_UPLOAD:
-            uploaded = st.file_uploader("LAZ/LAS file", type=["laz", "las"])
+            uploaded = st.file_uploader("LAZ/LAS point cloud or DTM GeoTIFF", type=["laz", "las", "tif", "tiff"])
             st.caption("Saved into `data/lidar/` for this run.")
         elif mode == MODE_3DEP:
             bbox_text = st.text_input(
@@ -63,8 +63,9 @@ def render_sidebar() -> SimpleNamespace:
                 "Local file or folder",
                 value="data/lidar/sample.laz",
                 help=(
-                    "A .laz/.las file, or a folder of them. A folder is surveyed in 2 km tiles and merged into one "
-                    "result. Files in feet or degrees are converted to metres."
+                    "A .laz/.las point cloud or a bare-earth DTM raster (.tif, .vrt, .img, .asc), or a folder of "
+                    "either. A folder is surveyed in 2 km tiles and merged into one result. Files in feet or degrees "
+                    "are converted to metres."
                 ),
             )
 
@@ -510,7 +511,7 @@ def render_sidebar() -> SimpleNamespace:
             input_ready = bool(str(input_local).strip())
         if not input_ready:
             if mode == MODE_UPLOAD:
-                st.caption("Upload a `.laz/.las` file to enable run actions.")
+                st.caption("Upload a point cloud or DTM file to enable run actions.")
             elif mode == MODE_3DEP:
                 st.caption("Enter a valid bounding box to enable run actions.")
             else:

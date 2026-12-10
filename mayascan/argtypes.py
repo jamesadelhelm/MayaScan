@@ -126,6 +126,18 @@ def arg_percentiles_csv(raw: str) -> str:
     return ",".join(f"{v:g}" for v in uniq)
 
 
+def arg_crs(raw: str):
+    """A coordinate system: EPSG:xxxx, a bare EPSG code, WKT or a PROJ string."""
+    from pyproj import CRS
+    from pyproj.exceptions import CRSError
+
+    text = raw.strip()
+    try:
+        return CRS.from_user_input(int(text) if text.isdigit() else text)
+    except CRSError as exc:
+        raise argparse.ArgumentTypeError(f"not a coordinate system: {raw!r}") from exc
+
+
 def sanitize_run_name(raw: str) -> str:
     name = str(raw).strip()
     name = _RUN_NAME_BAD_CHARS_RE.sub("_", name)

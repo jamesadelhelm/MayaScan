@@ -39,6 +39,7 @@ from rasterio.transform import xy as pix2map_xy
 from rasterio.windows import Window
 
 from mayascan.candidate import Candidate
+from mayascan.dtm_input import RasterCrop, find_rasters, scan_rasters, snapped_area
 from mayascan.geo import _utm_epsg_from_lonlat
 from mayascan.html_report import write_html_report
 from mayascan.log import LOG, configure_runtime_cache_dirs, setup_logging
@@ -57,6 +58,7 @@ from mayascan.pointcloud import (
     build_dtm_from_laz,
     check_point_cloud_density,
     extent_in,
+    foreign_format,
     metric_target,
     pdal_version,
     read_header,
@@ -207,6 +209,8 @@ def scan_point_clouds(paths: Sequence[Path]) -> FolderScan:
         raise InputError("No .las or .laz files found.")
     headers = []
     for path in paths:
+        if foreign_format(path):
+            raise InputError(foreign_format(path))
         h = read_header(path)
         if not h.horizontal_wkt:
             raise InputError(f"{path.name} has no coordinate system in its header. Assign one, e.g. with "
@@ -315,16 +319,20 @@ def _process_tile(
     tile: Tile, plan: SurveyPlan, tile_dir: Path, params: Params, points: PointSource, ground_only: bool, try_smrf: bool
 ) -> Tuple[List[Candidate], Dict[str, Any]]:
     """Grid and search one tile. Returns its core candidates in survey pixel coordinates."""
-    laz, source = points(tile, tile_dir)
-    density = check_point_cloud_density(laz, params.dtm_resolution_m, ground_only=ground_only)
     dtm_path = tile_dir / "dtm.tif"
-    build_dtm_from_laz(
-        laz_path=laz, out_dtm_tif=dtm_path, tmp_dir=tile_dir / "_tmp", resolution_m=params.dtm_resolution_m,
-        try_smrf=try_smrf, smrf_scalar=params.smrf_scalar, smrf_slope=params.smrf_slope,
-        smrf_threshold=params.smrf_threshold, smrf_window=params.smrf_window, bounds=tile.extent,
-    )
-    if tile_dir.resolve() in laz.resolve().parents:  # a crop made for this tile, not a cached download
-        laz.unlink(missing_ok=True)
+    density: Optional[float] = None
+    if getattr(points, "gives_dtm", False):  # DTM rasters: warp them straight onto the tile's grid
+        source = points.write_dtm(tile.extent, dtm_path)
+    else:
+        laz, source = points(tile, tile_dir)
+        density = check_point_cloud_density(laz, params.dtm_resolution_m, ground_only=ground_only)
+        build_dtm_from_laz(
+            laz_path=laz, out_dtm_tif=dtm_path, tmp_dir=tile_dir / "_tmp", resolution_m=params.dtm_resolution_m,
+            try_smrf=try_smrf, smrf_scalar=params.smrf_scalar, smrf_slope=params.smrf_slope,
+            smrf_threshold=params.smrf_threshold, smrf_window=params.smrf_window, bounds=tile.extent,
+        )
+        if tile_dir.resolve() in laz.resolve().parents:  # a crop made for this tile, not a cached download
+            laz.unlink(missing_ok=True)
     # A survey tile may be mostly water or outside the survey's data; keep whatever land it has.
     terrain = _build_terrain(dtm_path, tile_dir, params, min_coverage=0.0, warn_coverage=0.0)
     if params.terrain_views:
@@ -693,6 +701,10 @@ def run_folder_survey(
     scan = scan_point_clouds(find_point_clouds(folder))  # fails before a run folder is made
     files, crs = scan.files, scan.crs
     out_dir, t0 = _start(runs_dir, run_name, overwrite, params, [folder], resume=resume)
+    skipped = find_rasters(folder)
+    if skipped:
+        LOG.info("Skipping %d raster file(s) in the folder: its point clouds are scanned. To scan the rasters, "
+                 "put them in a folder of their own.", len(skipped))
     for note in scan.notes:
         LOG.info(note)
     if len(scan.notes) > 6:
@@ -726,4 +738,67 @@ def run_folder_survey(
         jobs=jobs,
         source_key={"kind": "folder", "smrf": bool(try_smrf),
                     "files": [(str(f.path), f.points, f.header.extent) for f in files]},
+    )
+
+
+def run_raster_survey(
+    params: Params,
+    paths: Sequence[Path],
+    runs_dir: Path,
+    run_name: str,
+    overwrite: bool = False,
+    input_crs: Optional[CRS] = None,
+    tile_m: float = DEFAULT_TILE_M,
+    overlap_m: float = DEFAULT_OVERLAP_M,
+    cutout_top_n: Optional[int] = None,
+    jobs: int = 1,
+    resume: bool = False,
+    label: Optional[str] = None,
+) -> Path:
+    """Run a tiled survey of DTM rasters (a folder of tiles, or one large raster).
+
+    The rasters are warped onto one grid in metres, tile by tile. ``jobs`` and ``resume``
+    work as in :func:`run_survey`; ``input_crs`` is used for rasters without a CRS.
+    """
+    paths = [Path(p).resolve() for p in paths]
+    run_dir = (Path(runs_dir) / run_name).resolve()
+    for p in paths:
+        if p == run_dir or run_dir in p.parents:
+            raise InputError(f"The run folder {run_dir} would contain the input {p}; use another --name or --runs-dir.")
+    scan = scan_rasters(paths, params.dtm_resolution_m, input_crs)  # fails before a run folder is made
+    if abs(scan.res_m - params.dtm_resolution_m) > 1e-9:
+        params = replace(params, dtm_resolution_m=scan.res_m)
+    out_dir, t0 = _start(runs_dir, run_name, overwrite, params, paths, resume=resume)
+    for note in scan.notes[:6]:
+        LOG.info(note)
+    if len(scan.notes) > 6:
+        LOG.info("(%d unit and CRS notes in all; every file is listed in run_params.json)", len(scan.notes))
+    plan = plan_grid(snapped_area(scan.files, scan.res_m), scan.crs, scan.res_m, tile_m, overlap_m)
+    area_km2 = (plan.area[2] - plan.area[0]) * (plan.area[3] - plan.area[1]) / 1e6
+    LOG.info(
+        "Survey of %d DTM raster(s) (%.1f km² envelope, %s, %g m cells): %d tiles of %.0f m with %.0f m overlap",
+        len(scan.files), area_km2, scan.crs.name, scan.res_m, len(plan.tiles), tile_m, overlap_m,
+    )
+    terrain = RasterCrop(tuple(scan.files), scan.crs.to_wkt(), scan.res_m)
+    return _survey_tiles(
+        out_dir, t0, plan, params, runs_dir, run_name, terrain,
+        ground_only=True,
+        try_smrf=False,
+        label=label or (str(paths[0]) if len(paths) == 1 else str(paths[0].parent)),
+        summary_extra={
+            "input_rasters": [
+                {"file": str(f.path), "crs": f.file.crs.name, "crs_assumed": f.file.crs_assumed,
+                 "res_m": round(f.file.res_m(), 4), "extent": list(f.extent), "z_to_metres": f.file.z_to_metres()[0]}
+                for f in scan.files
+            ],
+            "conversions": scan.notes,
+            "grid_res_m": scan.res_m,
+            "envelope_area_km2": round(area_km2, 3),
+            "tile_m": tile_m,
+            "overlap_m": overlap_m,
+        },
+        cutout_top_n=cutout_top_n,
+        jobs=jobs,
+        source_key={"kind": "rasters", "res_m": scan.res_m, "crs": scan.crs.to_wkt(),
+                    "files": [(str(f.path), f.path.stat().st_size, f.path.stat().st_mtime, f.extent) for f in scan.files]},
     )

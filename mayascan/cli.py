@@ -8,6 +8,7 @@ from pathlib import Path
 from mayascan import __version__
 from mayascan.argtypes import (
     arg_cluster_eps_spec,
+    arg_crs,
     arg_ge_one_float,
     arg_min_density_spec,
     arg_nonnegative_float,
@@ -19,10 +20,19 @@ from mayascan.argtypes import (
     arg_unit_interval,
     sanitize_run_name,
 )
+from mayascan.dtm_input import find_rasters, is_raster, read_raster
 from mayascan.params import DETECTORS, Params
 from mayascan.pipeline import InputError, run_pipeline
 from mayascan.pointcloud import PDAL_INSTALL_HINT, pdal_available
-from mayascan.survey import DEFAULT_TILE_M, TILE_ABOVE_KM2, default_jobs, run_folder_survey, run_survey
+from mayascan.survey import (
+    DEFAULT_TILE_M,
+    TILE_ABOVE_KM2,
+    default_jobs,
+    find_point_clouds,
+    run_folder_survey,
+    run_raster_survey,
+    run_survey,
+)
 from mayascan.threedep import AreaRequest, BBox, default_cache_dir, find_datasets, load_index
 
 
@@ -98,7 +108,12 @@ def build_parser() -> argparse.ArgumentParser:
     source = ap.add_mutually_exclusive_group(required=True)
     source.add_argument(
         "-i", "--input",
-        help="Input LAZ/LAS file, or a folder of them (surveyed in tiles). Feet and degrees are converted to metres.",
+        help="Input LAZ/LAS file or bare-earth DTM raster (GeoTIFF, .vrt, .img, .asc), or a folder of either "
+        "(surveyed in tiles). Feet and degrees are converted to metres.",
+    )
+    ap.add_argument(
+        "--input-crs", type=arg_crs, metavar="CRS",
+        help="Coordinate system of input DTM rasters that have none in the file, e.g. EPSG:27700",
     )
     source.add_argument(
         "--bbox",
@@ -325,6 +340,31 @@ def _attach_bbox_values(argv: list[str]) -> list[str]:
     return out
 
 
+def _raster_inputs(input_path: Path | None) -> list[Path]:
+    """The DTM rasters to scan: the input file if it is one, or a folder's rasters when it has no point clouds."""
+    if input_path is None:
+        return []
+    if input_path.is_dir():
+        if find_point_clouds(input_path):
+            return []  # point clouds take precedence; run_folder_survey notes any rasters it skips
+        return find_rasters(input_path)
+    return [input_path] if is_raster(input_path) else []
+
+
+def _area_km2(rasters: list[Path], input_crs) -> float:
+    """Rough area of the rasters' extents, to decide whether to survey in tiles."""
+    total = 0.0
+    for path in rasters:
+        try:
+            f = read_raster(path, input_crs)
+        except InputError:
+            return 0.0  # the single run reports the problem
+        x0, y0, x1, y1 = f.native_extent
+        scale = f.res_m() / max(f.res)  # metres per unit, for any CRS
+        total += (x1 - x0) * (y1 - y0) * scale * scale / 1e6
+    return total
+
+
 def main(argv: list[str] | None = None) -> None:
     ap = build_parser()
     args = ap.parse_args(_attach_bbox_values(sys.argv[1:] if argv is None else list(argv)))
@@ -337,7 +377,11 @@ def main(argv: list[str] | None = None) -> None:
         return
     if not args.name:
         ap.error("--name is required")
-    if not pdal_available():
+    input_path = Path(args.input).expanduser().resolve() if args.input else None
+    rasters = _raster_inputs(input_path)
+    if args.input_crs is not None and not rasters:
+        ap.error("--input-crs applies to DTM rasters; point clouds carry their CRS in the header.")
+    if not rasters and not pdal_available():
         ap.error(PDAL_INSTALL_HINT)
 
     area = None
@@ -364,7 +408,28 @@ def main(argv: list[str] | None = None) -> None:
     if args.resume and args.overwrite:
         ap.error("--resume keeps the run folder and --overwrite deletes it; use one.")
     jobs = args.jobs or default_jobs()
-    input_path = Path(args.input).expanduser().resolve() if args.input else None
+    if rasters and (input_path.is_dir() or args.tile_km is not None or _area_km2(rasters, args.input_crs) > TILE_ABOVE_KM2):
+        if args.validate_against:
+            ap.error("--validate-against is not available for tiled surveys; validate the merged candidates.csv instead.")
+        if params.detector != "prominence":
+            ap.error("Tiled surveys use the prominence detector (--detector prominence).")
+        try:
+            run_raster_survey(
+                params=params,
+                paths=rasters,
+                runs_dir=Path(args.runs_dir).expanduser().resolve(),
+                run_name=run_name,
+                overwrite=args.overwrite,
+                input_crs=args.input_crs,
+                tile_m=1000.0 * (args.tile_km or DEFAULT_TILE_M / 1000.0),
+                cutout_top_n=args.cutout_top_n,
+                jobs=jobs,
+                resume=args.resume,
+                label=str(input_path),
+            )
+        except InputError as exc:
+            ap.error(str(exc))
+        return
     if input_path is not None and input_path.is_dir():
         if args.validate_against:
             ap.error("--validate-against is not available for tiled surveys; validate the merged candidates.csv instead.")
@@ -424,6 +489,7 @@ def main(argv: list[str] | None = None) -> None:
             match_radius_m=float(args.validate_match_radius_m),
             cutout_top_n=args.cutout_top_n,
             area=area,
+            input_crs=args.input_crs,
         )
     except InputError as exc:
         ap.error(str(exc))

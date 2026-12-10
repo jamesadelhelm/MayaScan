@@ -280,6 +280,19 @@ def read_header(path: Path) -> CloudHeader:
     )
 
 
+def foreign_format(path: Path) -> Optional[str]:
+    """Why a file named .las/.laz is not LAS at all, for formats PDAL only calls an invalid signature."""
+    try:
+        with open(path, "rb") as f:
+            head = f.read(8)
+    except OSError:
+        return None
+    if head.startswith(b"FASTBIN"):
+        return (f"{Path(path).name} is a TerraScan FastBinary file, not LAS/LAZ, despite its name. Export it to "
+                "LAS/LAZ in TerraScan, or scan a DTM GeoTIFF of the same data (NASA G-LiHT publishes one per transect).")
+    return None
+
+
 def _unit_factor(crs: CRS) -> Optional[float]:
     """Metres per unit of the first axis, or None when the axis is not a length (degrees)."""
     axes = crs.axis_info

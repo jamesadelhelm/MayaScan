@@ -22,6 +22,8 @@ from mayascan.clustering import (
     cluster_candidates_meters,
     dedupe_candidates_by_spacing,
 )
+from mayascan.dtm_input import RasterScan, is_raster, scan_rasters, snapped_area, write_dtm
+from mayascan.errors import InputError
 from mayascan.exports import (
     write_candidates_gpkg,
     write_clusters_csv,
@@ -39,6 +41,7 @@ from mayascan.plots import generate_candidate_panels, make_plots
 from mayascan.pointcloud import (
     build_dtm_from_laz,
     check_point_cloud_density,
+    foreign_format,
     metric_target,
     needs_conversion,
     pdal_version,
@@ -111,10 +114,6 @@ def _timed(metrics: Dict[str, float], key: str) -> Iterator[None]:
     t0 = time.perf_counter()
     yield
     metrics[key] = float(time.perf_counter() - t0)
-
-
-class InputError(ValueError):
-    """The input cannot be scanned as given; the message says what to change."""
 
 
 def _prepare_run_dir(
@@ -519,14 +518,27 @@ def run_pipeline(
     match_radius_m: float = 25.0,
     cutout_top_n: Optional[int] = None,
     area: Optional[AreaRequest] = None,
+    input_crs: Optional[CRS] = None,
 ) -> Path:
-    """Run every stage on one tile, or on 3DEP data for an area, and return the run directory."""
+    """Run every stage on one point cloud or DTM raster, or on 3DEP data for an area; return the run directory.
+
+    ``input_crs`` is the CRS of a raster that has none in its file.
+    """
     if (input_path is None) == (area is None):
         raise ValueError("Pass exactly one of input_path or area.")
+    raster: Optional[RasterScan] = None
+    if input_path is not None and is_raster(input_path):
+        raster = scan_rasters([Path(input_path)], params.dtm_resolution_m, input_crs)  # fails before a run folder is made
+        if abs(raster.res_m - params.dtm_resolution_m) > 1e-9:
+            params = replace(params, dtm_resolution_m=raster.res_m)
+    elif input_crs is not None:
+        raise InputError("--input-crs applies to DTM rasters; point clouds carry their CRS in the header.")
+    elif input_path is not None and foreign_format(Path(input_path)):
+        raise InputError(foreign_format(Path(input_path)))
     out_dir = _prepare_run_dir(runs_dir, run_name, overwrite, [input_path] if input_path else [])
     setup_logging(out_dir)
     configure_runtime_cache_dirs(out_dir)
-    pdal_ver = pdal_version()
+    pdal_ver = pdal_version() if raster is None else "not used (DTM raster input)"
     LOG.info("PDAL detected: %s", pdal_ver)
     run_t0 = time.perf_counter()
     metrics: Dict[str, float] = {}
@@ -542,29 +554,41 @@ def run_pipeline(
             try_smrf = False
     if input_path is None:  # unreachable: checked at entry; narrows the type
         raise ValueError("No input point cloud.")
+    dtm_path = out_dir / "dtm.tif"
+    point_density: Optional[float] = None
     converted: Optional[Path] = None
-    if area is None:
+    if raster is not None:
+        LOG.info("Step 0: DTM from raster %s", input_path)
+        for note in raster.notes:
+            LOG.info(note)
+        with _timed(metrics, "step0_dtm_sec"):
+            cells = write_dtm(raster.files, dtm_path, raster.crs, raster.res_m, snapped_area(raster.files, raster.res_m))
+        if cells == 0:
+            raise InputError(f"{input_path.name} has no data (every cell is nodata).")
+        source = {"dtm_raster": str(input_path), "grid_crs": raster.crs.name, "grid_res_m": raster.res_m,
+                  "conversions": raster.notes}
+    elif area is None:
         converted = _convert_to_metres(input_path, out_dir / "_tmp")
         if converted is not None:
             source = {"converted_from": str(input_path), **_conversion_record(input_path)}
 
-    LOG.info("Step 0: Point cloud QC + DTM build")
-    dtm_path = out_dir / "dtm.tif"
-    with _timed(metrics, "step0_dtm_sec"):
-        point_density = check_point_cloud_density(
-            converted or input_path, params.dtm_resolution_m, ground_only=area is not None and area.ground_only
-        )
-        build_dtm_from_laz(
-            laz_path=converted or input_path,
-            out_dtm_tif=dtm_path,
-            tmp_dir=out_dir / "_tmp",
-            resolution_m=params.dtm_resolution_m,
-            try_smrf=bool(try_smrf),
-            smrf_scalar=params.smrf_scalar,
-            smrf_slope=params.smrf_slope,
-            smrf_threshold=params.smrf_threshold,
-            smrf_window=params.smrf_window,
-        )
+    if raster is None:
+        LOG.info("Step 0: Point cloud QC + DTM build")
+        with _timed(metrics, "step0_dtm_sec"):
+            point_density = check_point_cloud_density(
+                converted or input_path, params.dtm_resolution_m, ground_only=area is not None and area.ground_only
+            )
+            build_dtm_from_laz(
+                laz_path=converted or input_path,
+                out_dtm_tif=dtm_path,
+                tmp_dir=out_dir / "_tmp",
+                resolution_m=params.dtm_resolution_m,
+                try_smrf=bool(try_smrf),
+                smrf_scalar=params.smrf_scalar,
+                smrf_slope=params.smrf_slope,
+                smrf_threshold=params.smrf_threshold,
+                smrf_window=params.smrf_window,
+            )
     if converted is not None:
         converted.unlink(missing_ok=True)
     LOG.info("DTM written: %s", dtm_path)

@@ -222,6 +222,12 @@ The public Belize tiles used during development (OpenTopography `OTDS.022019.326
 
 A relief model of such a tile measures normalization residuals, not terrain, so earlier Belize demo results were removed. The pipeline warns when its input looks height-normalized and records `suspected_height_normalized` in `run_params.json`. The check flags a DTM whose median is within 0.25 m of zero and whose 1st–99th percentile spread is under 2 m. That covers every normalized tile checked, and it no longer flags real coastal ground such as Crystal River.
 
+Two public sources were checked in December 2026:
+- **Chactún** ([Kokalj et al. 2023](https://doi.org/10.1038/s41597-023-02455-x), [data](https://doi.org/10.6084/m9.figshare.22202395)) has hand-drawn masks of Maya buildings, platforms and aguadas. Its ALS layers are 8-bit visualizations (sky-view factor, openness, slope) without elevation, and its 480 × 480 tiles are not georeferenced, so the masks cannot be matched to any DTM.
+- **NASA G-LiHT transects over the Yucatán** ([Scholar@UC](https://scholar.uc.edu/collections/v979v484m), public domain) have ground points and 33 cm DEMs, but no map of structures. The ground points are TerraScan FastBinary files named `.laz`; MayaScan reads the DEMs directly (`-i dem.tif`).
+
+On one G-LiHT Centro_NFI transect (about 1 km² of data, 5.5 ground points/m²), the default output was 58 candidates. The top three sit on rectangular platforms and on a structure next to a depression. Many of the lower ones are 0.3–0.5 m bumps a few metres across in rough ground, and they change with the interpolation: MayaScan's DTM of the ground points and the published DEM of the same transect share 8 of their top 10 candidates but only 30 of 58. A height floor relative to local roughness, tried on the US tuning sites, did not remove these bumps. Without a map of structures this is an impression, not a measurement.
+
 ## Chance baseline
 
 `--validate-against` reports `chance_hit_rate`: the share of valid terrain within the match radius of any candidate. That is the recall random reference points would score. Recall only counts as evidence when it is clearly higher.
