@@ -4,6 +4,9 @@ Recall figures are from the US mound benchmark's held-out test sites at the defa
 
 ## Unreleased
 
+Review
+- Answer keys: an **Answer key** tab in the app to mark structures cell by cell over a run's terrain, blind to the detector by default, and to score runs against the key (recall and precision inside reviewed cells, next to chance). `python -m mayascan.answer_key RUN KEY` scores from the command line. Needs `plotly` (now in the `app` extra).
+
 Input
 - DTM rasters as input: `-i dtm.tif` (also `.vrt`, `.img`, `.asc`) or a folder of them, warped to metres on the usual grid, averaged from finer data, surveyed in tiles when large. No PDAL needed. `--input-crs` for rasters without a CRS. The app accepts them too.
 - A TerraScan FastBinary file named `.laz` (as NASA G-LiHT publishes its ground points) is recognised and explained, instead of PDAL's "invalid file signature".

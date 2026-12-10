@@ -132,6 +132,17 @@ Many archives publish LiDAR only as a bare-earth DTM (GeoTIFF, `.vrt`, `.img`, `
 | `candidates.kml`, `.geojson`, `.csv` | Google Earth, web maps, spreadsheets |
 | `run_params.json`: settings, thresholds, data source | Reproducing the run |
 
+### Building an answer key
+
+Recall and precision need a map of the structures in an area, including the ones the detector misses. The app's **Answer key** tab (in Results) builds one from any run:
+
+1. Choose or create a key file (`runs/answer_keys/<run>.geojson` by default). It belongs to the area, not the run, so it survives reruns.
+2. The area is cut into 100 m cells shown in a fixed random order, on local relief, a 16-direction hillshade, or the run's sky-view factor and openness. Click to mark each structure (type: mound, platform, building, linear, other; certain or probable), click a mark to remove it, then mark the cell reviewed.
+3. The detector's candidates are hidden unless you show them for a cell; structures marked after that are flagged, so recall can be reported on structures marked blind.
+4. Score any run of the same area: in the tab, or `python -m mayascan.answer_key runs/RUN runs/answer_keys/KEY.geojson`. Only reviewed cells count, and every rate is shown next to what random candidates would get.
+
+The key is GeoJSON in WGS84, so it also opens and edits in QGIS. Treat it like any site record: it holds structure locations.
+
 ### The app
 
 ```bash

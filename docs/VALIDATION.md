@@ -251,4 +251,4 @@ On one G-LiHT Centro_NFI transect (about 1 km² of data, 5.5 ground points/m²),
 
 1. A survey-grade answer key (for example, state site files used under a data agreement) instead of OpenStreetMap markers.
 2. A way to find linear and effigy mounds on slopes, which the round dome template misses.
-3. Un-normalized LiDAR over a mapped Maya site, such as restricted NCALM or PACUNAM data.
+3. Un-normalized LiDAR over a mapped Maya site, such as restricted NCALM or PACUNAM data, or a map of structures on public data. The app's **Answer key** tab is built for this: a reviewer marks every structure in randomly ordered 100 m cells of a G-LiHT transect, blind to the detector, and runs are scored inside the reviewed cells. The key is only as good as its reviewer, so it should come from someone who knows Maya settlement on LiDAR.

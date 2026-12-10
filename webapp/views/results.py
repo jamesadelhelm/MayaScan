@@ -19,6 +19,7 @@ from webapp.quality import _to_int_or_none, assess_run_quality, quality_action_h
 from webapp.runs import read_text_safely, wait_for_file
 from webapp.score_view import score_formula_readable, score_formula_strings
 from webapp.ui import render_hint_block
+from webapp.views.answer_key_tab import render_answer_key_tab
 from webapp.views.result_tabs import (
     render_diagnostics_tab,
     render_files_tab,
@@ -320,7 +321,8 @@ def _render_run(run_dir: Path, ui: SimpleNamespace) -> None:
         if isinstance(sm, dict):
             stage_metrics_raw = sm
 
-    res_tabs = st.tabs(["🗺️ Map", "🏷️ Top candidates", "📋 Table", "🧾 Report", "🧪 Diagnostics", "📄 Files", "📈 Plots"])
+    res_tabs = st.tabs(["🗺️ Map", "🏷️ Top candidates", "📋 Table", "🧾 Report", "🧪 Diagnostics", "📄 Files", "📈 Plots",
+                        "✍️ Answer key"])
 
     with res_tabs[0]:
         render_map_tab(df=df, filtered_df=filtered_df)
@@ -336,6 +338,8 @@ def _render_run(run_dir: Path, ui: SimpleNamespace) -> None:
         render_files_tab(ui=ui, candidates_csv=candidates_csv, geojson=geojson, kml=kml, labels_csv=labels_csv, report_html=report_html, report_md=report_md, run_dir=run_dir, run_params_json=run_params_json)
     with res_tabs[6]:
         render_plots_tab(plots_dir=plots_dir)
+    with res_tabs[7]:
+        render_answer_key_tab(run_dir)
 
 
 def render_results(ui: SimpleNamespace) -> None:
