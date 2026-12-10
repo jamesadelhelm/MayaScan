@@ -5,6 +5,7 @@ MayaScan finds and ranks candidate mounds and earthworks in airborne LiDAR (poin
 ## Layout
 - `mayascan/`: pipeline package (CLI `mayascan`, detector in `mounds.py`, surveys in `survey.py`, exports, QGIS project, answer keys).
 - `webapp/`: Streamlit app (`streamlit run app.py`).
+- `qgis_plugin/mayascan_qgis/`: QGIS Processing plugin that runs the `mayascan` command (`scripts/build_qgis_plugin.py` zips it).
 - `scripts/land_pr.sh`: lands a green pull request.
 - `benchmarks/`: `us_mounds.py` (27 US sites, OSM truth, tune/test split), `slope_mounds.py` (planted mounds), `run_synthetic.py`.
 - `docs/VALIDATION.md`: every published number and how it was measured. `CONTRIBUTING.md`: workflow and releases.

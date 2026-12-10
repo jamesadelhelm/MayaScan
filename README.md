@@ -154,6 +154,16 @@ streamlit run app.py
 
 The app opens on the bundled demo tile with the **Mound prominence** preset. Click **Run MayaScan** in the sidebar, or choose **USGS 3DEP area** as the source and enter a bounding box. Boxes up to 50 km² and local folders of LAZ/LAS tiles run as tiled surveys, and their merged results open in the same review screens.
 
+### In QGIS
+
+The QGIS plugin adds **MayaScan** to the Processing toolbox: *Find mounds in a DTM raster*, *in a point cloud (LAZ/LAS)* and *in a US area (USGS 3DEP)*. It runs the `mayascan` command installed as above, shows its progress, and adds the run to the open project as one styled group (local relief over a 16-direction hillshade, the other terrain views, and the ranked candidates). It works in QGIS 3.28 and later, including QGIS 4.
+
+```bash
+python scripts/build_qgis_plugin.py   # writes dist/mayascan_qgis-<version>.zip
+```
+
+In QGIS: *Plugins → Manage and Install Plugins → Install from ZIP*. If QGIS cannot find `mayascan` (it does not see your shell's PATH), give its full path under the algorithm's *Advanced parameters* or set `MAYASCAN_EXE`. `which mayascan` (or `where mayascan` on Windows) prints it.
+
 ## Results
 
 **US mound benchmark** ([details](docs/VALIDATION.md)): 188 mounds mapped in OpenStreetMap at 27 sites in 12 states, split into tuning and held-out test sites before any detector was designed. A mound counts as found if a candidate lies on it (within its radius plus 10 m, or 25 m of a point marker). The chance column is what the same number of randomly placed candidates would find.

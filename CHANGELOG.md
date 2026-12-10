@@ -11,6 +11,9 @@ Detection
 - Every candidate records `through_ridge`: whether a ridge runs on through it past both ends of its footprint, as road and rail embankments, levees and field banks do. Exported in CSV, GeoJSON and GeoPackage; the app's map flags values over 0.5 as a possible road or bank.
 - `us_mounds.py` counts top candidates on mapped roads, railways and buildings (OpenStreetMap, cached), a direct measure of junk: 2–3% on the tuning sites, against 6% for random placement. `prominence-ridge` scores a ranking that demotes candidates on longer ridges.
 
+QGIS
+- A QGIS plugin (`qgis_plugin/`, packaged by `scripts/build_qgis_plugin.py`): find mounds in a DTM raster, a LAZ/LAS file or a US area from the Processing toolbox, with progress and cancel, and the styled run added to the open project. It runs the separately installed `mayascan` command, so QGIS's own Python needs nothing extra. Run headless in QGIS 3.40 and 4.4.
+
 Output
 - Each run writes `<run>.qgs`, a QGIS project with the terrain views, candidates and answer key already styled, using relative paths. Loaded and rendered in QGIS 3.40 and 4.4. The app's run ZIP includes it and the answer key it uses. `python -m mayascan.qgis_project RUN` adds one to an older run. A `<run>.qlr` layer definition with the same styled layers adds a run to a project that is already open (drag it onto the map).
 
