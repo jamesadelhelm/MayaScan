@@ -240,13 +240,42 @@ def summarize_run_option(run_dir: Path) -> str:
     return f"{name} | {ts} | cands: {candidates} | {input_name}"
 
 
+def project_neighbours(run_dir: Path) -> set:
+    """Files outside the run folder, but in its runs folder, that the run's QGIS project points to."""
+    import xml.etree.ElementTree as ET
+
+    from mayascan.qgis_project import project_path
+
+    qgs = project_path(run_dir)
+    found = set()
+    if not qgs.is_file():
+        return found
+    try:
+        root = ET.parse(qgs).getroot()
+    except ET.ParseError:
+        return found
+    base = run_dir.parent.resolve()
+    for ds in root.iter("datasource"):
+        src = (ds.text or "").split("|")[0]
+        if not src.startswith("../"):
+            continue
+        p = (run_dir / src).resolve()
+        if p.is_file() and base in p.parents:
+            found.add(p)
+    return found
+
+
 def zip_run_dir(run_dir: Path, zip_path: Path) -> Path:
+    """Zip the run folder, plus files its QGIS project uses from beside it (answer keys in
+    runs/answer_keys/), at the same relative place so the project still finds them after unzipping."""
     if zip_path.exists():
         zip_path.unlink()
     with zipfile.ZipFile(zip_path, "w", compression=zipfile.ZIP_DEFLATED) as zf:
         for p in run_dir.rglob("*"):
             if p.is_file():
                 zf.write(p, p.relative_to(run_dir.parent))
+        for p in sorted(project_neighbours(run_dir)):
+            zf.write(p, p.relative_to(run_dir.parent))
     return zip_path
 
 

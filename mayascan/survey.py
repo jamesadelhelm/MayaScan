@@ -65,6 +65,7 @@ from mayascan.pointcloud import (
     write_metric_points,
     z_to_metres,
 )
+from mayascan.qgis_project import try_write_qgis_project
 from mayascan.reports import update_manifest
 from mayascan.threedep import AreaRequest, BBox, choose_dataset, default_cache_dir, load_index
 from mayascan.views import ViewSettings, write_views
@@ -576,6 +577,7 @@ def _survey_tiles(
         "runtime_sec": round(time.perf_counter() - t0, 1),
     }
     (out_dir / "run_params.json").write_text(json.dumps(summary, indent=2, default=str), encoding="utf-8")
+    try_write_qgis_project(out_dir, LOG)
     update_manifest(runs_dir, run_name, out_dir, Path(label))
     LOG.info(
         "DONE. %d candidates from %d of %d tiles in %.0f s. Output folder: %s",

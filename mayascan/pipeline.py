@@ -49,6 +49,7 @@ from mayascan.pointcloud import (
     write_metric_points,
     z_to_metres,
 )
+from mayascan.qgis_project import try_write_qgis_project
 from mayascan.regions import build_density_from_regions, detect_candidates
 from mayascan.reports import update_manifest, write_report_md, write_report_pdf, write_run_params_json
 from mayascan.scoring import (
@@ -698,6 +699,7 @@ def run_pipeline(
     )
     LOG.info("Wrote run_params.json: %s", params_json)
 
+    try_write_qgis_project(out_dir, LOG)
     update_manifest(runs_dir, run_name, out_dir, input_path)
 
     LOG.info("DONE. Output folder: %s", out_dir)

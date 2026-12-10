@@ -9,6 +9,8 @@ import pandas as pd
 import streamlit as st
 import streamlit.components.v1 as components
 
+from mayascan.log import LOG
+from mayascan.qgis_project import project_path, try_write_qgis_project
 from webapp.candidate_data import upsert_candidate_label
 from webapp.command import parse_cmd_settings
 from webapp.embeds import inline_report_images_and_basemap, leaflet_map_html
@@ -472,6 +474,11 @@ def render_files_tab(*, ui, candidates_csv, geojson, kml, labels_csv, report_htm
                 file_name=gpkg.name,
                 mime="application/geopackage+sqlite3",
             )
+        qgs = project_path(run_dir)
+        if qgs.exists():
+            st.success(f"{qgs.name} (QGIS project)")
+            st.caption("Open it in QGIS for the terrain views, candidates and answer key, styled. It points to "
+                       "files in the run folder, so open it there or from the run ZIP below.")
         views_dir = run_dir / "views"
         if views_dir.is_dir() and any(views_dir.glob("*.tif")):
             st.caption(f"Terrain view GeoTIFFs (hillshade, slope, sky-view factor, openness): `{views_dir}`")
@@ -524,6 +531,7 @@ def render_files_tab(*, ui, candidates_csv, geojson, kml, labels_csv, report_htm
     zip_path = run_dir.parent / f"{run_dir.name}_outputs.zip"
     if st.button("Prepare run outputs (.zip)", key=f"prepare_zip_{run_dir.name}"):
         with st.spinner("Preparing ZIP archive..."):
+            try_write_qgis_project(run_dir, LOG)  # older runs get one; picks up a new answer key
             zip_run_dir(run_dir, zip_path)
         st.session_state.zip_ready_for_run = str(run_dir)
         st.session_state.zip_path = str(zip_path)

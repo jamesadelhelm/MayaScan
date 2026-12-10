@@ -125,12 +125,15 @@ Many archives publish LiDAR only as a bare-earth DTM (GeoTIFF, `.vrt`, `.img`, `
 
 | Output | Open it in |
 |---|---|
+| `<run>.qgs`: every layer below, styled (local relief over a 16-direction hillshade, top 50 candidates labelled by rank, other views ready to switch on) | QGIS 3.x or 4.x |
 | `views/*.tif`: hillshade, multi-direction hillshade, slope, sky-view factor, openness | QGIS, ArcGIS |
 | `candidates.gpkg`: candidate points and footprints with every metric | QGIS, ArcGIS |
 | `dtm.tif`, `mound_density.tif` | QGIS, ArcGIS |
 | `report.html`: map, ranked candidates, cutouts | A browser |
 | `candidates.kml`, `.geojson`, `.csv` | Google Earth, web maps, spreadsheets |
 | `run_params.json`: settings, thresholds, data source | Reproducing the run |
+
+The QGIS project points to files by relative paths, so open it inside the run folder, or from the run ZIP the app prepares (which also carries the run's answer key). `python -m mayascan.qgis_project runs/RUN` writes one for an older run.
 
 ### Building an answer key
 
@@ -141,7 +144,7 @@ Recall and precision need a map of the structures in an area, including the ones
 3. The detector's candidates are hidden unless you show them for a cell; structures marked after that are flagged, so recall can be reported on structures marked blind.
 4. Score any run of the same area: in the tab, or `python -m mayascan.answer_key runs/RUN runs/answer_keys/KEY.geojson`. Only reviewed cells count, and every rate is shown next to what random candidates would get.
 
-The key is GeoJSON in WGS84, so it also opens and edits in QGIS. Treat it like any site record: it holds structure locations.
+The key is GeoJSON in WGS84, so it also opens and edits in QGIS, and the run's QGIS project shows it. Treat it like any site record: it holds structure locations.
 
 ### The app
 

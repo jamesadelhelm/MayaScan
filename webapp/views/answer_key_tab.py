@@ -22,6 +22,8 @@ from mayascan.answer_key import (
     run_dtm_path,
     score_run,
 )
+from mayascan.log import LOG
+from mayascan.qgis_project import try_write_qgis_project
 
 TYPE_COLORS = {"mound": "#e4572e", "platform": "#f3a712", "building": "#a8c686", "linear": "#669bbc", "other": "#c879ff"}
 CLICK_GRID_MAX = 40_000  # invisible click targets per image
@@ -141,6 +143,7 @@ def render_answer_key_tab(run_dir: Path) -> None:
             return
         if st.button("Create answer key", type="primary"):
             AnswerKey(crs, float(cell_m)).save(key_path)
+            try_write_qgis_project(run_dir, LOG, key_path)  # so the run's QGIS project shows the key
             st.rerun()
         st.caption(f"A new key uses the run's grid ({crs.name}) and is saved as GeoJSON, so it also opens in QGIS.")
         return

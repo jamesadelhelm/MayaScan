@@ -102,6 +102,8 @@ def test_pipeline_on_3dep_area_writes_every_output(tmp_path, monkeypatch, no_pda
         assert con.execute('SELECT COUNT(*) FROM "candidate_footprints"').fetchone()[0] == found
     finally:
         con.close()
+    qgs = (out / "synthetic.qgs").read_text()
+    assert "./views/sky_view_factor.tif" in qgs and "./candidates.gpkg|layername=candidates" in qgs
 
     validation = json.loads((out / "validation_results.json").read_text())
     assert validation["hits"] == 1 and "chance_hit_rate" in validation
@@ -149,6 +151,7 @@ def test_lrm_detector_without_views_or_html(tmp_path, no_pdal):
     )
     assert not (out / "views").exists() and not (out / "report.html").exists()
     assert (out / "candidates.gpkg").exists() and (out / "report.md").exists()
+    assert "views/" not in (out / "plain.qgs").read_text()  # only the layers the run has
     run_params = json.loads((out / "run_params.json").read_text())
     assert run_params["source"] is None and run_params["params"]["detector"] == "lrm"
     assert run_params["candidate_accounting"]["kept_candidates"] >= 4

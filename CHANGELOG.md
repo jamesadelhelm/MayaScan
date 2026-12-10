@@ -4,6 +4,9 @@ Recall figures are from the US mound benchmark's held-out test sites at the defa
 
 ## Unreleased
 
+Output
+- Each run writes `<run>.qgs`, a QGIS project with the terrain views, candidates and answer key already styled, using relative paths. Loaded and rendered in QGIS 3.40 and 4.4. The app's run ZIP includes it and the answer key it uses. `python -m mayascan.qgis_project RUN` adds one to an older run.
+
 Review
 - Answer keys: an **Answer key** tab in the app to mark structures cell by cell over a run's terrain, blind to the detector by default, and to score runs against the key (recall and precision inside reviewed cells, next to chance). `python -m mayascan.answer_key RUN KEY` scores from the command line. Needs `plotly` (now in the `app` extra).
 
