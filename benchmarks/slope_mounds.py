@@ -103,11 +103,17 @@ def plant(dtm: np.ndarray, truth: list[dict], rng: np.random.Generator) -> tuple
     return out, planted
 
 
-def candidates(dtm: np.ndarray, settings: MoundSettings) -> list[tuple[float, float, float, float]]:
-    """(row, col, height, height × regularity): the default output cuts on height and ranks by
-    height; --rank-by-shape ranks by height × footprint regularity, as the pipeline's option does."""
+def ridge_rank(height: float, through_ridge: float) -> float:
+    """Height, demoted when a ridge runs on through the candidate (us_mounds.py's prominence-ridge)."""
+    return height * math.exp(-max(0.0, through_ridge - 0.3) / 0.5)
+
+
+def candidates(dtm: np.ndarray, settings: MoundSettings) -> list[tuple[float, float, float, float, float]]:
+    """(row, col, height, height × regularity, ridge-demoted height): the default output cuts on height
+    and ranks by height; --rank-by-shape and --rank-by-ridge rank by the other two."""
     deep = replace(settings, min_prominence_m=0.05)  # rank deep; cut for the default output
-    return [(m.row, m.col, m.score_m, m.score_m * m.regularity(1.0)) for m in detect_mounds(dtm, 1.0, deep)]
+    return [(m.row, m.col, m.score_m, m.score_m * m.regularity(1.0), ridge_rank(m.score_m, m.through_ridge))
+            for m in detect_mounds(dtm, 1.0, deep)]
 
 
 def found(cands: list[tuple], planted: list[dict]) -> list[bool]:
@@ -121,6 +127,7 @@ def main() -> None:
     ap.add_argument("--seeds", type=int, default=2, help="Plantings per site")
     ap.add_argument("--cache-dir", type=Path, default=default_cache_dir())
     ap.add_argument("--rank-by-shape", action="store_true", help="Rank the top candidates by height × regularity")
+    ap.add_argument("--rank-by-ridge", action="store_true", help="Rank the top candidates with ridges demoted")
     ap.add_argument("--min-retention", type=float, default=0.0, help="As --mound-min-retention (default 0, off)")
     args = ap.parse_args()
     logging.getLogger("maya_scan").setLevel(logging.ERROR)
@@ -159,7 +166,8 @@ def main() -> None:
             for name, settings in variants.items():
                 cands = candidates(planted_dtm, settings)
                 default = [c for c in cands if c[2] >= cut]
-                top = sorted(cands, key=lambda c: -c[3 if args.rank_by_shape else 2])[: max(1, round(BUDGET * km2))]
+                rank_col = 3 if args.rank_by_shape else 4 if args.rank_by_ridge else 2
+                top = sorted(cands, key=lambda c: -c[rank_col])[: max(1, round(BUDGET * km2))]
                 for p, hit_d, hit_t in zip(planted, found(default, planted), found(top, planted)):
                     key = (p["kind"], p["cls"])
                     n, d, t = tally[name].get(key, (0, 0, 0))
