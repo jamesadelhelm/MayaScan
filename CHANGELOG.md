@@ -12,7 +12,7 @@ Detection
 - `us_mounds.py` counts top candidates on mapped roads, railways and buildings (OpenStreetMap, cached), a direct measure of junk: 2–3% on the tuning sites, against 6% for random placement. `prominence-ridge` scores a ranking that demotes candidates on longer ridges.
 
 Output
-- Each run writes `<run>.qgs`, a QGIS project with the terrain views, candidates and answer key already styled, using relative paths. Loaded and rendered in QGIS 3.40 and 4.4. The app's run ZIP includes it and the answer key it uses. `python -m mayascan.qgis_project RUN` adds one to an older run.
+- Each run writes `<run>.qgs`, a QGIS project with the terrain views, candidates and answer key already styled, using relative paths. Loaded and rendered in QGIS 3.40 and 4.4. The app's run ZIP includes it and the answer key it uses. `python -m mayascan.qgis_project RUN` adds one to an older run. A `<run>.qlr` layer definition with the same styled layers adds a run to a project that is already open (drag it onto the map).
 
 Review
 - Answer keys: an **Answer key** tab in the app to mark structures cell by cell over a run's terrain, blind to the detector by default, and to score runs against the key (recall and precision inside reviewed cells, next to chance). `python -m mayascan.answer_key RUN KEY` scores from the command line. Needs `plotly` (now in the `app` extra).

@@ -78,6 +78,14 @@ def test_project_layers_paths_and_crs(tmp_path):
     assert cands.get("labelsEnabled") == "1" and cands.find("renderer-v2").get("type") == "RuleRenderer"
     assert "Answer key" not in out.read_text()
 
+    # the same layers as a layer definition, to add the run to an open project
+    qlr = ET.parse(run / "site_a.qlr").getroot()
+    assert qlr.tag == "qlr"
+    (run_group,) = qlr.findall("layer-tree-group/layer-tree-group")
+    assert run_group.get("name") == "MayaScan: site_a"
+    assert {g.get("name") for g in run_group.findall("layer-tree-group")} == {"Terrain", "Candidates and answer key"}
+    assert {ml.findtext("id") for ml in qlr.iter("maplayer")} == tree_ids
+
 
 def test_answer_key_layers_and_zip(tmp_path):
     run = _run(tmp_path)

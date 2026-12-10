@@ -125,7 +125,7 @@ Many archives publish LiDAR only as a bare-earth DTM (GeoTIFF, `.vrt`, `.img`, `
 
 | Output | Open it in |
 |---|---|
-| `<run>.qgs`: every layer below, styled (local relief over a 16-direction hillshade, top 50 candidates labelled by rank, other views ready to switch on) | QGIS 3.x or 4.x |
+| `<run>.qgs`: every layer below, styled (local relief over a 16-direction hillshade, top 50 candidates labelled by rank, other views ready to switch on); `<run>.qlr`: the same layers, to drag into a project you already have open | QGIS 3.x or 4.x |
 | `views/*.tif`: hillshade, multi-direction hillshade, slope, sky-view factor, openness | QGIS, ArcGIS |
 | `candidates.gpkg`: candidate points and footprints with every metric | QGIS, ArcGIS |
 | `dtm.tif`, `mound_density.tif` | QGIS, ArcGIS |

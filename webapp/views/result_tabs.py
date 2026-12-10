@@ -477,8 +477,9 @@ def render_files_tab(*, ui, candidates_csv, geojson, kml, labels_csv, report_htm
         qgs = project_path(run_dir)
         if qgs.exists():
             st.success(f"{qgs.name} (QGIS project)")
-            st.caption("Open it in QGIS for the terrain views, candidates and answer key, styled. It points to "
-                       "files in the run folder, so open it there or from the run ZIP below.")
+            st.caption("Open it in QGIS for the terrain views, candidates and answer key, styled; or drag "
+                       f"`{qgs.with_suffix('.qlr').name}` onto a project you already have open. Both point to "
+                       "files in the run folder, so use them there or from the run ZIP below.")
         views_dir = run_dir / "views"
         if views_dir.is_dir() and any(views_dir.glob("*.tif")):
             st.caption(f"Terrain view GeoTIFFs (hillshade, slope, sky-view factor, openness): `{views_dir}`")

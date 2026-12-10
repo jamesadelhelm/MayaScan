@@ -110,6 +110,10 @@ def project_path(run_dir: Path) -> Path:
     return run_dir / f"{run_dir.name}.qgs"
 
 
+def layer_definition_path(run_dir: Path) -> Path:
+    return run_dir / f"{run_dir.name}.qlr"
+
+
 # --- XML helpers -----------------------------------------------------------
 
 def _sub(parent: ET.Element, tag: str, text: Optional[str] = None, **attrs: str) -> ET.Element:
@@ -350,16 +354,49 @@ def build_project(run_dir: Path, answer_key: Optional[Path] = None) -> ET.Elemen
     return ET.ElementTree(root)
 
 
-def write_qgis_project(run_dir: Path, answer_key: Optional[Path] = None, out_path: Optional[Path] = None) -> Path:
-    """Write `<run>.qgs` into the run folder and return its path."""
-    run_dir = Path(run_dir)
-    out = Path(out_path) if out_path else project_path(run_dir)
-    tree = build_project(run_dir, answer_key)
-    tmp = out.with_suffix(".qgs.tmp")
+def build_layer_definition(project: ET.ElementTree, title: str) -> ET.ElementTree:
+    """A QGIS layer definition (.qlr) with the project's layers in one group named title.
+
+    Opening a .qgs replaces the open project; dropping a .qlr into one adds the run to it,
+    styles included. Relative paths resolve against the .qlr file, as in the project.
+    """
+    proj = project.getroot()
+    qlr = ET.Element("qlr")
+    outer = _sub(qlr, "layer-tree-group", name="", checked="Qt::Checked", expanded="1")
+    _sub(outer, "customproperties")
+    run_group = _sub(outer, "layer-tree-group", name=title, checked="Qt::Checked", expanded="1")
+    _sub(run_group, "customproperties")
+    tree = proj.find("layer-tree-group")
+    assert tree is not None
+    for group in tree.findall("layer-tree-group"):
+        run_group.append(group)
+    maplayers = _sub(qlr, "maplayers")
+    layers = proj.find("projectlayers")
+    assert layers is not None
+    for ml in layers.findall("maplayer"):
+        maplayers.append(ml)
+    ET.indent(qlr)
+    return ET.ElementTree(qlr)
+
+
+def _write_xml(tree: ET.ElementTree, out: Path, doctype: bytes) -> None:
+    tmp = out.with_name(out.name + ".tmp")
     with open(tmp, "wb") as fh:
-        fh.write(b"<!DOCTYPE qgis PUBLIC 'http://mrcc.com/qgis.dtd' 'SYSTEM'>\n")
+        fh.write(doctype)
         tree.write(fh, encoding="utf-8", xml_declaration=False)
     os.replace(tmp, out)
+
+
+def write_qgis_project(run_dir: Path, answer_key: Optional[Path] = None, out_path: Optional[Path] = None) -> Path:
+    """Write `<run>.qgs` (a project) and `<run>.qlr` (the same layers, to add to an open project).
+
+    Returns the project's path.
+    """
+    run_dir = Path(run_dir)
+    out = Path(out_path) if out_path else project_path(run_dir)
+    _write_xml(build_project(run_dir, answer_key), out, b"<!DOCTYPE qgis PUBLIC 'http://mrcc.com/qgis.dtd' 'SYSTEM'>\n")
+    qlr = build_layer_definition(build_project(run_dir, answer_key), f"MayaScan: {run_dir.name}")
+    _write_xml(qlr, out.with_suffix(".qlr"), b"<!DOCTYPE qgis-layer-definition>\n")
     return out
 
 
