@@ -4,6 +4,9 @@ Recall figures are from the US mound benchmark's held-out test sites at the defa
 
 ## Unreleased
 
+Project
+- Tested on Python 3.10–3.14. Pull requests, a pre-commit setup (ruff, a guard against committing LiDAR) and a written workflow in CONTRIBUTING.md. `main` now reports its version as `0.4.0.dev0`.
+
 Output
 - Each run writes `<run>.qgs`, a QGIS project with the terrain views, candidates and answer key already styled, using relative paths. Loaded and rendered in QGIS 3.40 and 4.4. The app's run ZIP includes it and the answer key it uses. `python -m mayascan.qgis_project RUN` adds one to an older run.
 

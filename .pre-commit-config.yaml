@@ -1,0 +1,16 @@
+# pip install pre-commit && pre-commit install
+repos:
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.17.6
+    hooks:
+      - id: ruff-check
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v5.0.0
+    hooks:
+      - id: check-added-large-files  # LiDAR belongs in data/lidar/ (ignored) or a cache, not in git
+        args: ["--maxkb=2000"]
+        exclude: ^data/lidar/sample\.laz$  # the one bundled demo tile
+      - id: check-merge-conflict
+      - id: check-yaml
+      - id: check-toml
+      - id: check-json

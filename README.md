@@ -203,13 +203,15 @@ An audit of this project retracted two of its own earlier claims: a "100% recall
 
 ## Development
 
+See [CONTRIBUTING.md](CONTRIBUTING.md) for the branch and release workflow and the rules for changing the detector.
+
 ```bash
-pip install -r requirements-dev.txt
+pip install -r requirements-dev.txt && pre-commit install
 ruff check .
 pytest                        # unit and end-to-end tests
 pytest -m "not integration"   # skip tests that need PDAL
 python benchmarks/run_synthetic.py
-python benchmarks/us_mounds.py --split test   # downloads about 400 MB of 3DEP data on first run
+python benchmarks/us_mounds.py --split tune   # downloads about 400 MB of 3DEP data on first run; score --split test only for a final change
 python benchmarks/slope_mounds.py --split tune # planted mounds by slope class
 ```
 

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "mayascan"
-version = "0.3.0"
+version = "0.4.0.dev0"  # main between releases; see CONTRIBUTING.md
 description = "Find and visualize subtle earthworks in airborne LiDAR, from a local file or any USGS 3DEP area."
 readme = "README.md"
 requires-python = ">=3.10"
@@ -14,6 +14,11 @@ authors = [{ name = "James Adelhelm" }]
 keywords = ["lidar", "archaeology", "gis", "pdal", "terrain", "3dep"]
 classifiers = [
     "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
     "Topic :: Scientific/Engineering :: GIS",
     "Intended Audience :: Science/Research",
 ]

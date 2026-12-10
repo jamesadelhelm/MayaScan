@@ -2,11 +2,15 @@ name: CI
 
 on:
   push:
-    branches: ["**"]
+    branches: [main, develop]
   pull_request:
 
 permissions:
   contents: read
+
+concurrency:  # a newer push to the same branch or PR replaces the running check
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 jobs:
   unit:
@@ -14,7 +18,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        python-version: ["3.10", "3.12", "3.13"]
+        python-version: ["3.10", "3.12", "3.13", "3.14"]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
