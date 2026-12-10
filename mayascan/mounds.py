@@ -41,6 +41,13 @@ RETENTION_SMOOTH_M = 2.5  # a bump narrower than about 4 m at half height loses 
 RETENTION_BACKGROUND_M = 8.0  # local relief is measured against the DTM smoothed at this scale
 RIDGE_REACH_M = 15.0  # Mound.through_ridge follows the crest this far past the footprint
 RIDGE_ANGLE_DEG = 6.0  # ...allowing it to bend this much either way
+RIDGE_DEMOTE_FROM = 0.3  # ridge_demoted() leaves candidates with through_ridge up to this alone...
+RIDGE_DEMOTE_SCALE = 0.5  # ...and above it divides their height by e per this much more (chosen on tuning sites)
+
+
+def ridge_demoted(height_m: float, through_ridge: float) -> float:
+    """Height for ranking, lowered when a ridge runs on through the candidate (embankments, levees)."""
+    return height_m * math.exp(-max(0.0, through_ridge - RIDGE_DEMOTE_FROM) / RIDGE_DEMOTE_SCALE)
 DEFAULT_DOME_RADII_M: Tuple[float, ...] = (3.0, 4.0, 6.0, 8.0, 11.0)
 _DOME_MARGIN = 2.5        # the fit window reaches this many dome radii from its center
 _MIN_DOME_M = 0.15        # dome heights below this are never reported

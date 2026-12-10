@@ -49,6 +49,7 @@ from scipy.ndimage import distance_transform_edt
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from mayascan import pipeline  # noqa: E402
+from mayascan.mounds import ridge_demoted  # noqa: E402
 from mayascan.params import Params  # noqa: E402
 from mayascan.pointcloud import build_dtm_from_laz  # noqa: E402
 from mayascan.threedep import AreaRequest, BBox, default_cache_dir  # noqa: E402
@@ -247,7 +248,7 @@ def detectors(params: Params) -> dict:
     def prominence_ridge(terrain, out_dir, crs, to_ll):  # ranked down when a ridge runs on through the footprint
         ranked, default = _prominence(params, terrain, out_dir, to_ll)
         for c in ranked:
-            c.score = c.relief_m * math.exp(-max(0.0, c.through_ridge - 0.3) / 0.5)
+            c.score = ridge_demoted(c.relief_m, c.through_ridge)
         return ranked, default
 
     def lrm(terrain, out_dir, crs, to_ll):

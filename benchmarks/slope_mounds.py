@@ -44,7 +44,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import us_mounds  # noqa: E402
 
 from mayascan import pipeline  # noqa: E402
-from mayascan.mounds import MoundSettings, detect_mounds, fill_nodata  # noqa: E402
+from mayascan.mounds import MoundSettings, detect_mounds, fill_nodata, ridge_demoted  # noqa: E402
 from mayascan.params import Params  # noqa: E402
 from mayascan.threedep import default_cache_dir  # noqa: E402
 
@@ -103,16 +103,11 @@ def plant(dtm: np.ndarray, truth: list[dict], rng: np.random.Generator) -> tuple
     return out, planted
 
 
-def ridge_rank(height: float, through_ridge: float) -> float:
-    """Height, demoted when a ridge runs on through the candidate (us_mounds.py's prominence-ridge)."""
-    return height * math.exp(-max(0.0, through_ridge - 0.3) / 0.5)
-
-
 def candidates(dtm: np.ndarray, settings: MoundSettings) -> list[tuple[float, float, float, float, float]]:
     """(row, col, height, height × regularity, ridge-demoted height): the default output cuts on height
     and ranks by height; --rank-by-shape and --rank-by-ridge rank by the other two."""
     deep = replace(settings, min_prominence_m=0.05)  # rank deep; cut for the default output
-    return [(m.row, m.col, m.score_m, m.score_m * m.regularity(1.0), ridge_rank(m.score_m, m.through_ridge))
+    return [(m.row, m.col, m.score_m, m.score_m * m.regularity(1.0), ridge_demoted(m.score_m, m.through_ridge))
             for m in detect_mounds(dtm, 1.0, deep)]
 
 

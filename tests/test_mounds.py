@@ -282,3 +282,11 @@ def test_through_ridge_marks_embankments_not_mounds_or_mound_rows():
     assert near(mounds, 100, 120, tol=15.0)[0].through_ridge < 0.3
     row = [m for m in mounds if abs(m.peak_row - 160) <= 3 and 50 <= m.peak_col <= 145]
     assert len(row) == 4 and max(m.through_ridge for m in row) < 0.3
+
+
+def test_ridge_demotion_leaves_mounds_alone_and_lowers_ridges():
+    from mayascan.mounds import ridge_demoted
+
+    assert ridge_demoted(2.0, 0.0) == 2.0 and ridge_demoted(2.0, 0.3) == 2.0
+    assert ridge_demoted(2.0, 0.8) == pytest.approx(2.0 / math.e)
+    assert ridge_demoted(2.0, 1.3) < ridge_demoted(2.0, 0.8) < ridge_demoted(2.0, 0.5) < 2.0
