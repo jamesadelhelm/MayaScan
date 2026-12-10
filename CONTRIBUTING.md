@@ -24,8 +24,8 @@ CI runs the same on Python 3.10–3.14, plus the integration tests in the conda 
 
 - `main` is always releasable. Nobody commits to it directly.
 - Work happens on a short-lived branch named for the change (`qgis-project`, `rough-ground`), opened as a pull request against `main`.
-- A pull request goes in when CI is green, by fast-forward, so history stays linear: `git push origin HEAD:main HEAD:develop` from the branch. `develop` mirrors `main` for older clones.
-- The branch is then deleted, locally and on GitHub.
+- A pull request goes in when CI is green, by fast-forward, so history stays linear: `scripts/land_pr.sh <number>` waits for the checks, moves `main` and `develop` to the pull request's head (GitHub then marks it merged) and deletes the branch, locally and on GitHub. `develop` mirrors `main` for older clones.
+- `main` and `develop` are protected: they accept only commits whose checks passed, and never a force push.
 - Commit messages are short and imperative ("add …", "fix …"), one change per commit.
 - LiDAR, DTMs and runs never go into git (`data/lidar/`, `runs/` are ignored; a pre-commit hook rejects files over 2 MB). The one exception is the bundled `data/lidar/sample.laz`.
 

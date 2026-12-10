@@ -95,3 +95,7 @@ temp/
 .ruff_cache/
 .coverage
 !benchmarks/us_mounds_truth.geojson
+
+# Personal Claude Code instructions (CLAUDE.md is shared)
+CLAUDE.local.md
+.claude/settings.local.json
