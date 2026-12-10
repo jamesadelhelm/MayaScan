@@ -13,7 +13,8 @@ which ones the detector reports, with and without the dome fit.
   12-20% and 20-35%, measured on the DTM smoothed over 10 m), at least 60 m
   apart, 45 m from the box edge and 50 m from mapped mounds.
 - A planted mound is found if a reported candidate lies within its radius
-  plus 5 m. Recall is given at the default output, and at the top 25
+  plus 5 m of its crest: its centre, or anywhere along the top of a linear
+  mound (until December 2026, only near the centre of a linear mound). Recall is given at the default output, and at the top 25
   candidates per km², where planted mounds must outrank the real terrain.
 - The cost is the number of candidates per km² on the unmodified DTMs.
 
@@ -87,6 +88,7 @@ def plant(dtm: np.ndarray, truth: list[dict], rng: np.random.Generator) -> tuple
                 continue
             kind = KINDS[n % len(KINDS)]
             radius = rng.uniform(4.0, 8.0)
+            half, angle = 0.0, 0.0
             if kind == "round":
                 height = rng.uniform(0.4, 1.2)
                 d = np.hypot(yy - r, xx - c)
@@ -97,7 +99,8 @@ def plant(dtm: np.ndarray, truth: list[dict], rng: np.random.Generator) -> tuple
                 v = -(xx - c) * math.sin(angle) + (yy - r) * math.cos(angle)
                 d = np.hypot(np.clip(np.abs(u) - half, 0, None), v)
             out += np.where(d < radius, height * np.cos(np.pi * d / (2 * radius)) ** 2, 0.0).astype(np.float32)
-            planted.append({"row": float(r), "col": float(c), "r_px": radius + MATCH_PAD_M, "cls": ci, "kind": kind})
+            planted.append({"row": float(r), "col": float(c), "r_px": radius + MATCH_PAD_M, "cls": ci, "kind": kind,
+                            "half": half, "angle": angle})
             n += 1
     out[~valid] = np.nan
     return out, planted
@@ -111,9 +114,20 @@ def candidates(dtm: np.ndarray, settings: MoundSettings) -> list[tuple[float, fl
             for m in detect_mounds(dtm, 1.0, deep)]
 
 
+def distance_to_crest(rows: np.ndarray, cols: np.ndarray, p: dict) -> np.ndarray:
+    """Distance from points to a planted mound's crest: its centre, or for a linear mound the line along its top."""
+    dy, dx = rows - p["row"], cols - p["col"]
+    half, angle = p.get("half", 0.0), p.get("angle", 0.0)
+    u = dx * math.cos(angle) + dy * math.sin(angle)
+    v = -dx * math.sin(angle) + dy * math.cos(angle)
+    return np.hypot(np.clip(np.abs(u) - half, 0, None), v)
+
+
 def found(cands: list[tuple], planted: list[dict]) -> list[bool]:
+    """A planted mound is found by a candidate within its radius plus MATCH_PAD_M of its crest: anywhere
+    along the top of a linear mound, whose highest point can fall anywhere on its flat crest."""
     pts = np.array([(c[0], c[1]) for c in cands]).reshape(-1, 2)
-    return [bool(len(pts)) and bool(np.hypot(pts[:, 0] - p["row"], pts[:, 1] - p["col"]).min() <= p["r_px"]) for p in planted]
+    return [bool(len(pts)) and bool(distance_to_crest(pts[:, 0], pts[:, 1], p).min() <= p["r_px"]) for p in planted]
 
 
 def main() -> None:

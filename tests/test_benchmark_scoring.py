@@ -67,3 +67,17 @@ def test_infrastructure_mask_buffers_roads_and_buildings_and_counts_candidates_o
     assert mask[50, 50] and mask[45, 10] and not mask[40, 10]  # 6 m either side of the road's centre line
     assert mask[15, 25] and mask[12, 18] and not mask[6, 25]  # the house (rows 10-20) and 2 m around it
     assert um.on_infrastructure([(50, 50), (30, 70), (15, 25)], mask) == 2
+
+
+def test_planted_linear_mounds_count_when_found_anywhere_along_the_crest():
+    import math
+
+    import slope_mounds as sm
+
+    linear = {"row": 100.0, "col": 100.0, "r_px": 11.0, "half": 20.0, "angle": 0.0, "kind": "linear"}
+    rnd = {"row": 100.0, "col": 100.0, "r_px": 11.0, "kind": "round"}  # older plantings have no half or angle
+    end_of_crest = [(101.0, 118.0)]  # 18 m along the crest from the centre, 1 m off it
+    assert sm.found(end_of_crest, [linear, rnd]) == [True, False]
+    assert sm.found([(100.0, 132.0)], [linear]) == [False]  # 12 m past the end of the crest
+    across = dict(linear, angle=math.pi / 2)  # the same mound running north-south
+    assert sm.found([(118.0, 101.0)], [across]) == [True] and sm.found([(101.0, 118.0)], [across]) == [False]

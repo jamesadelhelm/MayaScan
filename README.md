@@ -175,7 +175,7 @@ In QGIS: *Plugins → Manage and Install Plugins → Install from ZIP*. If QGIS 
 | Default output (365 candidates, ~40 per km²) | 57/80 = 71% | 9% |
 | Original LRM detector, default output | 12/80 = 15% | 3% |
 
-On the tuning sites the default output finds 61 of 97 (63%, chance 10%). The test sites have now been scored eight times, each time after a change was settled on the tuning sites ([details](docs/VALIDATION.md#tuning-and-testing)). Results vary a lot by site: 13 of 15 mapped mounds at Moundville, but 4 of 11 at Casper Bluff.
+On the tuning sites the default output finds 61 of 97 (63%, chance 10%). The test sites have now been scored nine times, each time after a change was settled on the tuning sites ([details](docs/VALIDATION.md#tuning-and-testing)). Results vary a lot by site: 13 of 15 mapped mounds at Moundville, but 4 of 11 at Casper Bluff.
 
 **Mounds on slopes** ([details](docs/VALIDATION.md#mounds-on-slopes)): few mapped mounds sit on slopes, so synthetic mounds 8–16 m across were planted into the real DTMs of the tuning sites. Share found in the default output:
 
@@ -184,7 +184,7 @@ On the tuning sites the default output finds 61 of 97 (63%, chance 10%). The tes
 | Summits only (previous version) | 83% | 37% | 4% | 5% | 4% |
 | With the dome fit (default) | 94% | 80% | 61% | 56% | 39% |
 
-On the held-out test sites the same comparison gives 45% → 78% on 3–7% slopes, 11% → 68% on 7–12%, 2% → 39% on 12–20% and 3% → 30% on 20–35%. The dome fit adds about 6 candidates per km². Planted linear mounds 28–66 m long gain nothing from it, and drop lower in the ranking.
+On the held-out test sites the same comparison gives 45% → 78% on 3–7% slopes, 11% → 68% on 7–12%, 2% → 39% on 12–20% and 3% → 30% on 20–35%. The dome fit adds about 6 candidates per km². Planted linear mounds 28–66 m long gain little from it and drop lower in the ranking; most on level ground are found (75 of 84 on the tuning sites), but few on slopes of 7% or more.
 
 ![Mound detections at Effigy Mounds National Monument](assets/effigy_detections.png)
 

@@ -38,14 +38,15 @@ The sites were split in two before any detector was designed:
 - **Tuning sites** (13 sites, 97 mounds) were used to compare designs.
 - **Test sites** (14 sites, 80 mounds) were scored to check the result.
 
-The test sites have been scored eight times:
+The test sites have been scored nine times:
 1. After the first version of the detector, which took its candidates from peaks of multi-scale convexity. It found 42% at 25 candidates/km².
 2. After a change found by inspecting a tuning site (Effigy Mounds): using every summit as a candidate, so that a large landform no longer hides the small mounds near it.
 3. Once more after one test site (Ashland, KY) became usable. Its first download came back empty, and a bug fix made MayaScan fall back to the next dataset.
 4. After the dome fit for mounds on slopes was added. It was designed on the tuning sites and on mounds planted into their DTMs; the test sites were scored after its settings were fixed, and once more after a bug fix to how the fit treats the edge of the raster, which changed one candidate.
 5. After changes that make every result independent of where a raster or survey tile ends: DTM grids snapped to whole cells, a PDAL search radius that cannot tie, and nodata beyond the edge of the data treated like the raster edge. These were made so that a survey gives exactly the same candidates as one large raster, not to raise a score; the tuning sites were scored first (61% → 63% at the default output).
 6. After ranking by footprint regularity was chosen on the tuning sites. It did not hold up on the test sites, so it was made an option (`--rank-by-shape`) and the default was left as it was ([details](#ranking-by-footprint-regularity)).
-7. After the ranking that demotes humps on longer ridges (roads, levees, field banks) was chosen on the tuning sites and checked on the planted mounds. It became the default; `--rank-by-height` gives the previous ranking ([details](#roads-levees-and-embankments)). The results below are from this 8th scoring.
+7. After the ranking that demotes humps on longer ridges (roads, levees, field banks) was chosen on the tuning sites and checked on the planted mounds. It became the default; `--rank-by-height` gives the previous ranking ([details](#roads-levees-and-embankments)).
+8. Once more after two fixes that were not tuning: `through_ridge` read past the edge of the data, so a survey tile and one large raster disagreed on one candidate; and the planted-mound benchmark counted a linear mound as found only near its centre, not anywhere along its crest. The first changed the top 50 candidates per km² at two test sites (checked by comparing candidate lists, without the answer key) but no recall; the second changed only linear-mound counts. The results below are from this 9th scoring.
 
 No setting was chosen by looking at test-site results.
 
@@ -153,7 +154,7 @@ Six rankings were compared on the tuning sites, on mapped mounds and on the plan
 | Height × solidity² × centring in both axes | 41 / 61 / 67 | 112 | 21 |
 | **Height × solidity² × centring across the long axis** | **45 / 59 / 67** | **102** | **29** |
 
-Compactness, and centring along the long axis, push linear mounds almost out of the list: a linear mound is not round, and its highest point can be anywhere along its crest. The last ranking was the only one better than height on all three counts, so it was chosen and the test sites were scored once:
+Planted linear mounds in this table were matched only near their centre (see [Mounds on slopes](#mounds-on-slopes)); the comparison between rankings still holds, the absolute counts are low. Compactness, and centring along the long axis, push linear mounds almost out of the list: a linear mound is not round, and its highest point can be anywhere along its crest. The last ranking was the only one better than height on all three counts, so it was chosen and the test sites were scored once:
 
 | Ranking (test sites) | Mapped, 10 / 25 / 50 per km² (of 80) | Planted round (of 364) | Planted linear (of 342) |
 |---|---|---|---|
@@ -168,7 +169,7 @@ In rough ground (karst, low vegetation left in the ground class, tree throws) ma
 - A height floor relative to the local bump amplitude. It cut 17% of candidates and lost one mapped mound, and it removed none of the bumps on the Maya transect, which are outliers among smaller noise.
 - **Retention:** the share of a candidate's local relief (DTM minus the DTM smoothed at 8 m) that its top keeps when the DTM is smoothed at 2.5 m. A bump under about 4 m across at half height keeps little; a mound 10 m across keeps most.
 
-| `--mound-min-retention` | Mapped mounds, default output (tuning) | Planted round mounds lost (tuning, of 203 found) | Planted linear lost (of 77) | Maya transect candidates kept: own DTM (of 58) / published DEM (of 60) |
+| `--mound-min-retention` | Mapped mounds, default output (tuning) | Planted round mounds lost (tuning, of 203 found) | Planted linear lost (of 77 found; matched near their centre) | Maya transect candidates kept: own DTM (of 58) / published DEM (of 60) |
 |---|---|---|---|---|
 | 0 (default) | 61/97, 361 candidates | 0 | 0 | 58 / 60 |
 | 0.2 | 61/97, 349 | 14 | 0 | 41 / 53 |
@@ -190,21 +191,21 @@ To measure junk directly, `us_mounds.py` also counts top candidates on a mapped 
 
 Only 2–3% of top candidates sit on mapped infrastructure, less than random placement (6%): roads are crowned, not humped, and rarely form summits. Down-ranking candidates on longer ridges halves that and finds one or two more mapped mounds, with no loss at any budget. Stronger penalties (scales 0.1–0.25, or from 0.2) lost two or three mapped mounds at 25 per km², because mound groups on ridge crests read as ridges.
 
-On the planted mounds of the tuning sites (top 25 per km², all slope classes) the ridge ranking finds 96 of 276 round mounds against 93 by height, and 26 of 249 linear mounds, the same as by height. It cost nothing on either benchmark, so it was made the default and the test sites were scored once (the 8th scoring):
+On the planted mounds of the tuning sites (top 25 per km², all slope classes) the ridge ranking finds 96 of 276 round mounds against 93 by height. It was chosen when linear mounds were still matched only near their centre, where it found 26 of 249 linear mounds, the same as by height. Matched anywhere along the crest, as they are now, it finds 33 against 34: on level ground it gains two, on 3–12% slopes it loses three, probably where a candidate on part of a long crest sees the crest run on past its footprint. It was made the default and the test sites were scored (8th and 9th scorings; linear mounds matched along the crest):
 
 | Ranking (test sites) | Mapped, 10 / 25 / 50 per km² (of 80) | Same, footprint rule | On roads, rails or buildings, 10 / 25 / 50 per km² (13 sites) | Planted round (of 364) | Planted linear (of 342) |
 |---|---|---|---|---|---|
-| Height (the default before 0.4) | 32 / 51 / 57 | 37 / 52 / 58 | 7/88, 15/223, 30/448 (random 15%) | 138 | 25 |
-| **Height × exp(−max(0, through_ridge − 0.3) / 0.5)** | **34 / 51 / 57** | **39 / 52 / 58** | **6/88, 14/223, 23/448** | **138** | **25** |
+| Height (the default before 0.4) | 32 / 51 / 57 | 37 / 52 / 58 | 7/88, 15/223, 30/448 (random 15%) | 138 | 35 |
+| **Height × exp(−max(0, through_ridge − 0.3) / 0.5)** | **34 / 51 / 57** | **39 / 52 / 58** | **6/88, 14/223, 23/448** | **138** | **34** |
 
-At 10 candidates per km² it finds two more mapped mounds and puts fewer candidates on roads at every budget. Two test sites changed at 25 per km²: Moundville gains Mound S, and Casper Bluff loses one point-marked mound on its narrow bluff crest, where the crest runs on through the mound (through_ridge 0.61). That is the expected cost: a mound built on a ridge crest can look like a hump on a ridge. Candidates are only reordered, never dropped; `--rank-by-height` restores the previous order. `through_ridge` is exported for every candidate, and the app's map flags values over 0.5.
+At 10 candidates per km² it finds two more mapped mounds and puts fewer candidates on roads at every budget. Two test sites changed at 25 per km²: Moundville gains Mound S, and Casper Bluff loses one point-marked mound on its narrow bluff crest, where the crest runs on through the mound (through_ridge 0.61). That is the expected cost, as with the planted linear mounds on slopes: a mound built on a ridge crest, or part of a long mound, can look like a hump on a ridge. Candidates are only reordered, never dropped; `--rank-by-height` restores the previous order. `through_ridge` is exported for every candidate, and the app's map flags values over 0.5.
 
 ## Mounds on slopes
 
 Prominence is measured against the saddle on the uphill side, so it shrinks on slopes: a 1 m mound 10 m across keeps 0.65 m on a 2% grade and 0.3 m on 6%, and on steeper ground a small mound is not a summit at all. The dome fit was added for these mounds (see [METHODS.md](METHODS.md)). Few mapped mounds sit on slopes, so the US benchmark cannot measure it. `benchmarks/slope_mounds.py` does instead:
 - It plants synthetic mounds into the real DTMs of the benchmark sites. Round mounds are 0.4–1.2 m high and 8–16 m across; linear mounds are 0.4–1.0 m high and 28–66 m long.
 - Up to four of each kind go into each slope class at each site, two plantings per site, away from mapped mounds.
-- A planted mound counts as found if a candidate lies within its radius plus 5 m.
+- A planted mound counts as found if a candidate lies within its radius plus 5 m of its crest: its centre, or anywhere along the top of a linear mound. Before December 2026 a linear mound counted only near its centre, which undercounted them, since the highest point of a flat crest can be anywhere along it.
 
 The planted mounds have the same smooth profile as the dome template, so these are upper bounds for real mounds of the same size. Real mounds are eroded, irregular and often smaller.
 
@@ -214,19 +215,19 @@ The planted mounds have the same smooth profile as the dome template, so these a
 |---|---|---|---|---|---|---|---|
 | Summits only | round | 72/87 | 26/71 | 2/49 | 2/41 | 1/28 | 35 |
 | Summits + dome fit (default) | round | 82/87 | 57/71 | 30/49 | 23/41 | 11/28 | 40 |
-| Summits only | linear | 59/84 | 16/66 | 3/44 | 0/32 | 0/23 | 35 |
-| Summits + dome fit (default) | linear | 59/84 | 17/66 | 3/44 | 0/32 | 0/23 | 40 |
+| Summits only | linear | 75/84 | 27/66 | 9/44 | 1/32 | 0/23 | 35 |
+| Summits + dome fit (default) | linear | 75/84 | 28/66 | 9/44 | 1/32 | 1/23 | 40 |
 
-**Held-out test sites** (scored after the settings were fixed; these numbers are from the 6th scoring, see above). Default output:
+**Held-out test sites** (scored after the settings were fixed; round mounds unchanged since the 6th scoring, linear mounds from the 9th). Default output:
 
 | Detector | Mound | 0–3% | 3–7% | 7–12% | 12–20% | 20–35% | Candidates / km² |
 |---|---|---|---|---|---|---|---|
 | Summits only | round | 87/110 | 39/86 | 9/79 | 1/56 | 1/33 | 34 |
 | Summits + dome fit (default) | round | 102/110 | 67/86 | 54/79 | 22/56 | 10/33 | 40 |
-| Summits only | linear | 58/107 | 20/81 | 5/76 | 5/49 | 2/29 | 34 |
-| Summits + dome fit (default) | linear | 58/107 | 20/81 | 5/76 | 5/49 | 2/29 | 40 |
+| Summits only | linear | 83/107 | 41/81 | 16/76 | 14/49 | 4/29 | 34 |
+| Summits + dome fit (default) | linear | 83/107 | 41/81 | 17/76 | 14/49 | 4/29 | 40 |
 
-Among the top 25 candidates per km², planted round mounds on 3–20% slopes go from 15 of 161 to 48 of 161 on the tuning sites, and from 25 of 221 to 81 of 221 on the test sites. That ranking has a cost: dome candidates outrank planted linear mounds, which fall from 35 to 26 of 249 on the tuning sites and from 43 to 25 of 342 on the test sites, most of them on level ground. In the default output, linear mounds are unaffected (one more is found on the tuning sites).
+Most planted linear mounds on level ground are found (75 of 84 on the tuning sites); on slopes of 7% or more few are, and the round dome template does not help them. Among the top 25 candidates per km² (default ranking), planted round mounds on 3–20% slopes go from 15 of 161 to 50 of 161 on the tuning sites, and from 25 of 221 to 82 of 221 on the test sites. That ranking has a cost: dome candidates outrank planted linear mounds, which fall from 47 to 33 of 249 on the tuning sites and from 68 to 34 of 342 on the test sites, most of them on level ground. In the default output, linear mounds are unaffected (two more are found on the tuning sites, one on the test sites).
 
 At Effigy Mounds the dome fit finds the rows of conical mounds along the ridge crests, which prominence alone missed:
 
