@@ -154,6 +154,21 @@ Compactness, and centring along the long axis, push linear mounds almost out of 
 
 On the mapped mounds of the test sites it is slightly worse, within noise. The planted mounds are smooth and regular by construction, which favours this ranking, so their gain is weak evidence. It is kept as `--rank-by-shape`, and every candidate's `regularity` is exported so it can be sorted or filtered on.
 
+### Rough ground and tree throws
+
+In rough ground (karst, low vegetation left in the ground class, tree throws) many candidates are 0.3–0.5 m bumps a few metres across, among many similar ones. They change with the DTM's interpolation (see [the Maya transect](#why-there-is-no-maya-benchmark)). Two things were tried on the tuning sites:
+- A height floor relative to the local bump amplitude. It cut 17% of candidates and lost one mapped mound, and it removed none of the bumps on the Maya transect, which are outliers among smaller noise.
+- **Retention:** the share of a candidate's local relief (DTM minus the DTM smoothed at 8 m) that its top keeps when the DTM is smoothed at 2.5 m. A bump under about 4 m across at half height keeps little; a mound 10 m across keeps most.
+
+| `--mound-min-retention` | Mapped mounds, default output (tuning) | Planted round mounds lost (tuning, of 203 found) | Planted linear lost (of 77) | Maya transect candidates kept: own DTM (of 58) / published DEM (of 60) |
+|---|---|---|---|---|
+| 0 (default) | 61/97, 361 candidates | 0 | 0 | 58 / 60 |
+| 0.2 | 61/97, 349 | 14 | 0 | 41 / 53 |
+| 0.3 | 61/97, 344 | 22 | 0 | 29 / 46 |
+| 0.4 | 61/97, 337 | 46 | 0 | 22 / 34 |
+
+The mapped US mounds are large enough that none is lost, so that benchmark cannot see the cost. The planted mounds can: they include round mounds 8 m across, and most of those lost are small mounds on slopes of 7% or more. Variants measured over a few cells instead of one, or against 1.5 m smoothing, gave the same trade. Retention removes noise and small real mounds together, so it is an option for rough ground, not the default. Every candidate's `retention` is exported.
+
 ## Mounds on slopes
 
 Prominence is measured against the saddle on the uphill side, so it shrinks on slopes: a 1 m mound 10 m across keeps 0.65 m on a 2% grade and 0.3 m on 6%, and on steeper ground a small mound is not a summit at all. The dome fit was added for these mounds (see [METHODS.md](METHODS.md)). Few mapped mounds sit on slopes, so the US benchmark cannot measure it. `benchmarks/slope_mounds.py` does instead:

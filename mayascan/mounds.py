@@ -37,6 +37,8 @@ from scipy.signal import fftconvolve
 from shapely.geometry import Point, Polygon
 
 REGULARITY_OFFSET = 1.06  # centring scale of Mound.regularity, chosen on the tuning sites
+RETENTION_SMOOTH_M = 2.5  # a bump narrower than about 4 m at half height loses most of its relief at this scale
+RETENTION_BACKGROUND_M = 8.0  # local relief is measured against the DTM smoothed at this scale
 DEFAULT_DOME_RADII_M: Tuple[float, ...] = (3.0, 4.0, 6.0, 8.0, 11.0)
 _DOME_MARGIN = 2.5        # the fit window reaches this many dome radii from its center
 _MIN_DOME_M = 0.15        # dome heights below this are never reported
@@ -54,6 +56,7 @@ class MoundSettings:
     dome_radii_m: Tuple[float, ...] = DEFAULT_DOME_RADII_M
     min_dome_fit: float = 6.0          # dome height / residual roughness needed to accept a dome; 0 disables domes
     dome_merge_m: float = 8.0          # a dome this close to a summit describes the same mound
+    min_retention: float = 0.0         # drop candidates keeping less of their local relief at RETENTION_SMOOTH_M; 0 = keep all
 
 
 @dataclass
@@ -69,6 +72,7 @@ class Mound:
     dome_fit: float = 0.0              # dome height / residual roughness of the fit
     dome_accepted: bool = False        # dome_fit passed the threshold, so dome_m counts toward the score
     source: str = "summit"             # "summit" (prominence) or "dome" (found only by the dome fit)
+    retention: float = 1.0             # share of its local relief the top keeps when smoothed at RETENTION_SMOOTH_M
     row: float = 0.0                   # footprint centroid
     col: float = 0.0
     area_m2: float = 0.0
@@ -425,8 +429,29 @@ def detect_mounds(dtm: np.ndarray, res_m: float, settings: MoundSettings = Mound
 
     if settings.min_dome_fit > 0 and height.any():
         found += _accept_domes(z, res_m, settings, valid, height, fit, radius, found)
+    _measure_retention(z, zs, res_m, found)
+    if settings.min_retention > 0:
+        found = [m for m in found if m.retention >= settings.min_retention]
     found.sort(key=lambda m: m.score_m, reverse=True)
     return found
+
+
+def _measure_retention(z: np.ndarray, zs: np.ndarray, res_m: float, mounds: List[Mound]) -> None:
+    """Record how much of its local relief each mound's top keeps when the DTM is smoothed more.
+
+    Local relief is the DTM (as smoothed for summits) minus the DTM smoothed at 8 m.
+    Smoothed at 2.5 m, a mound 8 m or more across keeps most of it; a bump a few
+    metres across, in rough ground or from a tree throw, loses most of it. A curved
+    slope adds about the same to both, so it barely moves the ratio.
+    """
+    if not mounds:
+        return
+    back = ndi.gaussian_filter(z, RETENTION_BACKGROUND_M / res_m, mode="nearest")
+    mid = ndi.gaussian_filter(z, RETENTION_SMOOTH_M / res_m, mode="nearest")
+    for m in mounds:
+        r, c = m.peak_row, m.peak_col
+        relief = float(zs[r, c] - back[r, c])
+        m.retention = float((mid[r, c] - back[r, c]) / relief) if relief > 1e-3 else 0.0
 
 
 def _accept_domes(z, res_m, settings, valid, height, fit, radius, summits: List[Mound]) -> List[Mound]:

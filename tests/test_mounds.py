@@ -243,3 +243,23 @@ def test_linear_mound_with_its_top_off_centre_stays_regular():
     (m,) = near(detect_mounds(dtm, 1.0, MoundSettings()), 100, 100, tol=8.0)
     assert m.elongation > 3 and abs(m.peak_col - m.col) > 10  # long, with its top near one end
     assert m.regularity(1.0) > 0.7
+
+
+def test_narrow_bumps_in_rough_ground_are_dropped_and_mounds_kept():
+    y, x = grid()
+    rng = np.random.default_rng(3)
+    dtm = 50 + 0.02 * x + noise(0.005)
+    mounds = ((60, 60, 0.6, 3.5), (140, 140, 1.0, 5.0), (60, 140, 0.7, 3.0))  # 7-12 m across
+    bumps = [(int(r), int(c)) for r, c in rng.integers(20, 180, (80, 2))
+             if min(math.hypot(r - mr, c - mc) for mr, mc, _, _ in mounds) > 15]
+    for r, c in bumps:  # 0.8 m bumps about 2.5 m across at half height: rough ground, tree throws
+        dtm += gaussian(y, x, r, c, 0.8, 1.1)
+    for r, c, h, s in mounds:
+        dtm += gaussian(y, x, r, c, h, s)
+    kept = detect_mounds(dtm, 1.0, MoundSettings(min_dome_fit=0.0, min_retention=0.4))
+    for r, c in ((60, 60), (140, 140), (60, 140)):
+        assert near(kept, r, c), (r, c)
+        assert near(kept, r, c)[0].retention > 0.5
+    everything = detect_mounds(dtm, 1.0, MoundSettings(min_dome_fit=0.0, min_retention=0.0))
+    narrow = [m for m in everything if m.retention < 0.4]
+    assert len(narrow) >= 20 and len(kept) <= len(everything) - len(narrow)

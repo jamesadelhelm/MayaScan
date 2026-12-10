@@ -27,6 +27,7 @@ class Params:
     detector: str = "prominence"
     mound_min_prominence_m: float = 0.3
     mound_dome_fit: float = 6.0  # dome height / fit roughness needed; 0 turns dome detection off
+    mound_min_retention: float = 0.0  # drop candidates keeping less local relief at 2.5 m smoothing (0.3: rough ground); 0 = off
     mound_shape_ranking: bool = False  # True ranks by relief × footprint regularity (--rank-by-shape)
 
     # Multi-scale LRM sigmas (pixels)

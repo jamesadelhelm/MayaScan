@@ -12,7 +12,10 @@ Detection
 - Every mound candidate records its height (`relief_m`) and a footprint `regularity` (0–1: solidity² × how near the top sits to the footprint's midline), in the CSV, GeoJSON, GeoPackage, reports and app.
 - `--rank-by-shape` ranks candidates by height × regularity. It found more mapped mounds on the tuning sites but slightly fewer on the held-out test sites, so ranking by height stays the default. See [docs/VALIDATION.md](docs/VALIDATION.md#ranking-by-footprint-regularity).
 
+- `--mound-min-retention` drops narrow bumps in rough ground (karst, tree throws). Off by default: at 0.3 it drops a quarter to half of the candidates on a Maya transect (depending on the DTM), but also 1 in 9 planted round mounds, mostly small ones on slopes. Every candidate's `retention` is exported.
+
 Benchmarks
+- `us_mounds.py --detectors prominence-rough` and `slope_mounds.py --min-retention` score the rough-ground filter.
 - `us_mounds.py --detectors prominence-shape` and `slope_mounds.py --rank-by-shape` score the regularity ranking.
 
 ## 0.3.0 (2026-12-09)

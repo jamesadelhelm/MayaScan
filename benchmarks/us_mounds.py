@@ -121,11 +121,15 @@ def detectors(params: Params) -> dict:
     def prominence_shape(terrain, out_dir, crs, to_ll):  # ranked by height × footprint regularity
         return _prominence(replace(params, mound_shape_ranking=True), terrain, out_dir, to_ll)
 
+    def prominence_rough(terrain, out_dir, crs, to_ll):  # with the rough-ground filter (--mound-min-retention 0.3)
+        return _prominence(replace(params, mound_min_retention=0.3), terrain, out_dir, to_ll)
+
     def lrm(terrain, out_dir, crs, to_ll):
         cands = pipeline._find_mounds_by_lrm(terrain, out_dir, crs, to_ll, replace(params, detector="lrm")).candidates
         return cands, cands
 
-    return {"prominence": prominence, "prominence-only": prominence_only, "prominence-shape": prominence_shape, "lrm": lrm}
+    return {"prominence": prominence, "prominence-only": prominence_only, "prominence-shape": prominence_shape,
+            "prominence-rough": prominence_rough, "lrm": lrm}
 
 
 def run_site(site: dict, features: list[dict], names: list[str], cache_dir: Path) -> dict:

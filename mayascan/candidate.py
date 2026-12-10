@@ -48,4 +48,5 @@ class Candidate:
     # ``score`` is the relief, or relief × regularity with --rank-by-shape.
     relief_m: Optional[float] = None
     regularity: Optional[float] = None
+    retention: Optional[float] = None  # share of local relief kept at 2.5 m smoothing (narrow bumps keep little)
 

@@ -121,6 +121,7 @@ def main() -> None:
     ap.add_argument("--seeds", type=int, default=2, help="Plantings per site")
     ap.add_argument("--cache-dir", type=Path, default=default_cache_dir())
     ap.add_argument("--rank-by-shape", action="store_true", help="Rank the top candidates by height × regularity")
+    ap.add_argument("--min-retention", type=float, default=0.0, help="As --mound-min-retention (default 0, off)")
     args = ap.parse_args()
     logging.getLogger("maya_scan").setLevel(logging.ERROR)
 
@@ -128,8 +129,8 @@ def main() -> None:
     sites = [s for s in truth_doc["sites"] if args.split in ("all", s["split"])]
     params = Params(terrain_views=False, html_report=False)
     variants = {
-        "summits only": MoundSettings(min_dome_fit=0.0),
-        "summits + dome fit": MoundSettings(min_dome_fit=params.mound_dome_fit),
+        "summits only": MoundSettings(min_dome_fit=0.0, min_retention=args.min_retention),
+        "summits + dome fit": MoundSettings(min_dome_fit=params.mound_dome_fit, min_retention=args.min_retention),
     }
     cut = params.mound_min_prominence_m
     tally = {v: {} for v in variants}

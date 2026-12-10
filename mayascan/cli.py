@@ -86,6 +86,7 @@ _OVERRIDES = {
     "detector": "detector",
     "mound_min_prominence": "mound_min_prominence_m",
     "mound_dome_fit": "mound_dome_fit",
+    "mound_min_retention": "mound_min_retention",
 }
 
 
@@ -183,6 +184,14 @@ def build_parser() -> argparse.ArgumentParser:
         help="How cleanly a dome must stand out from the ground around it to count as a mound on a slope: "
         "its height divided by the roughness of the fit (default 6). Lower finds more, with more false "
         "positives; 0 turns dome detection off",
+    )
+    detect.add_argument(
+        "--mound-min-retention",
+        type=arg_unit_interval,
+        default=None,
+        help="For rough or forested ground: drop candidates that keep less than this share of their local relief "
+        "when the DTM is smoothed at 2.5 m (default 0, off). 0.3 drops most bumps under about 4 m across, such as "
+        "rough karst and tree throws, but also some real mounds under about 8 m across, mostly on slopes",
     )
     detect.add_argument(
         "--rank-by-shape", action="store_true",

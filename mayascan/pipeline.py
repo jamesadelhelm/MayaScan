@@ -333,6 +333,7 @@ def _candidate_from_mound(
         footprint_rc=m.footprint_ring(),
         relief_m=m.score_m,
         regularity=regularity,
+        retention=m.retention,
     )
 
 
@@ -343,6 +344,7 @@ def _find_mounds_by_prominence(
         min_prominence_m=float(params.mound_min_prominence_m),
         min_dome_fit=float(params.mound_dome_fit),
         edge_buffer_m=float(params.edge_buffer_m),
+        min_retention=float(params.mound_min_retention),
     )
     mounds = detect_mounds(terrain.dtm, float(terrain.res_m), settings)
     LOG.info(
