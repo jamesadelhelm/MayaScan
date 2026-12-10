@@ -131,6 +131,7 @@ Each of these was tried on the tuning sites and dropped:
 | Elongated (capsule) dome templates for linear mounds on slopes | no gain | Linear mounds longer than the fit window look like ridges to the quadratic; 6× slower. |
 | Drop elongated or very large footprints | −4 to −5 points | Linear and platform mounds are real. |
 | Less smoothing (0 or 0.5 m instead of 1 m) | −2 to −3 points | More noise summits, and up to 6× slower. |
+| Re-rank each site from labels on its top 20 candidates (logistic regression on 10 measured features, simulated reviewer using the mapped mounds) | −2 to −3 mounds in the next 20–40 candidates | Unmapped mounds become wrong labels; at most sites every mapped mound is already in the top 20. Worth revisiting with a reviewer's own labels. |
 
 ### Ranking by footprint regularity
 
