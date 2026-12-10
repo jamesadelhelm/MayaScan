@@ -141,6 +141,8 @@ Each of these was tried on the tuning sites and dropped:
 | Drop elongated or very large footprints | −4 to −5 points | Linear and platform mounds are real. |
 | Less smoothing (0 or 0.5 m instead of 1 m) | −2 to −3 points | More noise summits, and up to 6× slower. |
 | Re-rank each site from labels on its top 20 candidates (logistic regression on 10 measured features, simulated reviewer using the mapped mounds) | −2 to −3 mounds in the next 20–40 candidates | Unmapped mounds become wrong labels; at most sites every mapped mound is already in the top 20. Worth revisiting with a reviewer's own labels. |
+| Larger dome radii (adding 15, or 15 and 20 m) for broad low mounds such as two at Albany, about 40 m across | 58% either way; default output 62 → 60 of 97 with 15 and 20 m | A wider fit window needs more room inside the data, so less ground is covered, and planted round mounds at the default output fall from 203 to 188–192. |
+| Grid the DTM with the mean or inverse-distance average of ground points instead of their minimum | 55% (both) | More candidates pass on the smoother surface (501–517 instead of 380 at the default output, which finds 64 instead of 62 of 97); the top of the list gets worse. The pits on Albany's rough mound top are in the ground points themselves, so no gridding removes them. |
 
 ### Ranking by footprint regularity
 
