@@ -10,6 +10,7 @@ Project
 Detection
 - Every candidate records `through_ridge`: whether a ridge runs on through it past both ends of its footprint, as road and rail embankments, levees and field banks do. Exported in CSV, GeoJSON and GeoPackage; the app's map flags values over 0.5 as a possible road or bank.
 - `us_mounds.py` counts top candidates on mapped roads, railways and buildings (OpenStreetMap, cached), a direct measure of junk: 2–3% on the tuning sites, against 6% for random placement. `prominence-ridge` scores a ranking that demotes candidates on longer ridges.
+- `us_mounds.py` also scores a footprint rule: a mound counts as found when it lies inside a candidate's outline grown by 10 m, with chance scored the same way. OpenStreetMap marks some large mounds off their summits; on the tuning sites this rule gives 51 / 67 / 71% at 10 / 25 / 50 candidates per km² (chance 4 / 8 / 14%), against 40 / 60 / 67% (chance 3 / 6 / 11%) for the stricter point rule, which stays the headline. `slope_mounds.py --rank-by-ridge` scores the ridge ranking on planted mounds.
 
 QGIS
 - A QGIS plugin (`qgis_plugin/`, packaged by `scripts/build_qgis_plugin.py`): find mounds in a DTM raster, a LAZ/LAS file or a US area from the Processing toolbox, with progress and cancel, and the styled run added to the open project. It runs the separately installed `mayascan` command, so QGIS's own Python needs nothing extra. Run headless in QGIS 3.40 and 4.4.

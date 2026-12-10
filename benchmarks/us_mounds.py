@@ -154,6 +154,51 @@ def truth_in_pixels(features: list[dict], terrain: pipeline.Terrain) -> list[dic
     return out
 
 
+def footprint_cover(cands: list, shape: tuple[int, int], pad_px: float) -> np.ndarray:
+    """Cells inside any candidate's half-height footprint, grown by pad_px (a dot of pad_px without one)."""
+    from rasterio.features import rasterize
+    from rasterio.transform import Affine
+    from shapely.geometry import Point, Polygon
+
+    shapes = []
+    for c in cands:
+        ring = getattr(c, "footprint_rc", None)
+        poly = Polygon([(col + 0.5, row + 0.5) for row, col in ring]) if ring and len(ring) >= 4 else None
+        if poly is None or not poly.is_valid or poly.area <= 0:
+            poly = Point(c.px_x + 0.5, c.px_y + 0.5).buffer(0.5)
+        shapes.append(poly)
+    if not shapes:
+        return np.zeros(shape, bool)
+    inside = rasterize(((g, 1) for g in shapes), out_shape=shape, transform=Affine.identity(), fill=0,
+                       dtype="uint8", all_touched=True).astype(bool)
+    return distance_transform_edt(~inside) <= pad_px
+
+
+def score_footprints(cands: list, truth: list[dict], valid: np.ndarray, pad_px: float) -> tuple[int, float]:
+    """Like score(), but a mound also counts as found when it lies inside a candidate's footprint plus pad_px.
+
+    Large mounds are often marked off their summit, and a long mound may carry several markers; the
+    candidate's outline covers them even when its peak is far away. Chance is scored the same way:
+    the share of valid terrain within the match radius of a candidate or inside a padded footprint.
+    """
+    if not cands or not truth:
+        return 0, 0.0
+    cover = footprint_cover(cands, valid.shape, pad_px)
+    away = np.ones(valid.shape, bool)
+    for c in cands:
+        away[min(valid.shape[0] - 1, max(0, round(c.px_y))), min(valid.shape[1] - 1, max(0, round(c.px_x)))] = False
+    dist = distance_transform_edt(away)
+    n_valid = valid.sum()
+    pts = np.array([(c.px_y, c.px_x) for c in cands])
+    h, w = valid.shape
+    hits, chance = 0, 0.0
+    for t in truth:
+        r, col = min(h - 1, max(0, round(t["row"]))), min(w - 1, max(0, round(t["col"])))
+        hits += bool(np.hypot(pts[:, 0] - t["row"], pts[:, 1] - t["col"]).min() <= t["r_px"] or cover[r, col])
+        chance += np.count_nonzero(((dist <= t["r_px"]) | cover) & valid) / n_valid
+    return hits, chance
+
+
 def score(cands: list[tuple[float, float]], truth: list[dict], valid: np.ndarray) -> tuple[int, float]:
     """(mounds found, expected number found by chance) for candidates given as (row, col)."""
     if not cands or not truth:
@@ -235,6 +280,7 @@ def run_site(site: dict, features: list[dict], names: list[str], cache_dir: Path
             for b in BUDGETS:
                 top = ranked[: max(1, round(b * area_km2))]
                 row[str(b)] = score([(c.px_y, c.px_x) for c in top], truth, valid)
+                row[f"fp_{b}"] = score_footprints(top, truth, valid, OUTLINE_PAD_M / terrain.res_m)
                 if mask is not None:
                     row[f"infra_{b}"] = (on_infrastructure([(c.px_y, c.px_x) for c in top], mask), len(top))
             row["default"] = score([(c.px_y, c.px_x) for c in default], truth, valid)
@@ -277,6 +323,20 @@ def table(results: list[dict], names: list[str], label: str) -> str:
         cells[-1] += f", {count} candidates"
         lo, hi = bootstrap(results, name)
         lines.append(f"| {name} | " + " | ".join(cells) + f" | {lo:.0%}–{hi:.0%} |")
+    lines += [
+        "",
+        "Counting a mound as found also when it lies inside a candidate's footprint plus "
+        f"{OUTLINE_PAD_M:g} m (markers off large mounds, several markers on one long mound), with chance scored the same way:",
+        "",
+        "| Detector | Top 10 / km² | Top 25 / km² | Top 50 / km² |",
+        "|---|---|---|---|",
+    ]
+    for name in names:
+        cells = []
+        for b in BUDGETS:
+            hits, total, chance = summarize(results, name, f"fp_{b}")
+            cells.append(f"{hits}/{total} = {hits / total:.0%} (chance {chance / total:.0%})")
+        lines.append(f"| {name} | " + " | ".join(cells) + " |")
     with_osm = [r for r in results if "infra_share" in r]
     if with_osm:
         on = sum(r["mounds_on_infra"] for r in with_osm)

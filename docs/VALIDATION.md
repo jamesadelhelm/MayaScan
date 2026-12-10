@@ -30,6 +30,7 @@ All three push every detector's score down equally, so comparisons between detec
 - **Candidate budgets:** recall is measured at fixed numbers of candidates (the top 10, 25 and 50 per km²), so detectors that report different numbers of candidates are compared fairly. It is also measured at each detector's default output.
 - **Chance baseline:** every recall comes with the recall expected if the same number of candidates were placed at random, which is the average share of valid terrain within each mound's match radius of a candidate.
 - **Confidence intervals:** the 95% interval resamples sites.
+- **Footprint rule (second measure, since December 2026):** a mound also counts as found when it lies inside a candidate's half-height footprint grown by 10 m, and chance is scored the same way (the share of terrain within the match radius of a candidate or inside a grown footprint). OpenStreetMap often marks large mounds off their summits and puts several markers on one long mound; the candidate's outline covers them while its peak is far away. The point rule above stays the headline number because it is the stricter of the two.
 
 ### Tuning and testing
 
