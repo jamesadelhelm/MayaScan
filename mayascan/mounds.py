@@ -39,6 +39,8 @@ from shapely.geometry import Point, Polygon
 REGULARITY_OFFSET = 1.06  # centring scale of Mound.regularity, chosen on the tuning sites
 RETENTION_SMOOTH_M = 2.5  # a bump narrower than about 4 m at half height loses most of its relief at this scale
 RETENTION_BACKGROUND_M = 8.0  # local relief is measured against the DTM smoothed at this scale
+RIDGE_REACH_M = 15.0  # Mound.through_ridge follows the crest this far past the footprint
+RIDGE_ANGLE_DEG = 6.0  # ...allowing it to bend this much either way
 DEFAULT_DOME_RADII_M: Tuple[float, ...] = (3.0, 4.0, 6.0, 8.0, 11.0)
 _DOME_MARGIN = 2.5        # the fit window reaches this many dome radii from its center
 _MIN_DOME_M = 0.15        # dome heights below this are never reported
@@ -73,6 +75,7 @@ class Mound:
     dome_accepted: bool = False        # dome_fit passed the threshold, so dome_m counts toward the score
     source: str = "summit"             # "summit" (prominence) or "dome" (found only by the dome fit)
     retention: float = 1.0             # share of its local relief the top keeps when smoothed at RETENTION_SMOOTH_M
+    through_ridge: float = 0.0         # relief of a ridge running unbroken through the mound and out both sides, / its own
     row: float = 0.0                   # footprint centroid
     col: float = 0.0
     area_m2: float = 0.0
@@ -430,6 +433,7 @@ def detect_mounds(dtm: np.ndarray, res_m: float, settings: MoundSettings = Mound
     if settings.min_dome_fit > 0 and height.any():
         found += _accept_domes(z, res_m, settings, valid, height, fit, radius, found)
     _measure_retention(z, zs, res_m, found)
+    _measure_through_ridge(z, zs, res_m, found)
     if settings.min_retention > 0:
         found = [m for m in found if m.retention >= settings.min_retention]
     found.sort(key=lambda m: m.score_m, reverse=True)
@@ -452,6 +456,48 @@ def _measure_retention(z: np.ndarray, zs: np.ndarray, res_m: float, mounds: List
         r, c = m.peak_row, m.peak_col
         relief = float(zs[r, c] - back[r, c])
         m.retention = float((mid[r, c] - back[r, c]) / relief) if relief > 1e-3 else 0.0
+
+
+def _measure_through_ridge(z: np.ndarray, zs: np.ndarray, res_m: float, mounds: List[Mound]) -> None:
+    """Record whether a raised crest runs through each mound and on past both ends of its footprint.
+
+    Roads, railways, levees and field banks are long ridges: a summit on one has a footprint
+    that is only a short piece of the ridge, which carries on beyond it on two opposite sides.
+    A mound, linear mounds included, ends: past its footprint the ground drops to the surrounding
+    level, and between mounds in a row it dips. For each direction this takes the lowest local
+    relief on the way from inside the footprint to RIDGE_REACH_M beyond it (the crest may bend
+    by RIDGE_ANGLE_DEG), pairs opposite directions, and keeps the best pair, as a share of the
+    mound's own local relief. Near 0: the mound ends. Near 1 or more: it is part of a longer ridge.
+    """
+    if not mounds:
+        return
+    back = ndi.gaussian_filter(z, RETENTION_BACKGROUND_M / res_m, mode="nearest")
+    relief = zs - back
+    step = 2.0
+    theta = np.deg2rad(np.arange(0.0, 360.0, step))
+    width = 2 * int(round(RIDGE_ANGLE_DEG / step)) + 1
+    for m in mounds:
+        r, c = m.peak_row, m.peak_col
+        own = float(relief[r, c])
+        if own <= 1e-3:
+            m.through_ridge = 0.0
+            continue
+        half_px = _half_length_px(m, res_m)
+        radii = np.arange(max(2.0, 0.7 * half_px), half_px + RIDGE_REACH_M / res_m + 1e-6, 1.0)
+        rad, ang = np.meshgrid(radii, theta, indexing="ij")
+        ring = ndi.map_coordinates(relief, [r + rad * np.sin(ang), c + rad * np.cos(ang)], order=1, mode="nearest")
+        ring = ndi.maximum_filter1d(ring, width, axis=1, mode="wrap")
+        crest = ring.min(axis=0)  # lowest point on the way out, per direction
+        both = np.minimum(crest, np.roll(crest, len(theta) // 2))
+        m.through_ridge = float(max(0.0, both.max()) / own)
+
+
+def _half_length_px(m: Mound, res_m: float) -> float:
+    """Half the long side of the footprint's bounding box, in pixels (the dome radius without a footprint)."""
+    if m.outline is not None and m.outline.area > 0:
+        minx, miny, maxx, maxy = m.outline.bounds
+        return max(maxx - minx, maxy - miny) / 2.0
+    return max(m.dome_radius_m, 3.0) / res_m
 
 
 def _accept_domes(z, res_m, settings, valid, height, fit, radius, summits: List[Mound]) -> List[Mound]:

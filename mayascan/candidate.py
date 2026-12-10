@@ -49,4 +49,5 @@ class Candidate:
     relief_m: Optional[float] = None
     regularity: Optional[float] = None
     retention: Optional[float] = None  # share of local relief kept at 2.5 m smoothing (narrow bumps keep little)
+    through_ridge: Optional[float] = None  # a ridge running on through the footprint (roads, levees), / own relief
 

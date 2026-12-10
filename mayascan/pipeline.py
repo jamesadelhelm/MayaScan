@@ -335,6 +335,7 @@ def _candidate_from_mound(
         relief_m=m.score_m,
         regularity=regularity,
         retention=m.retention,
+        through_ridge=m.through_ridge,
     )
 
 

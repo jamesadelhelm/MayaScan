@@ -263,3 +263,22 @@ def test_narrow_bumps_in_rough_ground_are_dropped_and_mounds_kept():
     everything = detect_mounds(dtm, 1.0, MoundSettings(min_dome_fit=0.0, min_retention=0.0))
     narrow = [m for m in everything if m.retention < 0.4]
     assert len(narrow) >= 20 and len(kept) <= len(everything) - len(narrow)
+
+
+def test_through_ridge_marks_embankments_not_mounds_or_mound_rows():
+    y, x = grid()
+    dtm = 50 + 0.01 * y + noise(0.005)
+    # a road embankment: 1.5 m high, running right across the raster, rising 0.6 m where it crosses something
+    dtm += np.exp(-((y - 40) ** 2) / (2 * 3.0**2)) * (1.5 + 0.6 * np.exp(-((x - 100) ** 2) / (2 * 10.0**2)))
+    dtm += dome(y, x, 100, 40, 1.0, 8)  # an isolated round mound
+    ridge = np.exp(-((y - 100) ** 2) / (2 * 3.0**2)) * np.clip(1 - np.abs(x - 120) / 20, 0, 1) ** 0.3
+    dtm += np.where((x >= 100) & (x <= 140), 0.9 * ridge, 0.0)  # a 40 m linear mound that ends
+    for col in (60, 85, 110, 135):  # a row of round mounds 25 m apart
+        dtm += dome(y, x, 160, col, 0.8, 7)
+    mounds = detect_mounds(dtm, 1.0, MoundSettings())
+    (road,) = near(mounds, 40, 100, tol=15.0)
+    assert road.through_ridge > 0.6
+    assert near(mounds, 100, 40)[0].through_ridge < 0.2
+    assert near(mounds, 100, 120, tol=15.0)[0].through_ridge < 0.3
+    row = [m for m in mounds if abs(m.peak_row - 160) <= 3 and 50 <= m.peak_col <= 145]
+    assert len(row) == 4 and max(m.through_ridge for m in row) < 0.3
