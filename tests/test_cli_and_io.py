@@ -101,6 +101,9 @@ def test_cli_values_reach_params():
     assert not params.mound_shape_ranking
     rank = build_parser().parse_args(["-i", "x.laz", "--name", "n", "--rank-by-shape"])
     assert params_from_args(rank).mound_shape_ranking
+    assert params.mound_ridge_demotion  # humps on longer ridges rank lower by default
+    height = build_parser().parse_args(["-i", "x.laz", "--name", "n", "--rank-by-height"])
+    assert not params_from_args(height).mound_ridge_demotion
 
 
 @pytest.mark.needs_pdal_check

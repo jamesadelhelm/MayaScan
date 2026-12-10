@@ -67,6 +67,7 @@ class Settings:
     dome_fit: float = 6.0
     min_retention: float = 0.0
     rank_by_shape: bool = False
+    rank_by_height: bool = False  # do not rank humps on longer ridges (roads, levees) lower
     html_report: bool = False
 
 
@@ -99,6 +100,8 @@ def build_command(
             "--mound-min-retention", f"{settings.min_retention:g}"]
     if settings.rank_by_shape:
         cmd.append("--rank-by-shape")
+    if settings.rank_by_height:
+        cmd.append("--rank-by-height")
     if not settings.html_report:
         cmd.append("--no-html")
     return cmd

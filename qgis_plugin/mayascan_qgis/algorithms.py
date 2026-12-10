@@ -82,6 +82,9 @@ class _FindMounds(QgsProcessingAlgorithm):
                                          type=DOUBLE, defaultValue=0.0, minValue=0.0, maxValue=1.0),
             QgsProcessingParameterBoolean("RANK_BY_SHAPE", tr("Rank by height × footprint regularity (experimental)"),
                                           defaultValue=False),
+            QgsProcessingParameterBoolean("RANK_BY_HEIGHT",
+                                          tr("Rank by height alone (do not rank humps on roads and levees lower)"),
+                                          defaultValue=False),
             QgsProcessingParameterBoolean("HTML", tr("Also write the HTML report"), defaultValue=False),
             QgsProcessingParameterFile("EXE", tr("mayascan command (blank: find it)"), behavior=FILE,
                                        optional=True, fileFilter="All files (*)"),  # the command has no extension
@@ -114,6 +117,7 @@ class _FindMounds(QgsProcessingAlgorithm):
             dome_fit=self.parameterAsDouble(parameters, "DOME_FIT", context),
             min_retention=self.parameterAsDouble(parameters, "MIN_RETENTION", context),
             rank_by_shape=self.parameterAsBool(parameters, "RANK_BY_SHAPE", context),
+            rank_by_height=self.parameterAsBool(parameters, "RANK_BY_HEIGHT", context),
             html_report=self.parameterAsBool(parameters, "HTML", context),
         )
         cmd = build_command(exe, name, runs_dir, settings, **source)

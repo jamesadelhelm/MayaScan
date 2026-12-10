@@ -22,11 +22,12 @@ def test_command_for_a_dtm_and_for_an_area():
     assert cmd[:5] == ["/x/mayascan", "-i", "/d/dtm.tif", "--input-crs", "EPSG:32616"]
     assert cmd[cmd.index("--mound-min-prominence") + 1] == "0.4"
     assert cmd[cmd.index("--mound-min-retention") + 1] == "0.3"
-    assert "--no-html" in cmd and "--rank-by-shape" not in cmd and "--overwrite" in cmd
-    area = command.build_command("mayascan", "a", "/runs", command.Settings(rank_by_shape=True, html_report=True),
+    assert "--no-html" in cmd and "--rank-by-shape" not in cmd and "--rank-by-height" not in cmd and "--overwrite" in cmd
+    area = command.build_command("mayascan", "a", "/runs", command.Settings(rank_by_shape=True, rank_by_height=True, html_report=True),
                                  bbox=(-91.2, 43.0, -91.1, 43.1), max_area_km2=25)
     assert area[1:3] == ["--bbox", "-91.200000,43.000000,-91.100000,43.100000"]
     assert area[area.index("--max-area-km2") + 1] == "25" and "--rank-by-shape" in area and "--no-html" not in area
+    assert "--rank-by-height" in area
     with pytest.raises(ValueError):
         command.build_command("mayascan", "a", "/runs", s)
 
