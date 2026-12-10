@@ -305,3 +305,32 @@ def test_ridge_demotion_leaves_mounds_alone_and_lowers_ridges():
     assert ridge_demoted(2.0, 0.0) == 2.0 and ridge_demoted(2.0, 0.3) == 2.0
     assert ridge_demoted(2.0, 0.8) == pytest.approx(2.0 / math.e)
     assert ridge_demoted(2.0, 1.3) < ridge_demoted(2.0, 0.8) < ridge_demoted(2.0, 0.5) < 2.0
+
+
+def capsule(y, x, row, col0, col1, height, radius, along_rows=False):
+    """A linear mound with a level crest from col0 to col1 on ``row`` (or rows, if along_rows)."""
+    u, v = (y, x) if along_rows else (x, y)
+    d = np.hypot(np.clip(np.maximum(col0 - u, u - col1), 0, None), v - row)
+    return np.where(d < radius, height * np.cos(np.pi * d / (2 * radius)) ** 2, 0.0)
+
+
+def test_linear_mounds_on_a_slope_are_found_and_embankments_are_not():
+    y, x = grid()
+    dtm = 50 + 0.10 * y + noise(0.01)  # a 10% slope: neither linear mound is a summit
+    dtm += capsule(y, x, 50, 50, 95, 0.7, 5)  # 45 m long, along the contour
+    dtm += capsule(y, x, 150, 95, 140, 0.7, 5, along_rows=True)  # 45 m long, down the slope
+    dtm += capsule(y, x, 175, -50, 250, 1.2, 4)  # an embankment across the whole raster
+    mounds = detect_mounds(dtm, 1.0, MoundSettings())
+
+    def on_crest(row0, row1, col0, col1):
+        return [m for m in mounds if row0 - 4 <= m.peak_row <= row1 + 4 and col0 - 4 <= m.peak_col <= col1 + 4]
+
+    across, down = on_crest(50, 50, 50, 95), on_crest(95, 140, 150, 150)
+    assert across and down
+    assert {m.source for m in across + down} == {"linear"}
+    m = max(across, key=lambda m: m.linear_m)
+    assert 0.5 < m.linear_m < 0.9 and 35 < m.crest_length_m < 60 and m.score_m == m.linear_m
+    assert m.outline is not None and m.elongation > 2.5  # outlined along its crest
+    assert not [m for m in on_crest(175, 175, 0, 199) if m.source == "linear"]
+    off = MoundSettings(min_linear_fit=0.0)
+    assert not [m for m in detect_mounds(dtm, 1.0, off) if m.source == "linear"]

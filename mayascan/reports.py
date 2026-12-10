@@ -65,8 +65,11 @@ def write_report_md(
         md.append(f"- min prominence: **{params.mound_min_prominence_m:.2f} m**")
         fit = f"height ≥ {params.mound_dome_fit:g} × fit roughness" if params.mound_dome_fit > 0 else "off"
         md.append(f"- dome fit for mounds on slopes: {fit}")
+        lin = f"height ≥ {params.mound_linear_fit:g} × fit roughness, crest ending within 70 m" \
+            if params.mound_linear_fit > 0 else "off"
+        md.append(f"- ridge fit for linear mounds: {lin}")
         md.append(f"- edge buffer: {params.edge_buffer_m:.1f} m")
-        score = "prominence or accepted dome height in meters, whichever is larger"
+        score = "prominence, or accepted dome or linear ridge height, in meters, whichever is larger"
         if params.mound_ridge_demotion:
             score += ", lowered for humps on longer ridges (through_ridge > 0.3)"
         if params.mound_shape_ranking:

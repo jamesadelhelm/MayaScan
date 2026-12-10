@@ -95,6 +95,7 @@ def write_html_report(
         settings_note = (
             f"detector: <b>prominence</b> &nbsp;|&nbsp; min height: <b>{params.mound_min_prominence_m:.2f} m</b>"
             f" &nbsp;|&nbsp; dome fit: <b>{'off' if params.mound_dome_fit <= 0 else f'{params.mound_dome_fit:g}'}</b>"
+            f" &nbsp;|&nbsp; linear fit: <b>{'off' if params.mound_linear_fit <= 0 else f'{params.mound_linear_fit:g}'}</b>"
         )
         rank_note = (
             "<b>Score</b> = height &times; <i>regularity</i>, which orders the list. Regularity (0&ndash;1) is the footprint's"
@@ -112,10 +113,12 @@ def write_html_report(
         score_card = f"""<details class='card' style='margin-top:14px'>
   <summary>Score</summary>
   <p class='small' style='margin:10px 0 4px 0'>
-    <b>Height (m)</b> = the larger of two heights. <i>Prominence</i>: how far the ground drops from the feature's top
+    <b>Height (m)</b> = the largest of three heights. <i>Prominence</i>: how far the ground drops from the feature's top
     before it joins higher ground; a mound on level ground scores close to its height, and bluff spurs and ridge
     noses score near zero. <i>Dome height</i>: the height of a round dome fitted above the slope or ridge around it,
     counted only when the dome stands out cleanly from the ground; it finds mounds on hillslopes, where prominence is small.
+    <i>Linear height</i>: the height of a straight ridge fitted the same way, for candidates found as linear mounds
+    (<i>detected_by</i> = linear), whose crest must end within 70 m so that roads and levees are not taken.
     Candidates are kept when their height reaches the minimum.
   </p>
   <p class='small'>{rank_note}</p>

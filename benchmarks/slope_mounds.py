@@ -45,7 +45,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import us_mounds  # noqa: E402
 
 from mayascan import pipeline  # noqa: E402
-from mayascan.mounds import MoundSettings, detect_mounds, fill_nodata, ridge_demoted  # noqa: E402
+from mayascan.mounds import MoundSettings, detect_mounds, fill_nodata, rank_height  # noqa: E402
 from mayascan.params import Params  # noqa: E402
 from mayascan.threedep import default_cache_dir  # noqa: E402
 
@@ -106,11 +106,13 @@ def plant(dtm: np.ndarray, truth: list[dict], rng: np.random.Generator) -> tuple
     return out, planted
 
 
-def candidates(dtm: np.ndarray, settings: MoundSettings) -> list[tuple[float, float, float, float, float]]:
-    """(row, col, height, height × regularity, ridge-demoted height): the default output cuts on height
-    and ranks by ridge-demoted height, as the pipeline does; --rank-by-height and --rank-by-shape rank by the others."""
+def candidates(dtm: np.ndarray, settings: MoundSettings) -> list[tuple[float, float, float, float, float, float]]:
+    """(row, col, height, then three rankings: by height, by height × regularity, and the default).
+
+    The default output cuts on height and ranks as the pipeline does (ridges and linear candidates
+    lower); --rank-by-height and --rank-by-shape rank by the others."""
     deep = replace(settings, min_prominence_m=0.05)  # rank deep; cut for the default output
-    return [(m.row, m.col, m.score_m, m.score_m * m.regularity(1.0), ridge_demoted(m.score_m, m.through_ridge))
+    return [(m.row, m.col, m.score_m, rank_height(m, False), rank_height(m) * m.regularity(1.0), rank_height(m))
             for m in detect_mounds(dtm, 1.0, deep)]
 
 
@@ -145,8 +147,12 @@ def main() -> None:
     sites = [s for s in truth_doc["sites"] if args.split in ("all", s["split"])]
     params = Params(terrain_views=False, html_report=False)
     variants = {
-        "summits only": MoundSettings(min_dome_fit=0.0, min_retention=args.min_retention),
-        "summits + dome fit": MoundSettings(min_dome_fit=params.mound_dome_fit, min_retention=args.min_retention),
+        "summits only": MoundSettings(min_dome_fit=0.0, min_linear_fit=0.0, min_retention=args.min_retention),
+        "summits + dome fit": MoundSettings(min_dome_fit=params.mound_dome_fit, min_linear_fit=0.0,
+                                            min_retention=args.min_retention),
+        "summits + dome + linear fit": MoundSettings(min_dome_fit=params.mound_dome_fit,
+                                                     min_linear_fit=params.mound_linear_fit,
+                                                     min_retention=args.min_retention),
     }
     cut = params.mound_min_prominence_m
     tally = {v: {} for v in variants}
@@ -175,7 +181,7 @@ def main() -> None:
             for name, settings in variants.items():
                 cands = candidates(planted_dtm, settings)
                 default = [c for c in cands if c[2] >= cut]
-                rank_col = 3 if args.rank_by_shape else 2 if args.rank_by_height else 4  # 4: the default ranking
+                rank_col = 4 if args.rank_by_shape else 3 if args.rank_by_height else 5  # 5: the default ranking
                 top = sorted(cands, key=lambda c: -c[rank_col])[: max(1, round(BUDGET * km2))]
                 for p, hit_d, hit_t in zip(planted, found(default, planted), found(top, planted)):
                     key = (p["kind"], p["cls"])

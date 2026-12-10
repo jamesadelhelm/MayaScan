@@ -35,7 +35,7 @@ from mayascan.exports import (
 from mayascan.geo import check_utm_zone_boundary, project_points_to_meters
 from mayascan.html_report import write_html_report
 from mayascan.log import LOG, configure_runtime_cache_dirs, setup_logging
-from mayascan.mounds import Mound, MoundSettings, detect_mounds, ridge_demoted
+from mayascan.mounds import Mound, MoundSettings, detect_mounds, rank_height
 from mayascan.params import Params
 from mayascan.plots import generate_candidate_panels, make_plots
 from mayascan.pointcloud import (
@@ -322,8 +322,7 @@ def _candidate_from_mound(
         peak_offset_ratio=math.hypot(m.peak_row - m.row, m.peak_col - m.col) / math.sqrt(area_px),
         width_m=shape["width_m"],
         height_m=shape["height_m"],
-        score=(ridge_demoted(m.score_m, m.through_ridge) if ridge_demotion else m.score_m)
-        * (regularity if shape_ranking else 1.0),
+        score=rank_height(m, ridge_demotion) * (regularity if shape_ranking else 1.0),
         lon=float(lon),
         lat=float(lat),
         bbox_px_x0=x0,
@@ -338,6 +337,8 @@ def _candidate_from_mound(
         regularity=regularity,
         retention=m.retention,
         through_ridge=m.through_ridge,
+        linear_m=m.linear_m if m.source == "linear" else None,
+        crest_length_m=m.crest_length_m if m.source == "linear" else None,
     )
 
 
@@ -347,13 +348,15 @@ def _find_mounds_by_prominence(
     settings = MoundSettings(
         min_prominence_m=float(params.mound_min_prominence_m),
         min_dome_fit=float(params.mound_dome_fit),
+        min_linear_fit=float(params.mound_linear_fit),
         edge_buffer_m=float(params.edge_buffer_m),
         min_retention=float(params.mound_min_retention),
     )
     mounds = detect_mounds(terrain.dtm, float(terrain.res_m), settings)
     LOG.info(
-        "Prominence detector: %d candidates scoring >= %.2f m (%d found only by the dome fit)",
+        "Prominence detector: %d candidates scoring >= %.2f m (%d found only by the dome fit, %d as linear mounds)",
         len(mounds), settings.min_prominence_m, sum(m.source == "dome" for m in mounds),
+        sum(m.source == "linear" for m in mounds),
     )
 
     footprints = np.zeros(terrain.dtm.shape, dtype=np.int32)

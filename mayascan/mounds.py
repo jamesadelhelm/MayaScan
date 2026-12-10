@@ -32,6 +32,7 @@ from typing import List, Optional, Sequence, Tuple
 
 import contourpy
 import numpy as np
+from scipy import fft as sfft
 from scipy import ndimage as ndi
 from scipy.signal import fftconvolve
 from shapely.geometry import Point, Polygon
@@ -48,10 +49,28 @@ RIDGE_DEMOTE_SCALE = 0.5  # ...and above it divides their height by e per this m
 def ridge_demoted(height_m: float, through_ridge: float) -> float:
     """Height for ranking, lowered when a ridge runs on through the candidate (embankments, levees)."""
     return height_m * math.exp(-max(0.0, through_ridge - RIDGE_DEMOTE_FROM) / RIDGE_DEMOTE_SCALE)
+
+
+def rank_height(m: "Mound", ridge_demotion: bool = True) -> float:
+    """The height a candidate is ranked by: its relief, lowered for humps on longer ridges (unless
+    ``ridge_demotion`` is off) and for linear candidates, a less certain kind found by the ridge fit."""
+    h = ridge_demoted(m.score_m, m.through_ridge) if ridge_demotion else m.score_m
+    return h * LINEAR_RANK_FACTOR if m.source == "linear" else h
 DEFAULT_DOME_RADII_M: Tuple[float, ...] = (3.0, 4.0, 6.0, 8.0, 11.0)
 _DOME_MARGIN = 2.5        # the fit window reaches this many dome radii from its center
 _MIN_DOME_M = 0.15        # dome heights below this are never reported
 _BLOCK_ROWS = 768         # rows per block when fitting large rasters
+
+# Linear mounds: a straight ridge piece (cos² across, level along) fitted on a quadratic surface.
+LINEAR_RADII_M: Tuple[float, ...] = (3.0, 5.0, 7.0)  # half-widths of the ridge template
+LINEAR_ALONG_M = 10.0          # the fit window reaches this far each way along the crest
+LINEAR_THETAS = 8              # orientations fitted, 22.5° apart
+LINEAR_MAX_LENGTH_M = 70.0     # a longer crest is a road, levee, bank or natural ridge, not a mound
+LINEAR_END_FRACTION = 0.4      # the crest ends where the ridge height falls below this share of its peak
+LINEAR_WANDER_DEG = 12.0       # ...following it up to this far off the fitted orientation
+LINEAR_SPACING_M = 15.0        # one linear candidate per crest piece this long
+LINEAR_MAX_HEIGHT_M = 2.0      # taller short ridges are terrace edges, spurs and banks; built linear mounds are low
+LINEAR_RANK_FACTOR = 0.3       # linear candidates rank as if this much of their height (chosen on tuning sites)
 
 
 @dataclass(frozen=True)
@@ -64,6 +83,7 @@ class MoundSettings:
     edge_buffer_m: float = 10.0        # ignore summits this close to the raster edge or nodata
     dome_radii_m: Tuple[float, ...] = DEFAULT_DOME_RADII_M
     min_dome_fit: float = 6.0          # dome height / residual roughness needed to accept a dome; 0 disables domes
+    min_linear_fit: float = 6.0        # ridge height / residual roughness for a linear candidate; 0 disables them
     dome_merge_m: float = 8.0          # a dome this close to a summit describes the same mound
     min_retention: float = 0.0         # drop candidates keeping less of their local relief at RETENTION_SMOOTH_M; 0 = keep all
 
@@ -80,7 +100,10 @@ class Mound:
     dome_radius_m: float = 0.0
     dome_fit: float = 0.0              # dome height / residual roughness of the fit
     dome_accepted: bool = False        # dome_fit passed the threshold, so dome_m counts toward the score
-    source: str = "summit"             # "summit" (prominence) or "dome" (found only by the dome fit)
+    source: str = "summit"             # "summit" (prominence), "dome" or "linear" (found only by those fits)
+    linear_m: float = 0.0              # linear candidates: height of the fitted ridge above the local quadratic surface
+    linear_fit: float = 0.0            # ...that height / residual roughness of the fit
+    crest_length_m: float = 0.0        # ...length of the crest until it falls below LINEAR_END_FRACTION of its height
     retention: float = 1.0             # share of its local relief the top keeps when smoothed at RETENTION_SMOOTH_M
     through_ridge: float = 0.0         # relief of a ridge running unbroken through the mound and out both sides, / its own
     row: float = 0.0                   # footprint centroid
@@ -93,8 +116,8 @@ class Mound:
 
     @property
     def score_m(self) -> float:
-        """Relief: prominence, or the accepted dome height if larger. Detection thresholds apply to this."""
-        return max(self.prominence_m, self.dome_m if self.dome_accepted else 0.0)
+        """Relief: prominence, or the accepted dome or linear ridge height if larger. Thresholds apply to this."""
+        return max(self.prominence_m, self.dome_m if self.dome_accepted else 0.0, self.linear_m)
 
     def regularity(self, res_m: float) -> float:
         """How regular the half-height footprint is, from 0 to 1: solidity² × centring.
@@ -196,11 +219,66 @@ def dome_fit(z: np.ndarray, radius_px: float) -> Tuple[np.ndarray, np.ndarray, n
     ``z`` should have no NaN. Every coefficient is a correlation with a fixed
     kernel, so the whole raster is fitted with seven FFT correlations.
     """
-    mask, cols, inv = _dome_design(radius_px)
+    return _template_fit(z, *_dome_design(radius_px))
+
+
+def _ridge_design(radius_px: float, theta: float, along_px: float) -> Tuple[np.ndarray, List[np.ndarray], np.ndarray]:
+    """Window mask, regressors (1, u, v, u², uv, v², ridge) and (XᵀX)⁻¹ for a ridge piece along angle theta.
+
+    u runs along the crest (theta from the column axis toward increasing rows) and v across it. The ridge
+    is level along u and cos² across, so the window holds a piece of a longer crest; the quadratic takes
+    up the slope or curvature of the ground it lies on.
+    """
+    reach = int(math.ceil(math.hypot(along_px, _DOME_MARGIN * radius_px))) + 1
+    yy, xx = np.mgrid[-reach:reach + 1, -reach:reach + 1].astype(float)
+    u = xx * math.cos(theta) + yy * math.sin(theta)
+    v = -xx * math.sin(theta) + yy * math.cos(theta)
+    mask = (np.abs(u) <= along_px) & (np.abs(v) <= _DOME_MARGIN * radius_px)
+    ridge = np.where(np.abs(v) < radius_px, np.cos(np.pi * v / (2 * radius_px)) ** 2, 0.0)
+    un, vn = u / along_px, v / (_DOME_MARGIN * radius_px)
+    cols = [np.ones_like(un), un, vn, un * un, un * vn, vn * vn, ridge]
+    X = np.stack([c[mask] for c in cols], 1)
+    return mask, cols, np.linalg.inv(X.T @ X)
+
+
+def _ridge_reach_px(radius_px: float, along_px: float) -> float:
+    """How far the ridge fit window reaches from its center."""
+    return math.hypot(along_px, _DOME_MARGIN * radius_px)
+
+
+class _Spectra:
+    """A raster's Fourier transforms, kept so that many kernels can be correlated with it cheaply."""
+
+    def __init__(self, z: np.ndarray, max_half: int):
+        z = z.astype(np.float64)
+        self.n = z.shape
+        self.size = [sfft.next_fast_len(n + 2 * max_half + 1, real=True) for n in z.shape]
+        self.z = sfft.rfft2(z, self.size)
+        self.z2 = sfft.rfft2(z * z, self.size)
+
+    def correlate(self, kernel: np.ndarray, squared: bool = False) -> np.ndarray:
+        """As _correlate(z, kernel) (or of z²) for an odd-sized kernel, from the kept transform."""
+        hr, hc = kernel.shape[0] // 2, kernel.shape[1] // 2
+        k = sfft.rfft2(kernel[::-1, ::-1], self.size)
+        full = sfft.irfft2((self.z2 if squared else self.z) * k, self.size)
+        return full[hr:hr + self.n[0], hc:hc + self.n[1]]
+
+
+def _template_fit(
+    z: np.ndarray, mask: np.ndarray, cols: List[np.ndarray], inv: np.ndarray, spectra: Optional[_Spectra] = None
+) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Least-squares fit of the regressors ``cols`` (last one: the template) in ``mask`` around every cell.
+
+    With ``spectra`` (of the same ``z``) the correlations reuse its transforms instead of recomputing them.
+    """
     n, k = int(mask.sum()), len(cols)
-    z = z.astype(np.float64)
-    xtz = [_correlate(z, np.where(mask, c, 0.0)) for c in cols]
-    rss = _correlate(z * z, mask.astype(float))
+    if spectra is None:
+        z = z.astype(np.float64)
+        xtz = [_correlate(z, np.where(mask, c, 0.0)) for c in cols]
+        rss = _correlate(z * z, mask.astype(float))
+    else:
+        xtz = [spectra.correlate(np.where(mask, c, 0.0)) for c in cols]
+        rss = spectra.correlate(mask.astype(float), squared=True)
     height = None
     for i in range(k):
         beta = sum(inv[i, j] * xtz[j] for j in range(k))
@@ -268,6 +346,127 @@ def best_dome(
             fit[r0:r1][better] = (hh / ss)[better]
             radius[r0:r1][better] = rm
     return height, fit, radius
+
+
+def best_ridge(
+    z: np.ndarray, res_m: float, inside: Optional[np.ndarray] = None,
+    radii_m: Sequence[float] = LINEAR_RADII_M, thetas: int = LINEAR_THETAS, along_m: float = LINEAR_ALONG_M,
+) -> Tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+    """Per cell, the best-fitting straight ridge piece over orientations and widths.
+
+    Returns (height m, height / sigma, orientation index, radius m, per-orientation height). The last
+    is float16, one plane per orientation (0 to π in ``thetas`` steps), NaN where no window fits; the
+    others are zero there. As in best_dome, a window counts only when it lies wholly inside the data.
+    """
+    radii = [r for r in radii_m if r / res_m >= 1.5]
+    h, w = z.shape
+    room = _room(np.isfinite(z) if inside is None else inside)
+    height = np.zeros(z.shape, np.float32)
+    fit = np.zeros(z.shape, np.float32)
+    orient = np.zeros(z.shape, np.int8)
+    radius = np.zeros(z.shape, np.float32)
+    per_theta = np.full((thetas,) + z.shape, np.nan, np.float16)
+    if not radii:
+        return height, fit, orient, radius, per_theta
+    along = along_m / res_m
+    pad = int(math.ceil(_ridge_reach_px(max(radii) / res_m, along))) + 2
+    zp = np.pad(z.astype(np.float64), pad, mode="reflect", reflect_type="odd")
+    for r0 in range(0, h, _BLOCK_ROWS):
+        r1 = min(h, r0 + _BLOCK_ROWS)
+        block = zp[r0:r1 + 2 * pad]
+        block = block - float(block.mean())
+        spectra = _Spectra(block, pad)
+        best_t = np.full((r1 - r0, w), -np.inf, np.float32)
+        for k in range(thetas):
+            theta = math.pi * k / thetas
+            theta_t = np.full((r1 - r0, w), -np.inf, np.float32)
+            for rm in radii:
+                hh, tt, ss = (a[pad:pad + r1 - r0, pad:pad + w]
+                              for a in _template_fit(block, *_ridge_design(rm / res_m, theta, along), spectra))
+                fits = room[r0:r1] > _ridge_reach_px(rm / res_m, along)
+                better = (tt > best_t) & fits
+                best_t[better] = tt[better]
+                height[r0:r1][better] = hh[better]
+                fit[r0:r1][better] = (hh / ss)[better]
+                orient[r0:r1][better] = k
+                radius[r0:r1][better] = rm
+                here = (tt > theta_t) & fits
+                theta_t[here] = tt[here]
+                per_theta[k, r0:r1][here] = hh[here]
+    return height, fit, orient, radius, per_theta
+
+
+def _crest_ends(per_theta: np.ndarray, k: int, row: int, col: int, peak_m: float, res_m: float) -> Tuple[float, float]:
+    """Distance (cells) along the crest from (row, col) to where it ends, each way; inf if it runs on.
+
+    The crest ends where the ridge fitted at its orientation falls below LINEAR_END_FRACTION of its
+    peak height, followed up to LINEAR_WANDER_DEG off that orientation. A place with no fit (near
+    the edge of the data) counts as the crest running on, so a ridge cut off by the data is not taken
+    for one that ends.
+    """
+    thetas = per_theta.shape[0]
+    theta = math.pi * k / thetas
+    reach = LINEAR_MAX_LENGTH_M / res_m
+    span = int(math.ceil(reach * (1 + math.tan(math.radians(LINEAR_WANDER_DEG))))) + 4
+    rows, cols = _window(per_theta.shape[1:], row, col, span)
+    plane = per_theta[k, rows, cols].astype(np.float32)
+    plane = np.where(np.isnan(plane), np.inf, plane)
+    r0, c0 = row - rows.start, col - cols.start
+    dist = np.arange(1.0, reach + 1.0)
+    ends = []
+    for sign in (1.0, -1.0):
+        rr = r0 + sign * dist * math.sin(theta)
+        cc = c0 + sign * dist * math.cos(theta)
+        best = np.full(dist.shape, -np.inf)
+        for f in np.linspace(-1.0, 1.0, 9):
+            off = f * (2.0 + dist * math.tan(math.radians(LINEAR_WANDER_DEG)))
+            v = ndi.map_coordinates(plane, [rr - off * math.cos(theta), cc + off * math.sin(theta)],
+                                    order=1, mode="constant", cval=np.inf)
+            best = np.maximum(best, np.where(np.isnan(v), np.inf, v))  # next to no fit: runs on
+        below = np.nonzero(best < LINEAR_END_FRACTION * peak_m)[0]
+        ends.append(float(dist[below[0]]) if len(below) else math.inf)
+    return ends[0], ends[1]
+
+
+def _segment_distance(pts: np.ndarray, a: Tuple[float, float], b: Tuple[float, float]) -> np.ndarray:
+    """Distance from (row, col) points to the segment a-b."""
+    p, a_, b_ = pts.reshape(-1, 2), np.asarray(a, float), np.asarray(b, float)
+    ab = b_ - a_
+    t = np.clip(((p - a_) @ ab) / max(float(ab @ ab), 1e-12), 0.0, 1.0)
+    return np.hypot(*(p - (a_ + t[:, None] * ab)).T)
+
+
+def _accept_linear(z, res_m, settings, valid, inside, existing: List[Mound]) -> List[Mound]:
+    """Linear candidates: crests of fitted ridge pieces that end within LINEAR_MAX_LENGTH_M, away from other candidates."""
+    height, fit, orient, radius, per_theta = best_ridge(z, res_m, inside)
+    margin = max(int(math.ceil(settings.edge_buffer_m / res_m)), int(math.ceil(12.0 / res_m)))
+    usable = ndi.binary_erosion(valid, iterations=margin, border_value=0)
+    usable[:margin] = usable[-margin:] = False
+    usable[:, :margin] = usable[:, -margin:] = False
+    min_h = max(settings.min_prominence_m, _MIN_DOME_M)
+    score = np.where((height >= min_h) & (height <= LINEAR_MAX_HEIGHT_M) & (fit >= settings.min_linear_fit) & usable,
+                     height, 0.0)
+    size = 2 * int(round(LINEAR_SPACING_M / res_m)) + 1
+    peaks = (score > 0) & (score == ndi.maximum_filter(score, size=size))
+    where = np.array([(m.peak_row, m.peak_col) for m in existing], float).reshape(-1, 2)
+    merge_px = settings.dome_merge_m / res_m
+    new: List[Mound] = []
+    for r, c in sorted(np.argwhere(peaks).tolist(), key=lambda p: (-height[p[0], p[1]], p[0], p[1])):
+        h, k = float(height[r, c]), int(orient[r, c])
+        ahead, behind = _crest_ends(per_theta, k, r, c, h, res_m)
+        if ahead + behind > LINEAR_MAX_LENGTH_M / res_m:
+            continue  # it runs on: a road, levee, bank or natural ridge
+        theta = math.pi * k / per_theta.shape[0]
+        step = (math.sin(theta), math.cos(theta))
+        end_a = (r + ahead * step[0], c + ahead * step[1])
+        end_b = (r - behind * step[0], c - behind * step[1])
+        if len(where) and _segment_distance(where, end_a, end_b).min() <= merge_px:
+            continue  # a summit or dome already marks this crest
+        m = _linear_mound(z, r, c, h, end_a, end_b, float(radius[r, c]) / res_m, res_m)
+        m.linear_m, m.linear_fit, m.crest_length_m = h, float(fit[r, c]), (ahead + behind) * res_m
+        new.append(m)
+        where = np.vstack([where, [r, c]])
+    return new
 
 
 def _window(shape: Tuple[int, int], row: int, col: int, half: int) -> Tuple[slice, slice]:
@@ -369,17 +568,36 @@ def measure(
 def _dome_mound(z: np.ndarray, row: int, col: int, height: float, radius_px: float, res_m: float) -> Mound:
     """A mound found only by the dome fit, outlined at half its height above the local quadratic."""
     rows, cols = _window(z.shape, row, col, int(math.ceil(_DOME_MARGIN * radius_px)))
+    yy, xx = np.mgrid[rows, cols].astype(float)
+    return _outlined(z, row, col, height, rows, cols, np.hypot(yy - row, xx - col) >= radius_px, "dome", res_m)
+
+
+def _linear_mound(z, row: int, col: int, height: float, end_a, end_b, radius_px: float, res_m: float) -> Mound:
+    """A linear mound found only by the ridge fit, outlined at half its height above the local quadratic."""
+    half = int(math.ceil(max(math.hypot(end_a[0] - row, end_a[1] - col), math.hypot(end_b[0] - row, end_b[1] - col))
+                         + _DOME_MARGIN * radius_px))
+    rows, cols = _window(z.shape, row, col, half)
+    yy, xx = np.mgrid[rows, cols].astype(float)
+    d = _segment_distance(np.stack([yy.ravel(), xx.ravel()], 1), end_a, end_b).reshape(yy.shape)
+    # Outline only along the fitted crest, so neighbouring mounds and slopes do not join the footprint.
+    return _outlined(z, row, col, height, rows, cols, d >= radius_px, "linear", res_m, within=d <= 1.5 * radius_px + 1)
+
+
+def _outlined(z, row: int, col: int, height: float, rows: slice, cols: slice, ground: np.ndarray, source: str,
+              res_m: float, within: Optional[np.ndarray] = None) -> Mound:
+    """A mound at (row, col) outlined at half ``height`` above a quadratic fitted to the ``ground`` cells
+    (and, if given, only ``within`` those cells)."""
     win = z[rows, cols].astype(np.float64)
     py, px = row - rows.start, col - cols.start
     yy, xx = np.mgrid[0:win.shape[0], 0:win.shape[1]].astype(float)
-    d = np.hypot(yy - py, xx - px)
-    ring = d >= radius_px
     A = np.stack([np.ones_like(xx), xx, yy, xx * xx, xx * yy, yy * yy], -1)
-    coef, *_ = np.linalg.lstsq(A[ring], win[ring], rcond=None)
+    coef, *_ = np.linalg.lstsq(A[ground], win[ground], rcond=None)
     resid = win - A @ coef
     m = Mound(peak_row=row, peak_col=col, prominence_m=0.0, z_top=float(z[row, col]),
-              row=float(row), col=float(col), source="dome")
+              row=float(row), col=float(col), source=source)
     level = height / 2.0
+    if within is not None:
+        resid = np.where(within, resid, level - 1.0)
     labels, _ = ndi.label(resid >= level)
     lab = labels[py, px]
     if lab == 0:
@@ -439,6 +657,8 @@ def detect_mounds(dtm: np.ndarray, res_m: float, settings: MoundSettings = Mound
 
     if settings.min_dome_fit > 0 and height.any():
         found += _accept_domes(z, res_m, settings, valid, height, fit, radius, found)
+    if settings.min_linear_fit > 0:
+        found += _accept_linear(z, res_m, settings, valid, ~outside, found)
     _measure_retention(z, zs, res_m, found)
     _measure_through_ridge(z, zs, res_m, found, ~outside)
     if settings.min_retention > 0:

@@ -50,4 +50,6 @@ class Candidate:
     regularity: Optional[float] = None
     retention: Optional[float] = None  # share of local relief kept at 2.5 m smoothing (narrow bumps keep little)
     through_ridge: Optional[float] = None  # a ridge running on through the footprint (roads, levees), / own relief
+    linear_m: Optional[float] = None  # linear candidates (detected_by "linear"): fitted ridge height above the ground
+    crest_length_m: Optional[float] = None  # ...and the length of its crest
 

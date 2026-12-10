@@ -86,6 +86,7 @@ _OVERRIDES = {
     "detector": "detector",
     "mound_min_prominence": "mound_min_prominence_m",
     "mound_dome_fit": "mound_dome_fit",
+    "mound_linear_fit": "mound_linear_fit",
     "mound_min_retention": "mound_min_retention",
 }
 
@@ -184,6 +185,14 @@ def build_parser() -> argparse.ArgumentParser:
         help="How cleanly a dome must stand out from the ground around it to count as a mound on a slope: "
         "its height divided by the roughness of the fit (default 6). Lower finds more, with more false "
         "positives; 0 turns dome detection off",
+    )
+    detect.add_argument(
+        "--mound-linear-fit",
+        type=arg_nonnegative_float,
+        default=None,
+        help="How cleanly a straight ridge must stand out from the ground to count as a linear mound, for linear "
+        "mounds on slopes that are not summits: its height divided by the roughness of the fit (default 6). "
+        "Its crest must end within 70 m, so roads and levees are not taken. 0 turns linear detection off",
     )
     detect.add_argument(
         "--mound-min-retention",

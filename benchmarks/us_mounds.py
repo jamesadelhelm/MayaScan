@@ -235,8 +235,11 @@ def detectors(params: Params) -> dict:
     def prominence(terrain, out_dir, crs, to_ll):
         return _prominence(params, terrain, out_dir, to_ll)
 
-    def prominence_only(terrain, out_dir, crs, to_ll):  # without the dome fit, for comparison
-        return _prominence(replace(params, mound_dome_fit=0.0), terrain, out_dir, to_ll)
+    def prominence_only(terrain, out_dir, crs, to_ll):  # summits only: without the dome and ridge fits
+        return _prominence(replace(params, mound_dome_fit=0.0, mound_linear_fit=0.0), terrain, out_dir, to_ll)
+
+    def prominence_nolinear(terrain, out_dir, crs, to_ll):  # without the ridge fit for linear mounds
+        return _prominence(replace(params, mound_linear_fit=0.0), terrain, out_dir, to_ll)
 
     def prominence_shape(terrain, out_dir, crs, to_ll):  # ranked by height × footprint regularity
         return _prominence(replace(params, mound_shape_ranking=True), terrain, out_dir, to_ll)
@@ -251,7 +254,8 @@ def detectors(params: Params) -> dict:
         cands = pipeline._find_mounds_by_lrm(terrain, out_dir, crs, to_ll, replace(params, detector="lrm")).candidates
         return cands, cands
 
-    return {"prominence": prominence, "prominence-only": prominence_only, "prominence-shape": prominence_shape,
+    return {"prominence": prominence, "prominence-only": prominence_only, "prominence-nolinear": prominence_nolinear,
+            "prominence-shape": prominence_shape,
             "prominence-rough": prominence_rough, "prominence-height": prominence_height, "lrm": lrm}
 
 
