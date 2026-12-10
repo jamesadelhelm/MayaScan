@@ -32,6 +32,7 @@ Run (needs network access and PDAL):
 from __future__ import annotations
 
 import argparse
+import copy
 import json
 import logging
 import math
@@ -67,6 +68,71 @@ def site_dtm(site: dict, cache_dir: Path) -> Path:
         with tempfile.TemporaryDirectory() as tmp:
             build_dtm_from_laz(laz, out, Path(tmp), resolution_m=1.0, try_smrf=False)
     return out
+
+
+# Modern features no candidate should be: drivable roads, railways (also disused: their beds stay),
+# buildings and mapped embankments. Footpaths and tracks are left out: park trails run beside mounds.
+OVERPASS_URL = "https://overpass-api.de/api/interpreter"
+OVERPASS_QUERY = """[out:json][timeout:90];
+(way["highway"~"^(motorway|trunk|primary|secondary|tertiary|unclassified|residential|service|living_street|motorway_link|trunk_link|primary_link|secondary_link|tertiary_link|road)$"]({b});
+ way["railway"~"^(rail|abandoned|disused|light_rail|narrow_gauge|preserved)$"]({b});
+ way["building"]({b}); way["man_made"~"^(embankment|dyke)$"]({b}); way["embankment"="yes"]({b}); way["dike"]({b}););
+out geom;"""
+LINE_BUFFER_M = 6.0  # half a two-lane road with its shoulders, or a rail bed
+BUILDING_BUFFER_M = 2.0
+
+
+def site_infrastructure(site: dict, cache_dir: Path) -> list[dict] | None:
+    """OpenStreetMap ways (roads, railways, buildings, embankments) in the site box, cached; None if unavailable."""
+    out = cache_dir / "osm" / f"{site['id']}.json"
+    if not out.exists():
+        import ssl
+        import urllib.parse
+        import urllib.request
+
+        try:
+            import certifi
+            ctx = ssl.create_default_context(cafile=certifi.where())
+        except ImportError:
+            ctx = ssl.create_default_context()
+        w, s, e, n = site["bbox"].split(",")
+        body = urllib.parse.urlencode({"data": OVERPASS_QUERY.replace("{b}", f"{s},{w},{n},{e}")}).encode()
+        req = urllib.request.Request(OVERPASS_URL, data=body, headers={"User-Agent": "mayascan-benchmark"})
+        try:
+            data = urllib.request.urlopen(req, context=ctx, timeout=180).read()
+            json.loads(data)
+        except Exception as exc:  # the junk count is optional; recall does not need it
+            print(f"{site['id']}: no OSM infrastructure ({exc})", file=sys.stderr)
+            return None
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_bytes(data)
+    return json.loads(out.read_text(encoding="utf-8"))["elements"]
+
+
+def infrastructure_mask(ways: list[dict], terrain: pipeline.Terrain) -> np.ndarray:
+    """Cells within LINE_BUFFER_M of a road, railway or embankment line, or BUILDING_BUFFER_M of a building."""
+    from rasterio.features import rasterize
+    from shapely.geometry import LineString, Polygon
+
+    to_dtm = Transformer.from_crs("EPSG:4326", terrain.profile["crs"], always_xy=True)
+    shapes = []
+    for w in ways:
+        pts = [to_dtm.transform(p["lon"], p["lat"]) for p in w.get("geometry", []) if p]
+        if len(pts) < 2:
+            continue
+        if "building" in w.get("tags", {}) and len(pts) >= 4 and pts[0] == pts[-1]:
+            shapes.append(Polygon(pts).buffer(BUILDING_BUFFER_M))
+        else:
+            shapes.append(LineString(pts).buffer(LINE_BUFFER_M))
+    if not shapes:
+        return np.zeros(terrain.dtm.shape, bool)
+    return rasterize(((g, 1) for g in shapes), out_shape=terrain.dtm.shape, transform=terrain.transform,
+                     fill=0, dtype="uint8").astype(bool)
+
+
+def on_infrastructure(cands: list[tuple[float, float]], mask: np.ndarray) -> int:
+    h, w = mask.shape
+    return sum(bool(mask[min(h - 1, max(0, round(r))), min(w - 1, max(0, round(c)))]) for r, c in cands)
 
 
 def truth_in_pixels(features: list[dict], terrain: pipeline.Terrain) -> list[dict]:
@@ -105,9 +171,18 @@ def score(cands: list[tuple[float, float]], truth: list[dict], valid: np.ndarray
     return hits, chance
 
 
+_DETECTED: list = []  # [(terrain, settings, candidates)] for the current site, so ranking variants reuse it
+
+
 def _prominence(params: Params, terrain, out_dir, to_ll):
     p = replace(params, mound_min_prominence_m=0.05)  # rank deep, then cut for the default output
-    cands = pipeline._find_mounds_by_prominence(terrain, out_dir, to_ll, p).candidates
+    hit = [c for t, s, c in _DETECTED if t is terrain and s == repr(p)]  # holding terrain keeps its id from reuse
+    if not hit:
+        if _DETECTED and _DETECTED[0][0] is not terrain:
+            _DETECTED.clear()  # one site at a time
+        hit = [pipeline._find_mounds_by_prominence(terrain, out_dir, to_ll, p).candidates]
+        _DETECTED.append((terrain, repr(p), hit[0]))
+    cands = copy.deepcopy(hit[0])
     return cands, [c for c in cands if c.relief_m >= params.mound_min_prominence_m]  # cut on height, rank by score
 
 
@@ -124,12 +199,21 @@ def detectors(params: Params) -> dict:
     def prominence_rough(terrain, out_dir, crs, to_ll):  # with the rough-ground filter (--mound-min-retention 0.3)
         return _prominence(replace(params, mound_min_retention=0.3), terrain, out_dir, to_ll)
 
+    def ridge(scale: float, cut: float = 0.0):
+        def run(terrain, out_dir, crs, to_ll):  # ranked down when a ridge runs on through the footprint
+            ranked, default = _prominence(params, terrain, out_dir, to_ll)
+            for c in ranked:
+                c.score = c.relief_m * math.exp(-max(0.0, c.through_ridge - cut) / scale)
+            return ranked, default
+        return run
+
     def lrm(terrain, out_dir, crs, to_ll):
         cands = pipeline._find_mounds_by_lrm(terrain, out_dir, crs, to_ll, replace(params, detector="lrm")).candidates
         return cands, cands
 
     return {"prominence": prominence, "prominence-only": prominence_only, "prominence-shape": prominence_shape,
-            "prominence-rough": prominence_rough, "lrm": lrm}
+            "prominence-rough": prominence_rough, "lrm": lrm,
+            **{f"ridge-{s:g}-{c:g}": ridge(s, c) for s in (0.1, 0.25, 0.5) for c in (0.0, 0.2, 0.3)}}
 
 
 def run_site(site: dict, features: list[dict], names: list[str], cache_dir: Path) -> dict:
@@ -142,6 +226,11 @@ def run_site(site: dict, features: list[dict], names: list[str], cache_dir: Path
         valid = np.isfinite(terrain.dtm)
         area_km2 = valid.sum() * terrain.res_m ** 2 / 1e6
         result = {"site": site["id"], "split": site["split"], "mounds": len(truth), "area_km2": round(area_km2, 3)}
+        ways = site_infrastructure(site, cache_dir)
+        mask = infrastructure_mask(ways, terrain) & valid if ways is not None else None
+        if mask is not None:
+            result["infra_share"] = float(mask.sum() / max(1, valid.sum()))  # where random candidates would land
+            result["mounds_on_infra"] = on_infrastructure([(t["row"], t["col"]) for t in truth], mask)
         for name in names:
             ranked, default = detectors(params)[name](terrain, Path(tmp), crs, to_ll)
             ranked = sorted(ranked, key=lambda c: c.score, reverse=True)
@@ -149,6 +238,8 @@ def run_site(site: dict, features: list[dict], names: list[str], cache_dir: Path
             for b in BUDGETS:
                 top = ranked[: max(1, round(b * area_km2))]
                 row[str(b)] = score([(c.px_y, c.px_x) for c in top], truth, valid)
+                if mask is not None:
+                    row[f"infra_{b}"] = (on_infrastructure([(c.px_y, c.px_x) for c in top], mask), len(top))
             row["default"] = score([(c.px_y, c.px_x) for c in default], truth, valid)
             row["default_count"] = len(default)
             result[name] = row
@@ -189,6 +280,25 @@ def table(results: list[dict], names: list[str], label: str) -> str:
         cells[-1] += f", {count} candidates"
         lo, hi = bootstrap(results, name)
         lines.append(f"| {name} | " + " | ".join(cells) + f" | {lo:.0%}–{hi:.0%} |")
+    with_osm = [r for r in results if "infra_share" in r]
+    if with_osm:
+        on = sum(r["mounds_on_infra"] for r in with_osm)
+        lines += [
+            "",
+            f"Top candidates on a mapped road, railway, embankment or building (OpenStreetMap, {len(with_osm)} sites; "
+            f"{on} of the mapped mounds lie there too):",
+            "",
+            "| Detector | Top 10 / km² | Top 25 / km² | Top 50 / km² |",
+            "|---|---|---|---|",
+        ]
+        for name in names:
+            cells = []
+            for b in BUDGETS:
+                k = sum(r[name][f"infra_{b}"][0] for r in with_osm)
+                n_c = sum(r[name][f"infra_{b}"][1] for r in with_osm)
+                rand = sum(r["infra_share"] * r[name][f"infra_{b}"][1] for r in with_osm)
+                cells.append(f"{k}/{n_c} = {k / max(1, n_c):.0%} (random {rand / max(1, n_c):.0%})")
+            lines.append(f"| {name} | " + " | ".join(cells) + " |")
     return "\n".join(lines)
 
 
