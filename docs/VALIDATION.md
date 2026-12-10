@@ -38,7 +38,7 @@ The sites were split in two before any detector was designed:
 - **Tuning sites** (13 sites, 97 mounds) were used to compare designs.
 - **Test sites** (14 sites, 80 mounds) were scored to check the result.
 
-The test sites have been scored nine times:
+The test sites have been scored ten times:
 1. After the first version of the detector, which took its candidates from peaks of multi-scale convexity. It found 42% at 25 candidates/km².
 2. After a change found by inspecting a tuning site (Effigy Mounds): using every summit as a candidate, so that a large landform no longer hides the small mounds near it.
 3. Once more after one test site (Ashland, KY) became usable. Its first download came back empty, and a bug fix made MayaScan fall back to the next dataset.
@@ -46,7 +46,8 @@ The test sites have been scored nine times:
 5. After changes that make every result independent of where a raster or survey tile ends: DTM grids snapped to whole cells, a PDAL search radius that cannot tie, and nodata beyond the edge of the data treated like the raster edge. These were made so that a survey gives exactly the same candidates as one large raster, not to raise a score; the tuning sites were scored first (61% → 63% at the default output).
 6. After ranking by footprint regularity was chosen on the tuning sites. It did not hold up on the test sites, so it was made an option (`--rank-by-shape`) and the default was left as it was ([details](#ranking-by-footprint-regularity)).
 7. After the ranking that demotes humps on longer ridges (roads, levees, field banks) was chosen on the tuning sites and checked on the planted mounds. It became the default; `--rank-by-height` gives the previous ranking ([details](#roads-levees-and-embankments)).
-8. Once more after two fixes that were not tuning: `through_ridge` read past the edge of the data, so a survey tile and one large raster disagreed on one candidate; and the planted-mound benchmark counted a linear mound as found only near its centre, not anywhere along its crest. The first changed the top 50 candidates per km² at two test sites (checked by comparing candidate lists, without the answer key) but no recall; the second changed only linear-mound counts. The results below are from this 9th scoring.
+8. Once more after two fixes that were not tuning: `through_ridge` read past the edge of the data, so a survey tile and one large raster disagreed on one candidate; and the planted-mound benchmark counted a linear mound as found only near its centre, not anywhere along its crest. The first changed the top 50 candidates per km² at two test sites (checked by comparing candidate lists, without the answer key) but no recall; the second changed only linear-mound counts.
+9. After the ridge fit for linear mounds was settled on the tuning sites ([details](#linear-mounds-on-slopes)). The results below are from this 10th scoring.
 
 No setting was chosen by looking at test-site results.
 
@@ -58,8 +59,9 @@ Default settings. USGS 3DEP ground points, 1 m DTM.
 
 | Detector | Top 10 / km² | Top 25 / km² | Top 50 / km² | Default output | 95% CI at 25 / km² |
 |---|---|---|---|---|---|
-| Prominence + dome fit (default) | 34/80 = 42% (chance 2%) | 51/80 = 64% (chance 5%) | 57/80 = 71% (chance 10%) | 57/80 = 71% (chance 9%), 365 candidates | 46%–81% |
-| Same, ranked by height (`--rank-by-height`, the default before 0.4) | 32/80 = 40% (chance 2%) | 51/80 = 64% (chance 5%) | 57/80 = 71% (chance 10%) | 57/80 = 71% (chance 9%), 365 candidates | 49%–79% |
+| Prominence + dome + ridge fit (default) | 34/80 = 42% (chance 2%) | 51/80 = 64% (chance 5%) | 57/80 = 71% (chance 10%) | 57/80 = 71% (chance 9%), 395 candidates | 46%–81% |
+| Same, without the ridge fit (`--mound-linear-fit 0`) | 34/80 = 42% (chance 2%) | 51/80 = 64% (chance 5%) | 57/80 = 71% (chance 10%) | 57/80 = 71% (chance 9%), 365 candidates | 46%–81% |
+| Without the ridge fit, ranked by height (`--rank-by-height`, the default before 0.4; 9th scoring) | 32/80 = 40% (chance 2%) | 51/80 = 64% (chance 5%) | 57/80 = 71% (chance 10%) | 57/80 = 71% (chance 9%), 365 candidates | 49%–79% |
 | Prominence only (`--mound-dome-fit 0`, ranked by height; 6th scoring) | 32/80 = 40% (chance 2%) | 45/80 = 56% (chance 5%) | 57/80 = 71% (chance 9%) | 54/80 = 68% (chance 8%), 311 candidates | 43%–69% |
 | LRM (original) | 9/80 = 11% (chance 1%) | 11/80 = 14% (chance 2%) | 12/80 = 15% (chance 3%) | 12/80 = 15% (chance 3%), 137 candidates | 3%–26% |
 
@@ -67,12 +69,13 @@ Default settings. USGS 3DEP ground points, 1 m DTM.
 
 | Detector | Top 10 / km² | Top 25 / km² | Top 50 / km² | Default output | 95% CI at 25 / km² |
 |---|---|---|---|---|---|
-| Prominence + dome fit (default) | 40/97 = 41% (chance 3%) | 58/97 = 60% (chance 6%) | 67/97 = 69% (chance 11%) | 61/97 = 63% (chance 10%), 361 candidates | 45%–74% |
-| Same, ranked by height (`--rank-by-height`) | 39/97 = 40% (chance 3%) | 58/97 = 60% (chance 6%) | 65/97 = 67% (chance 11%) | 61/97 = 63% (chance 10%), 361 candidates | 45%–74% |
+| Prominence + dome + ridge fit (default) | 40/97 = 41% (chance 3%) | 58/97 = 60% (chance 6%) | 67/97 = 69% (chance 11%) | 62/97 = 64% (chance 11%), 380 candidates | 45%–74% |
+| Same, without the ridge fit (`--mound-linear-fit 0`) | 40/97 = 41% (chance 3%) | 58/97 = 60% (chance 6%) | 67/97 = 69% (chance 11%) | 61/97 = 63% (chance 10%), 361 candidates | 45%–74% |
+| Without the ridge fit, ranked by height (`--rank-by-height`) | 39/97 = 40% (chance 3%) | 58/97 = 60% (chance 6%) | 65/97 = 67% (chance 11%) | 61/97 = 63% (chance 10%), 361 candidates | 45%–74% |
 | Prominence only (`--mound-dome-fit 0`, ranked by height) | 41/97 = 42% (chance 3%) | 56/97 = 58% (chance 6%) | 62/97 = 64% (chance 11%) | 57/97 = 59% (chance 9%), 316 candidates | 41%–72% |
 | LRM (original) | 15/97 = 15% (chance 2%) | 22/97 = 23% (chance 3%) | 22/97 = 23% (chance 3%) | 22/97 = 23% (chance 3%), 103 candidates | 10%–31% |
 
-At its default output the detector reports about 40 candidates per km². Roughly one in six of them is a mapped mound. The rest are mostly natural knolls, levee and road-embankment ends, spoil piles, house pads, and real mounds that are not mapped.
+At its default output the detector reports about 42 candidates per km². Roughly one in seven of them is a mapped mound. The rest are mostly natural knolls, levee and road-embankment ends, spoil piles, house pads, and real mounds that are not mapped.
 
 Under the footprint rule (a mound inside a candidate's outline grown by 10 m also counts) the default finds 39 / 52 / 58 of 80 test mounds at 10 / 25 / 50 candidates per km² (chance 4 / 7 / 11%), and 50 / 65 / 71 of 97 tuning mounds (chance 4 / 8 / 14%).
 
@@ -84,38 +87,38 @@ On mapped mounds the dome fit changes little: most were mapped on level ground, 
 
 | Site | Split | Mapped mounds | Prominence @25/km² | LRM @25/km² | Prominence default (candidates) |
 |---|---|---|---|---|---|
-| Cahokia Mounds, Collinsville IL | tune | 30 | 18 | 9 | 18 (137) |
-| Moundville, Hale County AL | test | 15 | 12 | 6 | 13 (59) |
-| Eagle Township mound group, Richland County WI | tune | 12 | 8 | 4 | 8 (4) |
-| Casper Bluff, Jo Daviess County IL | test | 11 | 2 | 1 | 4 (46) |
+| Cahokia Mounds, Collinsville IL | tune | 30 | 18 | 9 | 18 (143) |
+| Moundville, Hale County AL | test | 15 | 12 | 6 | 13 (61) |
+| Eagle Township mound group, Richland County WI | tune | 12 | 8 | 4 | 8 (5) |
+| Casper Bluff, Jo Daviess County IL | test | 11 | 2 | 1 | 4 (49) |
 | Albany Mounds, Whiteside County IL | tune | 8 | 2 | 0 | 2 (33) |
 | Kolomoki Mounds, Early County GA | test | 8 | 4 | 0 | 4 (31) |
 | High Cliff State Park, Calumet County WI | tune | 7 | 1 | 0 | 4 (18) |
 | Vilas Park, Madison WI | test | 7 | 7 | 0 | 7 (21) |
-| Kincaid Mounds, Massac County IL | tune | 7 | 6 | 1 | 6 (31) |
-| Pinson Mounds (central), Madison County TN | test | 6 | 3 | 0 | 4 (39) |
-| Indian Mounds Park, Saint Paul MN | tune | 6 | 6 | 0 | 6 (11) |
-| Mendota mound group, Madison WI | test | 6 | 2 | 0 | 2 (8) |
-| Angel Mounds, Vanderburgh County IN | tune | 6 | 5 | 3 | 5 (37) |
+| Kincaid Mounds, Massac County IL | tune | 7 | 6 | 1 | 6 (32) |
+| Pinson Mounds (central), Madison County TN | test | 6 | 3 | 0 | 4 (45) |
+| Indian Mounds Park, Saint Paul MN | tune | 6 | 6 | 0 | 6 (12) |
+| Mendota mound group, Madison WI | test | 6 | 2 | 0 | 2 (13) |
+| Angel Mounds, Vanderburgh County IN | tune | 6 | 5 | 3 | 5 (39) |
 | Crystal River, Citrus County FL | test | 4 | 2 | 2 | 3 (15) |
-| Grand Mound, Koochiching County MN | tune | 5 | 2 | 1 | 3 (11) |
-| Ocmulgee Mounds, Macon GA | test | 5 | 4 | 0 | 4 (63) |
-| Batesville Mounds, Panola County MS | tune | 4 | 4 | 2 | 4 (24) |
+| Grand Mound, Koochiching County MN | tune | 5 | 2 | 1 | 3 (12) |
+| Ocmulgee Mounds, Macon GA | test | 5 | 4 | 0 | 4 (70) |
+| Batesville Mounds, Panola County MS | tune | 4 | 4 | 2 | 4 (25) |
 | Mound group near Ashland, Boyd County KY | test | 4 | 4 | 0 | 4 (9) |
-| Aztalan State Park, Jefferson County WI | test | 3 | 3 | 1 | 3 (25) |
+| Aztalan State Park, Jefferson County WI | test | 3 | 3 | 1 | 3 (27) |
 | Yahara mound group, Madison WI | tune | 3 | 1 | 0 | 0 (2) |
-| Dudgeon-Monroe mound group, Madison WI | test | 3 | 1 | 0 | 1 (18) |
-| Pinson Mounds (Mounds 28–30), Madison County TN | tune | 3 | 3 | 2 | 3 (18) |
-| Wickliffe Mounds, Ballard County KY | test | 3 | 2 | 0 | 3 (7) |
-| Effigy Mounds NM (Great Bear group), Allamakee County IA | tune | 3 | 0 | 0 | 0 (27) |
+| Dudgeon-Monroe mound group, Madison WI | test | 3 | 1 | 0 | 1 (19) |
+| Pinson Mounds (Mounds 28–30), Madison County TN | tune | 3 | 3 | 2 | 3 (21) |
+| Wickliffe Mounds, Ballard County KY | test | 3 | 2 | 0 | 3 (9) |
+| Effigy Mounds NM (Great Bear group), Allamakee County IA | tune | 3 | 0 | 0 | 1 (30) |
 | Marietta Earthworks, Washington County OH | test | 2 | 2 | 0 | 2 (14) |
 | Effigy Mounds NM (north), Allamakee County IA | tune | 3 | 2 | 0 | 2 (8) |
-| Etowah Mounds, Bartow County GA | test | 3 | 3 | 1 | 3 (10) |
+| Etowah Mounds, Bartow County GA | test | 3 | 3 | 1 | 3 (12) |
 
 ### Where it fails
 
 - **Linear and effigy mounds on slopes.** The dome template is round, so mounds longer than about 25 m on slopes are still mostly missed (see below). Use the terrain views (`views/openness_negative.tif`) to read such areas by eye.
-- **Mismatched markers at Effigy Mounds.** The default output at the Great Bear group grew from 9 to 27 candidates, most of them the conical mounds along the ridge crests, but none of the three OpenStreetMap markers there sits on a mound visible in the LiDAR, so the benchmark still scores 0 of 3.
+- **Mismatched markers at Effigy Mounds.** The default output at the Great Bear group grew from 9 to 27 candidates with the dome fit, most of them the conical mounds along the ridge crests, which OpenStreetMap does not mark. Of its three markers, Great Bear Mound is 13 m from the bear effigy's body, which only the ridge fit finds (as a linear candidate, 0.65 m high, 39 m long); the other two sit on no mound visible in the LiDAR. The benchmark scores 1 of 3 at the default output, and the effigy ranks below the top 25 per km².
 - **Low, broad mounds.** Many Cahokia mounds have been plowed down to swells under 0.3 m high and 50 m across.
 - **Rough wooded ground.** At High Cliff, the effigy mounds are barely distinguishable from tree-throw pits and mounds.
 - **Markers beside large mounds.** OpenStreetMap places some markers off large mounds (Angel Mounds' Mound A, two platform mounds at Cahokia) or puts several on one long mound (Eagle Township). A candidate on the mound then counts as a false positive and the marker as a miss. Of the 39 tuning-site mounds missed at 25 per km², 25 have no candidate at all: about 8 have under 0.5 m of relief within 10 m of the marker (plowed flat or mislocated), and most of the rest are effigy mounds.
@@ -134,7 +137,7 @@ Each of these was tried on the tuning sites and dropped:
 | Gradient-boosted ranking on 20 shape features (leave-one-site-out) | 22% | Too few mounds to train on, and the labels are noisy. |
 | Remove the local tilt before measuring prominence | −6 points | Bluff spurs became closed bumps. |
 | Add convexity peaks as candidates for mounds on slopes (twice: mean and weakest-direction convexity) | −7 to −23 points | They added more false positives than mounds, mostly on bluff faces. |
-| Elongated (capsule) dome templates for linear mounds on slopes | no gain | Linear mounds longer than the fit window look like ridges to the quadratic; 6× slower. |
+| Elongated (capsule) dome templates for linear mounds on slopes | no gain | Linear mounds longer than the fit window look like ridges to the quadratic; 6× slower. A level ridge piece with no ends in the window, checked for ends afterwards, works ([Linear mounds on slopes](#linear-mounds-on-slopes)). |
 | Drop elongated or very large footprints | −4 to −5 points | Linear and platform mounds are real. |
 | Less smoothing (0 or 0.5 m instead of 1 m) | −2 to −3 points | More noise summits, and up to 6× slower. |
 | Re-rank each site from labels on its top 20 candidates (logistic regression on 10 measured features, simulated reviewer using the mapped mounds) | −2 to −3 mounds in the next 20–40 candidates | Unmapped mounds become wrong labels; at most sites every mapped mound is already in the top 20. Worth revisiting with a reviewer's own labels. |
@@ -235,6 +238,28 @@ At Effigy Mounds the dome fit finds the rows of conical mounds along the ridge c
 
 *`mayascan --bbox -91.192,43.088,-91.177,43.097` with default settings. Orange: candidates found as summits. Blue: candidates found only by the dome fit. Green: the three mounds mapped in OpenStreetMap, none of which sits on a mound visible in this LiDAR. The large orange outlines are ridge ends that stand above their saddles, traced at half their prominence; several mounds sit on them.*
 
+## Linear mounds on slopes
+
+Prominence finds linear mounds on level ground, and the round dome fit finds round mounds on slopes, but a linear mound on a slope is neither a summit nor a dome: its crest runs level along the contour, or down the slope. The ridge fit looks for them (see [METHODS.md](METHODS.md)). At every cell it fits a straight piece of ridge (cos² across, level along, 3, 5 or 7 m half-width, in 8 orientations) on a quadratic surface, as the dome fit does for domes. A peak of the fit becomes a linear candidate only if its crest ends within 70 m: followed along the fitted orientation, allowing 12° of bend, the ridge height must fall below 40% of its peak at both ends. Roads, levees, field banks and long natural ridges run on and are left out. Taller short ridges (over 2 m) are left out too: they are terrace edges and spurs, and built linear mounds are low. Linear candidates rank at 0.3 of their height, after summits and domes of similar height, since they are a newer and less certain kind. A crest that already carries a summit or dome adds nothing.
+
+Planted mounds, default output (summits + dome fit, without and with the ridge fit; linear mounds matched along their crest):
+
+| Sites | Mound | 0–3% | 3–7% | 7–12% | 12–20% | 20–35% | Candidates / km² |
+|---|---|---|---|---|---|---|---|
+| Tuning, without | linear | 75/84 | 28/66 | 9/44 | 1/32 | 1/23 | 40 |
+| **Tuning, with** | **linear** | **75/84** | **50/66** | **29/44** | **14/32** | **9/23** | **42** |
+| Test, without | linear | 83/107 | 41/81 | 17/76 | 14/49 | 4/29 | 40 |
+| **Test, with** | **linear** | **86/107** | **59/81** | **48/76** | **26/49** | **6/29** | **43** |
+
+Planted round mounds are unchanged, at the default output and among the top 25 per km², on both splits, and so are planted linear mounds among the top 25 per km². On the mapped US mounds every budget is unchanged on both splits; the default output finds one more mapped mound on the tuning sites (a marker at Effigy Mounds' Great Bear group) and none more on the test sites, with 5% (tuning) and 8% (test) more candidates. On the test sites slightly more top candidates sit on mapped roads, rails and buildings: 16 of 223 at 25 per km² against 14, and 27 of 448 at 50 per km² against 23 (random 15%), mostly ditch banks and cuts beside roads. On the tuning sites that count did not change.
+
+These are smooth planted mounds of the template's own shape, so the gain on slopes is an upper bound. Real linear and effigy mounds are eroded and irregular; effigies with limbs and bends fit a straight template only in pieces. The fit costs about 4 seconds per km² (single core).
+
+What was tried on the way (tuning sites):
+- Linear candidates ranked at their full height: the top 25 per km² lost 3 mapped mounds and 12 planted round mounds, displaced mainly by tall short ridges (natural spurs and terrace edges up to 5 m). Capping the height at 2 m removed the mapped-mound loss; a rank factor of 0.7 or 0.5 still cost 2–5 planted round mounds; 0.3 cost nothing.
+- Following the crest on the best-fitting orientation's map instead of one map per orientation was cheaper in memory but lost about 15% of the gain, because crossing features made crests look longer.
+- Following the crest within 2 cells of the fitted orientation let highway embankments 10° off it look as if they ended.
+
 ## Synthetic tile
 
 `benchmarks/run_synthetic.py` builds a 500 × 500 m point cloud and scores each shipped preset against it. A mound counts as found if a candidate lies within 8 m. The tile contains:
@@ -283,5 +308,5 @@ On one G-LiHT Centro_NFI transect (about 1 km² of data, 5.5 ground points/m²),
 ## What would change this
 
 1. A survey-grade answer key (for example, state site files used under a data agreement) instead of OpenStreetMap markers.
-2. A way to find linear and effigy mounds on slopes, which the round dome template misses.
+2. Effigy mounds: the ridge fit finds straight pieces of them, but not their shape, and a map of real effigy and linear mounds on slopes would show how much of the planted-mound gain carries over.
 3. Un-normalized LiDAR over a mapped Maya site, such as restricted NCALM or PACUNAM data, or a map of structures on public data. The app's **Answer key** tab is built for this: a reviewer marks every structure in randomly ordered 100 m cells of a G-LiHT transect, blind to the detector, and runs are scored inside the reviewed cells. The key is only as good as its reviewer, so it should come from someone who knows Maya settlement on LiDAR.

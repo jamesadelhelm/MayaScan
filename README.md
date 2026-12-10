@@ -10,7 +10,7 @@
 
 LiDAR is revealing earthworks under forest and farmland, from Maya platforms in Central America to mound groups across the United States, but someone still has to look through every square kilometer. MayaScan automates the first pass. Give it a bounding box and it downloads free USGS 3DEP LiDAR, builds a ground model, writes standard visualizations as GeoTIFFs, finds, measures and ranks raised features, and exports everything for QGIS, ArcGIS and the browser.
 
-> **Status: research prototype.** On 14 US mound sites held out while the detector was designed, the default settings find **57 of 80 mapped mounds (71%)**. Random candidates in the same number would find 9%. Round mounds on hillslopes and ridge crests are now found too, but linear mounds on slopes are still mostly missed, and most candidates are not mapped mounds. See [Results](#results).
+> **Status: research prototype.** On 14 US mound sites held out while the detector was designed, the default settings find **57 of 80 mapped mounds (71%)**. Random candidates in the same number would find 9%. Round mounds on hillslopes and ridge crests are found too, and linear mounds on slopes in part, but effigy shapes are not recognised as such, and most candidates are not mapped mounds. See [Results](#results).
 
 ![MayaScan mound outlines over a hillshade at Moundville, Alabama](assets/moundville_detections.png)
 
@@ -25,6 +25,7 @@ LiDAR is revealing earthworks under forest and farmland, from Maya platforms in 
 - **Large areas and tile deliveries:** a big box or a folder of LAZ/LAS tiles is processed in overlapping tiles and merged into one candidate list, report, and seamless DTM and terrain-view mosaics
 - **Mound detection by prominence:** every summit is measured by how far the ground drops before it reaches higher ground, so mounds stand out and bluff edges and ridges do not
 - **Mounds on slopes:** a dome fitted above the local slope or ridge finds mounds that are not summits, such as rows of conical mounds on sloping ridge crests; each candidate gets a traced footprint, area and shape
+- **Linear mounds on slopes:** a straight ridge piece fitted the same way finds linear mounds that run along or down a slope, keeping only crests that end within 70 m, so roads and levees are left out
 - **Benchmarked on real sites:** 188 mapped mounds at 27 US sites, with tuning and held-out test sites kept apart
 - **Input quality checks:** point density, DTM coverage, UTM zone boundaries, and height-normalized data that contains no topography
 - **Recall against chance:** every recall is reported next to what the same number of random candidates would score
@@ -45,6 +46,7 @@ LiDAR is revealing earthworks under forest and farmland, from Maya platforms in 
 | 3. Find summits | Take every local high point of the lightly smoothed ground | [`mounds.py`](mayascan/mounds.py) |
 | 4. Measure prominence | Find how far the ground drops from each summit before it joins higher ground; ridges and bluff spurs score near zero | [`mounds.py`](mayascan/mounds.py) |
 | 5. Fit domes | Fit a dome plus a curved surface around every point; keep domes that stand out cleanly from slopes and ridges | [`mounds.py`](mayascan/mounds.py) |
+| 5b. Fit ridges | Fit a straight ridge piece the same way in 8 orientations; keep crests that end within 70 m as linear candidates | [`mounds.py`](mayascan/mounds.py) |
 | 6. Outline and rank | Trace each footprint at half its height, measure its shape, and rank by height, moving humps on roads and levees down | [`mounds.py`](mayascan/mounds.py) |
 | 7. Group | Cluster nearby candidates | [`clustering.py`](mayascan/clustering.py) |
 | 8. Report | Write maps, terrain views, GIS files, and reports for a person to review | [`exports.py`](mayascan/exports.py), [`html_report.py`](mayascan/html_report.py) |
@@ -172,10 +174,10 @@ In QGIS: *Plugins → Manage and Install Plugins → Install from ZIP*. If QGIS 
 |---|---|---|
 | Top 10 candidates per km² | 34/80 = 42% | 2% |
 | Top 25 candidates per km² | 51/80 = 64% (95% CI 46–81%) | 5% |
-| Default output (365 candidates, ~40 per km²) | 57/80 = 71% | 9% |
+| Default output (395 candidates, ~43 per km²) | 57/80 = 71% | 9% |
 | Original LRM detector, default output | 12/80 = 15% | 3% |
 
-On the tuning sites the default output finds 61 of 97 (63%, chance 10%). The test sites have now been scored nine times, each time after a change was settled on the tuning sites ([details](docs/VALIDATION.md#tuning-and-testing)). Results vary a lot by site: 13 of 15 mapped mounds at Moundville, but 4 of 11 at Casper Bluff.
+On the tuning sites the default output finds 62 of 97 (64%, chance 11%). The test sites have now been scored ten times, each time after a change was settled on the tuning sites ([details](docs/VALIDATION.md#tuning-and-testing)). Results vary a lot by site: 13 of 15 mapped mounds at Moundville, but 4 of 11 at Casper Bluff.
 
 **Mounds on slopes** ([details](docs/VALIDATION.md#mounds-on-slopes)): few mapped mounds sit on slopes, so synthetic mounds 8–16 m across were planted into the real DTMs of the tuning sites. Share found in the default output:
 
@@ -184,7 +186,7 @@ On the tuning sites the default output finds 61 of 97 (63%, chance 10%). The tes
 | Summits only (previous version) | 83% | 37% | 4% | 5% | 4% |
 | With the dome fit (default) | 94% | 80% | 61% | 56% | 39% |
 
-On the held-out test sites the same comparison gives 45% → 78% on 3–7% slopes, 11% → 68% on 7–12%, 2% → 39% on 12–20% and 3% → 30% on 20–35%. The dome fit adds about 6 candidates per km². Planted linear mounds 28–66 m long gain little from it and drop lower in the ranking; most on level ground are found (75 of 84 on the tuning sites), but few on slopes of 7% or more.
+On the held-out test sites the same comparison gives 45% → 78% on 3–7% slopes, 11% → 68% on 7–12%, 2% → 39% on 12–20% and 3% → 30% on 20–35%. The dome fit adds about 6 candidates per km². Planted linear mounds 28–66 m long gain little from the dome fit, and most on level ground were already found (75 of 84 on the tuning sites). On slopes, the ridge fit raises them from 39 to 102 of 165 on the tuning sites and from 76 to 139 of 235 on the test sites, for 2–3 more candidates per km² and no loss on mapped or round mounds ([details](docs/VALIDATION.md#linear-mounds-on-slopes)).
 
 ![Mound detections at Effigy Mounds National Monument](assets/effigy_detections.png)
 
@@ -202,7 +204,7 @@ An audit of this project retracted two of its own earlier claims: a "100% recall
 
 - Candidates are terrain anomalies, not confirmed sites. Expert review and field verification are always required.
 - Most candidates are not mounds. At the default output about one in seven is a mapped mound; the rest are natural knolls, levee and road ends, spoil piles, house pads, and mounds nobody has mapped. OpenStreetMap lacks many real mounds (it maps about 30 of Cahokia's), so the measured precision is a floor.
-- Linear and effigy mounds on hillslopes are still mostly missed: the dome fit that finds round mounds on slopes uses a round template.
+- Effigy mounds are found, if at all, as straight pieces (a linear candidate on a bear's body, a dome on its head); nothing recognises their shape. Linear mounds on steep slopes (over 20%) are still mostly missed, and the planted mounds that measure the gain on slopes are smooth and straight, so real ones will do worse.
 - The benchmark's answer key is OpenStreetMap, not a survey. Some markers are misplaced or mark mounds that are gone, and unmapped mounds count against the detector.
 - Performance on Maya sites is unmeasured: no public Maya LiDAR comes with a georeferenced map of structures ([details](docs/VALIDATION.md#why-there-is-no-maya-benchmark)). On public NASA G-LiHT DEMs from the Yucatán, the top candidates sit on platforms, but many lower ones are bumps in rough ground; `--mound-min-retention 0.3` drops most of them, along with some small real mounds.
 - The score is a height in meters (prominence or fitted dome height), lowered for humps on longer ridges such as road embankments and levees. It ranks candidates; it is not a probability. Mounds built on a narrow ridge crest can be ranked lower too (`--rank-by-height` turns this off). Each candidate also gets a footprint `regularity` (0–1); ranking by it (`--rank-by-shape`) helped on the tuning sites but not on the held-out ones.
