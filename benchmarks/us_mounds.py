@@ -199,21 +199,18 @@ def detectors(params: Params) -> dict:
     def prominence_rough(terrain, out_dir, crs, to_ll):  # with the rough-ground filter (--mound-min-retention 0.3)
         return _prominence(replace(params, mound_min_retention=0.3), terrain, out_dir, to_ll)
 
-    def ridge(scale: float, cut: float = 0.0):
-        def run(terrain, out_dir, crs, to_ll):  # ranked down when a ridge runs on through the footprint
-            ranked, default = _prominence(params, terrain, out_dir, to_ll)
-            for c in ranked:
-                c.score = c.relief_m * math.exp(-max(0.0, c.through_ridge - cut) / scale)
-            return ranked, default
-        return run
+    def prominence_ridge(terrain, out_dir, crs, to_ll):  # ranked down when a ridge runs on through the footprint
+        ranked, default = _prominence(params, terrain, out_dir, to_ll)
+        for c in ranked:
+            c.score = c.relief_m * math.exp(-max(0.0, c.through_ridge - 0.3) / 0.5)
+        return ranked, default
 
     def lrm(terrain, out_dir, crs, to_ll):
         cands = pipeline._find_mounds_by_lrm(terrain, out_dir, crs, to_ll, replace(params, detector="lrm")).candidates
         return cands, cands
 
     return {"prominence": prominence, "prominence-only": prominence_only, "prominence-shape": prominence_shape,
-            "prominence-rough": prominence_rough, "lrm": lrm,
-            **{f"ridge-{s:g}-{c:g}": ridge(s, c) for s in (0.1, 0.25, 0.5) for c in (0.0, 0.2, 0.3)}}
+            "prominence-rough": prominence_rough, "prominence-ridge": prominence_ridge, "lrm": lrm}
 
 
 def run_site(site: dict, features: list[dict], names: list[str], cache_dir: Path) -> dict:

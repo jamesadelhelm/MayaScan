@@ -111,6 +111,7 @@ On mapped mounds the dome fit changes little: most were mapped on level ground, 
 - **Mismatched markers at Effigy Mounds.** The default output at the Great Bear group grew from 9 to 27 candidates, most of them the conical mounds along the ridge crests, but none of the three OpenStreetMap markers there sits on a mound visible in the LiDAR, so the benchmark still scores 0 of 3.
 - **Low, broad mounds.** Many Cahokia mounds have been plowed down to swells under 0.3 m high and 50 m across.
 - **Rough wooded ground.** At High Cliff, the effigy mounds are barely distinguishable from tree-throw pits and mounds.
+- **Markers beside large mounds.** OpenStreetMap places some markers off large mounds (Angel Mounds' Mound A, two platform mounds at Cahokia) or puts several on one long mound (Eagle Township). A candidate on the mound then counts as a false positive and the marker as a miss. Of the 39 tuning-site mounds missed at 25 per km², 25 have no candidate at all: about 8 have under 0.5 m of relief within 10 m of the marker (plowed flat or mislocated), and most of the rest are effigy mounds.
 - **Natural knolls.** A natural knoll with a closed contour looks exactly like a mound to this method. The ranking puts tall features first, so on bluff-top sites the top of the list is often natural.
 
 ### What did not work
@@ -168,6 +169,19 @@ In rough ground (karst, low vegetation left in the ground class, tree throws) ma
 | 0.4 | 61/97, 337 | 46 | 0 | 22 / 34 |
 
 The mapped US mounds are large enough that none is lost, so that benchmark cannot see the cost. The planted mounds can: they include round mounds 8 m across, and most of those lost are small mounds on slopes of 7% or more. Variants measured over a few cells instead of one, or against 1.5 m smoothing, gave the same trade. Retention removes noise and small real mounds together, so it is an option for rough ground, not the default. Every candidate's `retention` is exported.
+
+### Roads, levees and embankments
+
+Among the top-ranked candidates on the tuning sites that are not mapped mounds, many are clearly mounds that OpenStreetMap lacks (it maps about 30 of Cahokia's mounds), some are clutter in built-up areas, and some are humps on long ridges: road and rail embankments, levees, field banks. A built ridge runs on past the candidate on two opposite sides; a mound ends, and between mounds in a row the ground dips. Each candidate now records `through_ridge`: for every direction, the lowest local relief on the way from inside its footprint to 15 m beyond it (allowing the crest to bend 6°), paired with the opposite direction, as a share of the candidate's own local relief. Near 0 the candidate ends; near 1 it is part of a longer ridge.
+
+To measure junk directly, `us_mounds.py` also counts top candidates on a mapped road, railway, embankment or building (OpenStreetMap, roads and rails buffered 6 m, buildings 2 m; footpaths and tracks excluded because park trails run beside mounds). No mapped mound lies on these. Tuning sites with OSM data (10 of 13):
+
+| Ranking (tuning sites) | Mapped, 10 / 25 / 50 per km² (of 97) | On roads, rails or buildings, 10 / 25 / 50 per km² |
+|---|---|---|
+| Height (default) | 39 / 58 / 65 | 2/78, 4/193, 8/383 (random 6%) |
+| Height × exp(−max(0, through_ridge − 0.3) / 0.5) | 40 / 58 / 67 | 2/78, 3/193, 4/383 |
+
+Only 2–3% of top candidates sit on mapped infrastructure, less than random placement (6%): roads are crowned, not humped, and rarely form summits. Down-ranking candidates on longer ridges halves that and finds one or two more mapped mounds, with no loss at any budget. Stronger penalties (scales 0.1–0.25, or from 0.2) lost two or three mapped mounds at 25 per km², because mound groups on ridge crests read as ridges. The gain is too small to spend a scoring of the test sites on by itself, so the ranking is kept as the benchmark's `prominence-ridge` detector and will be scored with the next ranking change. `through_ridge` is exported for every candidate, and the app's map flags values over 0.5.
 
 ## Mounds on slopes
 
@@ -240,6 +254,8 @@ A relief model of such a tile measures normalization residuals, not terrain, so 
 Two public sources were checked in December 2026:
 - **Chactún** ([Kokalj et al. 2023](https://doi.org/10.1038/s41597-023-02455-x), [data](https://doi.org/10.6084/m9.figshare.22202395)) has hand-drawn masks of Maya buildings, platforms and aguadas. Its ALS layers are 8-bit visualizations (sky-view factor, openness, slope) without elevation, and its 480 × 480 tiles are not georeferenced, so the masks cannot be matched to any DTM.
 - **NASA G-LiHT transects over the Yucatán** ([Scholar@UC](https://scholar.uc.edu/collections/v979v484m), public domain) have ground points and 33 cm DEMs, but no map of structures. The ground points are TerraScan FastBinary files named `.laz`; MayaScan reads the DEMs directly (`-i dem.tif`).
+
+Leads checked the same month, none with a public download of structures on public LiDAR: the Valeriana survey in Campeche ([Auld-Thomas et al. 2024](https://doi.org/10.15184/aqy.2024.148)) describes LiDAR, DTMs and 6,764 interpreted structures as available through Tulane with INAH permission; Becan has a public ground-survey structure map but no public LiDAR; and a 2025 regional study points to a map server that could not be reached.
 
 On one G-LiHT Centro_NFI transect (about 1 km² of data, 5.5 ground points/m²), the default output was 58 candidates. The top three sit on rectangular platforms and on a structure next to a depression. Many of the lower ones are 0.3–0.5 m bumps a few metres across in rough ground, and they change with the interpolation: MayaScan's DTM of the ground points and the published DEM of the same transect share 8 of their top 10 candidates but only 30 of 58. A height floor relative to local roughness, tried on the US tuning sites, did not remove these bumps. Without a map of structures this is an impression, not a measurement.
 

@@ -7,6 +7,10 @@ Recall figures are from the US mound benchmark's held-out test sites at the defa
 Project
 - Tested on Python 3.10–3.14. Pull requests, a pre-commit setup (ruff, a guard against committing LiDAR) and a written workflow in CONTRIBUTING.md. `main` now reports its version as `0.4.0.dev0`.
 
+Detection
+- Every candidate records `through_ridge`: whether a ridge runs on through it past both ends of its footprint, as road and rail embankments, levees and field banks do. Exported in CSV, GeoJSON and GeoPackage; the app's map flags values over 0.5 as a possible road or bank.
+- `us_mounds.py` counts top candidates on mapped roads, railways and buildings (OpenStreetMap, cached), a direct measure of junk: 2–3% on the tuning sites, against 6% for random placement. `prominence-ridge` scores a ranking that demotes candidates on longer ridges.
+
 Output
 - Each run writes `<run>.qgs`, a QGIS project with the terrain views, candidates and answer key already styled, using relative paths. Loaded and rendered in QGIS 3.40 and 4.4. The app's run ZIP includes it and the answer key it uses. `python -m mayascan.qgis_project RUN` adds one to an older run.
 
