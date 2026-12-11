@@ -18,8 +18,10 @@ answer key instead of OpenStreetMap:
   ground points without interpolating, so it is close to the DTM MayaScan builds from points.
 - Scoring, budgets and chance are the US benchmark's (benchmarks/us_mounds.py).
 
-Barrows that are not national monuments are not in the key, so precision is not measured, and real
-barrows found outside the key count against the detector. Protected barrows are mostly on heath and
+Barrows that are not national monuments are not in the key, so real barrows found outside it count
+against the detector. As a lower bound on precision, the run also counts the top candidates that lie
+on any barrow monument (within 10 m of its polygon), those with several barrows included, against
+the share of the ground such monuments cover. Protected barrows are mostly on heath and
 in woodland, often restored, so they are on average better preserved than barrows in farmland.
 
 Run (needs network access; data are cached in ~/.cache/mayascan/nl):
@@ -67,6 +69,7 @@ ONE_BARROW = re.compile(r"^\s*(terrein waarin (een |één )?grafheuvel\b(?!s)|gr
 LINK_M = 800.0
 PAD_M = 200.0
 PIECE_M = 1000
+MONUMENT_PAD_M = 10.0
 
 
 def _post(url: str, data: dict, accept: str, timeout: float = 300.0) -> bytes:
@@ -76,17 +79,21 @@ def _post(url: str, data: dict, accept: str, timeout: float = 300.0) -> bytes:
         return resp.read()
 
 
-def register_barrows(cache: Path) -> list[dict]:
-    """Single-barrow national monuments: number, description and polygon (RD New, EPSG:28992)."""
-    from shapely import wkt
-
+def _register_rows(cache: Path) -> list[dict]:
     out = cache / "register_barrows.json"
     if not out.exists():
         out.parent.mkdir(parents=True, exist_ok=True)
         rows = json.loads(_post(SPARQL, {"query": QUERY}, "application/sparql-results+json"))["results"]["bindings"]
         out.write_text(json.dumps(rows), encoding="utf-8")
+    return json.loads(out.read_text(encoding="utf-8"))
+
+
+def register_barrows(cache: Path) -> list[dict]:
+    """Single-barrow national monuments: number, description and polygon (RD New, EPSG:28992)."""
+    from shapely import wkt
+
     barrows = {}
-    for r in json.loads(out.read_text(encoding="utf-8")):
+    for r in _register_rows(cache):
         oms, geom = r["oms"]["value"], r["wkt"]["value"]
         if not ONE_BARROW.match(oms) or not geom.upper().startswith(("POLYGON", "MULTIPOLYGON")):
             continue
@@ -95,6 +102,28 @@ def register_barrows(cache: Path) -> list[dict]:
         barrows.setdefault(r["num"]["value"], {"num": r["num"]["value"], "description": oms.strip()[:120],
                                                "x": c.x, "y": c.y, "area_m2": g.area})
     return sorted(barrows.values(), key=lambda b: int(b["num"]))
+
+
+def barrow_monuments(cache: Path) -> list:
+    """Polygons of every national monument whose description names a barrow, several-barrow monuments included."""
+    from shapely import wkt
+
+    return [wkt.loads(r["wkt"]["value"]) for r in _register_rows(cache)
+            if r["wkt"]["value"].upper().startswith(("POLYGON", "MULTIPOLYGON"))]
+
+
+def monument_mask(monuments: list, terrain: pipeline.Terrain) -> np.ndarray:
+    """Cells within MONUMENT_PAD_M of a barrow monument's polygon."""
+    from rasterio.features import rasterize
+    from shapely.geometry import box
+
+    h, w = terrain.dtm.shape
+    t = terrain.transform
+    frame = box(t.c, t.f + h * t.e, t.c + w * t.a, t.f).buffer(MONUMENT_PAD_M)
+    shapes = [g.buffer(MONUMENT_PAD_M) for g in monuments if g.intersects(frame)]
+    if not shapes:
+        return np.zeros((h, w), bool)
+    return rasterize(((g, 1) for g in shapes), out_shape=(h, w), transform=t, fill=0, dtype="uint8").astype(bool)
 
 
 def group_sites(barrows: list[dict]) -> list[dict]:
@@ -177,7 +206,7 @@ def truth_in_pixels(barrows: list[dict], terrain: pipeline.Terrain) -> list[dict
     return out
 
 
-def run_site(site: dict, names: list[str], cache: Path) -> dict:
+def run_site(site: dict, names: list[str], cache: Path, monuments: list | None = None) -> dict:
     params = Params(terrain_views=False, html_report=False)
     with tempfile.TemporaryDirectory() as tmp:
         terrain = pipeline._build_terrain(site_dtm(site, cache), Path(tmp), params)
@@ -187,6 +216,9 @@ def run_site(site: dict, names: list[str], cache: Path) -> dict:
         valid = np.isfinite(terrain.dtm)
         area_km2 = valid.sum() * terrain.res_m ** 2 / 1e6
         result = {"site": site["id"], "split": site["split"], "mounds": len(truth), "area_km2": round(area_km2, 3)}
+        mask = monument_mask(monuments, terrain) & valid if monuments is not None else None
+        if mask is not None:
+            result["monument_share"] = float(mask.sum() / max(1, valid.sum()))  # where random candidates would land
         for name in names:
             ranked, default = um.detectors(params)[name](terrain, Path(tmp), crs, to_ll)
             ranked = sorted(ranked, key=lambda c: c.score, reverse=True)
@@ -195,10 +227,33 @@ def run_site(site: dict, names: list[str], cache: Path) -> dict:
                 top = ranked[: max(1, round(b * area_km2))]
                 row[str(b)] = um.score([(c.px_y, c.px_x) for c in top], truth, valid)
                 row[f"fp_{b}"] = um.score_footprints(top, truth, valid, um.OUTLINE_PAD_M / terrain.res_m)
+                if mask is not None:
+                    row[f"monument_{b}"] = (um.on_infrastructure([(c.px_y, c.px_x) for c in top], mask), len(top))
             row["default"] = um.score([(c.px_y, c.px_x) for c in default], truth, valid)
             row["default_count"] = len(default)
             result[name] = row
     return result
+
+
+def monument_table(results: list[dict], names: list[str]) -> str:
+    """Top candidates on a barrow monument: a lower bound on precision, against random candidates."""
+    lines = [
+        f"Top candidates on a barrow monument (within {MONUMENT_PAD_M:g} m of the polygon of any monument naming a "
+        "barrow, several-barrow monuments included): a lower bound on precision, since barrows outside the register "
+        "count as misses. Random is the share of the ground such monuments cover.",
+        "",
+        "| Detector | Top 10 / km² | Top 25 / km² | Top 50 / km² |",
+        "|---|---|---|---|",
+    ]
+    for name in names:
+        cells = []
+        for b in um.BUDGETS:
+            k = sum(r[name][f"monument_{b}"][0] for r in results)
+            n = sum(r[name][f"monument_{b}"][1] for r in results)
+            rand = sum(r["monument_share"] * r[name][f"monument_{b}"][1] for r in results)
+            cells.append(f"{k}/{n} = {k / max(1, n):.0%} (random {rand / max(1, n):.0%})")
+        lines.append(f"| {name} | " + " | ".join(cells) + " |")
+    return "\n".join(lines)
 
 
 def main() -> None:
@@ -212,11 +267,12 @@ def main() -> None:
     logging.getLogger("maya_scan").setLevel(logging.WARNING)
 
     sites = [s for s in group_sites(register_barrows(args.cache_dir)) if args.split in ("all", s["split"])]
+    monuments = barrow_monuments(args.cache_dir)
     names = [d.strip() for d in args.detectors.split(",") if d.strip()]
     results = []
     for s in sites:
         try:
-            r = run_site(s, names, args.cache_dir)
+            r = run_site(s, names, args.cache_dir, monuments)
         except Exception as exc:  # one bad download should not stop the run
             print(f"{s['id']}: skipped ({exc})", file=sys.stderr, flush=True)
             continue
@@ -232,6 +288,8 @@ def main() -> None:
         subset = [r for r in results if r["split"] == split]
         if subset:
             print(um.table(subset, names, f"Dutch barrows, {label}"))
+            print()
+            print(monument_table(subset, names))
             print()
     if args.per_site:
         print("| Site | Split | Barrows | " + " | ".join(f"{n} @25/km²" for n in names) + " |")

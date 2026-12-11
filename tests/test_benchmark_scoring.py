@@ -81,3 +81,30 @@ def test_planted_linear_mounds_count_when_found_anywhere_along_the_crest():
     assert sm.found([(100.0, 132.0)], [linear]) == [False]  # 12 m past the end of the crest
     across = dict(linear, angle=math.pi / 2)  # the same mound running north-south
     assert sm.found([(118.0, 101.0)], [across]) == [True] and sm.found([(101.0, 118.0)], [across]) == [False]
+
+
+def test_barrow_monument_mask_pads_polygons_and_the_table_reports_random():
+    import nl_barrows as nl
+    from shapely.geometry import Polygon
+
+    terrain = SimpleNamespace(dtm=np.zeros((100, 100)), transform=from_origin(1000, 2000, 1, 1))
+    inside = Polygon([(1040, 1960), (1060, 1960), (1060, 1940), (1040, 1940)])  # rows 40-60, cols 40-60
+    far = Polygon([(5000, 5000), (5010, 5000), (5010, 5010)])
+    mask = nl.monument_mask([inside, far], terrain)
+    assert mask[50, 50] and mask[50, 65] and not mask[50, 75]  # 10 m pad around the polygon
+    assert not mask[5, 5]
+    assert not nl.monument_mask([far], terrain).any()
+
+    share = mask.mean()
+    on = um.on_infrastructure([(50, 50), (5, 5)], mask)
+    results = [{"monument_share": share, "p": {f"monument_{b}": (on, 2) for b in um.BUDGETS}}]
+    assert f"1/2 = 50% (random {share:.0%})" in nl.monument_table(results, ["p"])
+
+
+def test_only_single_barrow_monuments_are_in_the_answer_key():
+    import nl_barrows as nl
+
+    assert nl.ONE_BARROW.match("Terrein waarin een grafheuvel")
+    assert nl.ONE_BARROW.match("Grafheuvel met 10 meterzone")
+    assert not nl.ONE_BARROW.match("Terrein waarin 3 grafheuvels")
+    assert not nl.ONE_BARROW.match("Grafheuvels en urnenveld")
