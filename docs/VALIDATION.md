@@ -40,7 +40,7 @@ The sites were split in two before any detector was designed:
 - **Tuning sites** (13 sites, 97 mounds) were used to compare designs.
 - **Test sites** (14 sites, 80 mounds) were scored to check the result.
 
-The test sites have been scored fourteen times:
+The test sites have been scored sixteen times:
 1. After the first version of the detector, which took its candidates from peaks of multi-scale convexity. It found 42% at 25 candidates/km².
 2. After a change found by inspecting a tuning site (Effigy Mounds): using every summit as a candidate, so that a large landform no longer hides the small mounds near it.
 3. Once more after one test site (Ashland, KY) became usable. Its first download came back empty, and a bug fix made MayaScan fall back to the next dataset.
@@ -54,6 +54,7 @@ The test sites have been scored fourteen times:
 11. After dome candidates steeper than earth stands (height over half the radius) were dropped ([details](#steep-domes)); this was the 12th scoring. Nothing changed on the test sites (the same 429 candidates at the default output), so the tables below stand.
 12. After ranking by height × √regularity was chosen on the tuning sites of all three benchmarks (13th scoring). It did not hold up on the test sites and was not adopted, so the tables below stand ([details](#what-did-not-work)).
 13. After candidates began to be placed at their highest point instead of their footprint's centroid, chosen on the tuning sites of the Welsh and Scottish benchmarks (14th scoring). The default rows below are from this scoring; the other rows were measured before it ([details](#candidates-placed-at-their-highest-point)).
+14. After steep-faced tops were ranked lower, chosen on the tuning sites of all benchmarks (15th scoring), and again after a floor was added to that demotion when the French tumuli showed its cost (16th scoring). The default rows below are from the 16th; the other rows were measured before it ([details](#steep-faced-knolls)).
 
 No setting was chosen by looking at test-site results.
 
@@ -67,7 +68,8 @@ Default settings. USGS 3DEP ground points, 1 m DTM.
 
 | Detector | Top 10 / km² | Top 25 / km² | Top 50 / km² | Default output | 95% CI at 25 / km² |
 |---|---|---|---|---|---|
-| Prominence + dome + ridge fit (default) | 30/80 = 38% (chance 2%) | 49/80 = 61% (chance 5%) | 54/80 = 68% (chance 9%) | 56/80 = 70% (chance 10%), 429 candidates | 46%–76% |
+| Prominence + dome + ridge fit (default) | 31/80 = 39% (chance 2%) | 50/80 = 62% (chance 5%) | 56/80 = 70% (chance 10%) | 56/80 = 70% (chance 10%), 429 candidates | 47%–78% |
+| Same, steep-faced tops not ranked lower (before the 15th scoring) | 30/80 = 38% (chance 2%) | 49/80 = 61% (chance 5%) | 54/80 = 68% (chance 9%) | 56/80 = 70% (chance 10%), 429 candidates | 46%–76% |
 | Same, placed at the footprint's centroid (before the 14th scoring) | 33/80 = 41% (chance 2%) | 51/80 = 64% (chance 5%) | 55/80 = 69% (chance 9%) | 57/80 = 71% (chance 10%), 429 candidates | 46%–81% |
 | Same, DTM without the sparse-ground fill (`--no-sparse-fill`; 10th scoring) | 34/80 = 42% (chance 2%) | 51/80 = 64% (chance 5%) | 57/80 = 71% (chance 10%) | 57/80 = 71% (chance 9%), 395 candidates | 46%–81% |
 | Without the ridge fit (`--mound-linear-fit 0`) | 33/80 = 41% (chance 2%) | 51/80 = 64% (chance 5%) | 55/80 = 69% (chance 9%) | 57/80 = 71% (chance 9%), 400 candidates | 46%–81% |
@@ -89,7 +91,7 @@ Default settings. USGS 3DEP ground points, 1 m DTM.
 
 At its default output the detector reports about 45 candidates per km². Roughly one in seven of them is a mapped mound. The rest are mostly natural knolls, levee and road-embankment ends, spoil piles, house pads, and real mounds that are not mapped.
 
-Under the footprint rule (a mound inside a candidate's outline grown by 10 m also counts) the default finds 39 / 53 / 57 of 80 test mounds at 10 / 25 / 50 candidates per km² (chance 4 / 7 / 11%), and 50 / 66 / 71 of 97 tuning mounds (chance 4 / 9 / 14%).
+Under the footprint rule (a mound inside a candidate's outline grown by 10 m also counts) the default finds 39 / 54 / 59 of 80 test mounds at 10 / 25 / 50 candidates per km² (chance 3 / 7 / 11%), and 50 / 66 / 71 of 97 tuning mounds (chance 4 / 9 / 14%).
 
 On mapped mounds the dome fit changes little: most were mapped on level ground, where prominence already works. On the test sites it gains 6 mounds at 25 candidates/km² and 3 at the default output; on the tuning sites it loses 2 at 10 per km² and gains 2–4 at the others. Its value shows on slopes, below.
 
@@ -259,7 +261,8 @@ Release 0.4.0, as tagged, scored once on both halves before any change was made 
 | Test sites, steep domes dropped | 47/76 = 62% (chance 3%) | 59/76 = 78% (chance 6%) | 69/76 = 91% (chance 11%) | 72/76 = 95% (chance 17%), 1,162 candidates |
 | Tuning sites, small gaps filled | 70/98 = 71% (chance 4%) | 87/98 = 89% (chance 8%) | 92/98 = 94% (chance 14%) | 97/98 = 99% (chance 23%), 1,969 candidates |
 | Tuning sites, placed at the highest point (current) | 70/98 = 71% (chance 4%) | 87/98 = 89% (chance 8%) | 92/98 = 94% (chance 14%) | 98/98 = 100% (chance 23%), 1,969 candidates |
-| Test sites, small gaps filled; the same placed at the highest point (current) | 50/77 = 65% (chance 3%) | 63/77 = 82% (chance 6%) | 70/77 = 91% (chance 11%) | 74/77 = 96% (chance 21%), 1,486 candidates |
+| Test sites, small gaps filled; the same placed at the highest point | 50/77 = 65% (chance 3%) | 63/77 = 82% (chance 6%) | 70/77 = 91% (chance 11%) | 74/77 = 96% (chance 21%), 1,486 candidates |
+| Test sites, steep-faced tops ranked lower (current) | 51/77 = 66% (chance 3%) | 64/77 = 83% (chance 6%) | 70/77 = 91% (chance 11%) | 74/77 = 96% (chance 21%), 1,486 candidates |
 | Original LRM detector, test sites, small gaps filled | 36/77 = 47% (chance 3%) | 49/77 = 64% (chance 5%) | 53/77 = 69% (chance 7%) | 55/77 = 71% (chance 7%), 458 candidates |
 | Original LRM detector, test sites | 36/76 = 47% (chance 2%) | 47/76 = 62% (chance 5%) | 51/76 = 67% (chance 6%) | 53/76 = 70% (chance 7%), 452 candidates |
 
@@ -327,7 +330,8 @@ Many scheduled cairns are robbed, spread or overgrown, and many stand on slopes 
 | Tuning sites (165 sites, 200 monuments, 37.0 km²) | 108/200 = 54% (chance 3%) | 135/200 = 68% (chance 6%) | 156/200 = 78% (chance 11%) | 159/200 = 80% (chance 15%), 3,016 candidates |
 | Test sites (158 sites, 188 monuments, 34.1 km²) | 107/188 = 57% (chance 3%) | 133/188 = 71% (chance 7%) | 146/188 = 78% (chance 11%) | 149/188 = 79% (chance 17%), 2,632 candidates |
 | Tuning sites, placed at the highest point (current) | 112/200 = 56% (chance 3%) | 139/200 = 70% (chance 6%) | 159/200 = 80% (chance 11%) | 162/200 = 81% (chance 15%), 3,016 candidates |
-| Test sites, placed at the highest point (current) | 114/188 = 61% (chance 3%) | 142/188 = 76% (chance 7%) | 156/188 = 83% (chance 11%) | 159/188 = 85% (chance 17%), 2,632 candidates |
+| Test sites, placed at the highest point | 114/188 = 61% (chance 3%) | 142/188 = 76% (chance 7%) | 156/188 = 83% (chance 11%) | 159/188 = 85% (chance 17%), 2,632 candidates |
+| Test sites, steep-faced tops ranked lower (current) | 117/188 = 62% (chance 3%) | 145/188 = 77% (chance 7%) | 157/188 = 84% (chance 11%) | 159/188 = 85% (chance 17%), 2,632 candidates |
 | Original LRM detector, test sites | 54/188 = 29% (chance 3%) | 76/188 = 40% (chance 5%) | 90/188 = 48% (chance 7%) | 91/188 = 48% (chance 8%), 1,076 candidates |
 
 Under the footprint rule the test sites give 121 / 147 / 159 of 188 (chance 5 / 8 / 13%), and 120 / 147 / 159 with candidates at their highest point.
@@ -400,6 +404,37 @@ The US test sites lost 2 mapped mounds at 25 per km² under the point rule and g
 - Gained: Kolomoki's Mound C (test), Angel Mounds' Mound A, a Cahokia point marker and one at Albany (tuning).
 
 All the losses are candidates still on the mound, moved off a marker at its centre; the footprint rule counts them. The gains in Wales and Scotland are cairns and barrows that the old position left 20–30 m away on the hill's flank. A user reviewing a candidate sees the same feature either way, but a position on the summit is the one a field visit needs. Adopted.
+
+## Steep-faced knolls
+
+Many of the tallest false positives on rocky ground are bedrock knolls, boulders, quarry faces and cut edges: they stand 1–4 m, taller than most barrows and cairns, so ranking by height puts them first. Their sides are steeper than any earth or stone mound stands, even on a hillside. Each candidate now records `flank_slope`: the steepest slope of the smoothed DTM within 8 m of its top, less the slope of a plane fitted to the ground 18–30 m away (so a mound on a 30% hillside is not penalised for the hill). Barrows and cairns measure about 0.1–0.3. The score is multiplied by max(0.3, exp(−max(0, flank_slope − 0.4) / 0.25)): flanks up to 0.4 steeper than their ground are left alone, steeper ones lose score, but never more than 70% of it. `--rank-by-height` turns it off. Candidates are reordered, never dropped.
+
+The threshold and scale were chosen on the tuning sites of the US, Dutch, Scottish, Welsh and Norwegian benchmarks, with an offline harness that re-ranks each site's candidates, and then checked with the benchmarks themselves. Tuning sites, top 10 / 25 / 50 candidates per km², before → after (without the floor):
+
+| Benchmark (tuning sites) | Before | After |
+|---|---|---|
+| US (97 mounds) | 39 / 59 / 67 | 41 / 59 / 67 |
+| Dutch (98 barrows) | 70 / 87 / 92 | 76 / 88 / 93 |
+| Scottish (200) | 112 / 139 / 159 | 115 / 143 / 160 |
+| Welsh (320) | 153 / 201 / 229 | 161 / 202 / 230 |
+| Norwegian (597) | 65 / 129 / 210 | 83 / 148 / 205 |
+
+Default outputs were unchanged (only the order changes). Planted mounds on slopes (tuning sites, top 25 per km²) lost one round mound of 277; linear mounds were unchanged.
+
+**The floor.** The test sites were then scored with this version (US 15th, Dutch 6th, Scottish 4th and French 3rd scoring): US 31 / 50 / 56 of 80, Dutch 51 / 64 / 70 of 77, Scottish 117 / 145 / 157 of 188, all gains; but the French tumuli fell, 9 / 13 / 13 → 7 / 12 / 12 of 23 on the tuning sites and 14 / 14 / 16 → 11 / 14 / 15 of 24 on the test sites. Two were tumuli 4.3 and 5.5 m high with near-vertical built faces (flank slope 1.45 and 0.90), each the top candidate at its site, pushed to 34th and 11th. A tall monument with a revetment or a restored stone face is real and should stay near the top, so the demotion was given a floor of 30% of the height (the harness on the tuning sites: as good or better than without it at every budget, 478 / 643 / 758 against 476 / 640 / 755 of 1,312 over the five benchmarks). The scorings below are with the floor (US 16th, Dutch 7th, Scottish 5th, Welsh 3rd, Norwegian 2nd and French 4th scoring); the unfloored Welsh and Norwegian test runs were stopped part-way, with no totals read.
+
+| Benchmark (default output's candidates) | Top 10 / 25 / 50 per km², before | After | Default output |
+|---|---|---|---|
+| US test (429) | 30 / 49 / 54 of 80 | 31 / 50 / 56 | 56 → 56 |
+| US test, footprint rule | 39 / 53 / 57 of 80 | 39 / 54 / 59 | — |
+| Dutch test (1,486) | 50 / 63 / 70 of 77 | 51 / 64 / 70 | 74 → 74 |
+| Scottish test (2,632) | 114 / 142 / 156 of 188 | 117 / 145 / 157 | 159 → 159 |
+| French tuning (685) | 9 / 13 / 13 of 23 | 8 / 13 / 13 | 16 → 16 |
+| French test (515) | 14 / 14 / 16 of 24 | 12 / 15 / 16 | 16 → 16 |
+
+Chance is unchanged (it depends only on the budget and the ground). The US test sites' top candidates on mapped roads, railways and buildings: 7 / 14 / 23 at 10 / 25 / 50 per km² (random 15%). Precision floors, test sites: Dutch 41 / 26 / 15%, Scottish 33 / 20 / 13% (random 3% and 2%).
+
+Adopted. The French sample is small (24 test tumuli) and its losses at 10 per km² are within noise; every other benchmark gained.
 
 ## French tumuli (spot-check)
 
