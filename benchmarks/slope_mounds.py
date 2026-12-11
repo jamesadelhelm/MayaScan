@@ -112,7 +112,7 @@ def candidates(dtm: np.ndarray, settings: MoundSettings) -> list[tuple[float, fl
     The default output cuts on height and ranks as the pipeline does (ridges and linear candidates
     lower); --rank-by-height and --rank-by-shape rank by the others."""
     deep = replace(settings, min_prominence_m=0.05)  # rank deep; cut for the default output
-    return [(m.row, m.col, m.score_m, rank_height(m, False), rank_height(m) * m.regularity(1.0), rank_height(m))
+    return [(m.row, m.col, m.score_m, rank_height(m, False, False, False), rank_height(m) * m.regularity(1.0), rank_height(m))
             for m in detect_mounds(dtm, 1.0, deep)]
 
 

@@ -16,6 +16,7 @@ Test sites are never read.
 Run (benchmark data cached as by the benchmarks themselves; terms cached in
 ~/.cache/mayascan/likeness/<benchmark>.json, delete them after a detector change):
     python benchmarks/fit_likeness.py
+or record each benchmark's terms in parallel first with --only us, --only nl, ...
 """
 from __future__ import annotations
 
@@ -155,9 +156,13 @@ def recall(sites: list[dict], model=None) -> list[int]:
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--cache-dir", type=Path, default=default_cache_dir())
+    ap.add_argument("--only", choices=BENCHMARKS, help="Only record this benchmark's terms (to run them in parallel)")
     args = ap.parse_args()
     logging.getLogger("maya_scan").setLevel(logging.WARNING)
 
+    if args.only:
+        benchmark_terms(args.only, args.cache_dir, args.cache_dir / "likeness" / f"{args.only}.json")
+        return
     data = {b: benchmark_terms(b, args.cache_dir, args.cache_dir / "likeness" / f"{b}.json") for b in BENCHMARKS}
     print("Leaving one benchmark out (tuning sites; top 10 / 25 / 50 candidates per km²):\n")
     print("| Benchmark | Mounds | Without likeness | Height × P(mound), fitted on the other four |")

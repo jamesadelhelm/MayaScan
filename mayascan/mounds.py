@@ -55,17 +55,17 @@ STEEP_DEMOTE_FLOOR = 0.3  # ...but keeps at least this share of it: tall tumuli 
 # Mound.likeness: a logistic model of how likely a candidate is to be a registered or mapped mound, from what the
 # detector measures of it. Fitted on the tuning sites of the US, Dutch, Scottish, Welsh and Norwegian benchmarks,
 # each weighted equally (benchmarks/fit_likeness.py); see likeness_terms() for each term.
-LIKENESS_INTERCEPT = -4.3887
+LIKENESS_INTERCEPT = -4.1017
 LIKENESS_COEF = {
-    "log_height": 0.6576,
-    "log_area": -0.2762,
-    "log_area_sq": 0.0315,
-    "dome_fit": 1.8041,
-    "retention": 2.4854,
-    "flank_slope": -2.0222,
-    "regularity": 0.5964,
-    "ground_roughness": 0.0342,
-    "through_ridge": 0.3543,
+    "log_height": 0.7779,
+    "log_area": -0.1706,
+    "log_area_sq": 0.0157,
+    "shape_fit": 1.4768,
+    "retention": 2.3137,
+    "flank_slope": -2.5024,
+    "regularity": 0.6157,
+    "ground_roughness": -0.0179,
+    "through_ridge": 0.1365,
 }
 
 
@@ -93,7 +93,8 @@ def likeness_terms(m: "Mound", res_m: float) -> Dict[str, float]:
         "log_height": math.log(max(_finite(m.score_m), 0.05)),  # relief (m)
         "log_area": log_area,  # footprint at half height (m²): mid-sized footprints are likelier mounds
         "log_area_sq": log_area * log_area,
-        "dome_fit": min(max(_finite(m.dome_fit), 0.0), 20.0) / 10.0,  # how cleanly a dome fits the top
+        # how cleanly a mound template fits the top: a dome, or a straight ridge for long mounds
+        "shape_fit": min(max(_finite(m.dome_fit), _finite(m.ridge_fit), 0.0), 20.0) / 10.0,
         "retention": min(max(_finite(m.retention, 1.0), -1.0), 2.0),  # relief kept when smoothed at 2.5 m
         "flank_slope": _finite(m.flank_slope),  # steepest flank less the slope of the ground around
         "regularity": _finite(m.regularity(res_m), 1.0),  # convex footprint, top on its midline
@@ -167,6 +168,7 @@ class Mound:
     source: str = "summit"             # "summit" (prominence), "dome" or "linear" (found only by those fits)
     linear_m: float = 0.0              # linear candidates: height of the fitted ridge above the local quadratic surface
     linear_fit: float = 0.0            # ...that height / residual roughness of the fit
+    ridge_fit: float = 0.0             # fit of the straight-ridge template at the top (linear_fit for linear candidates)
     crest_length_m: float = 0.0        # ...length of the crest until it falls below LINEAR_END_FRACTION of its height
     retention: float = 1.0             # share of its local relief the top keeps when smoothed at RETENTION_SMOOTH_M
     through_ridge: float = 0.0         # relief of a ridge running unbroken through the mound and out both sides, / its own
@@ -565,6 +567,8 @@ def _segment_distance(pts: np.ndarray, a: Tuple[float, float], b: Tuple[float, f
 def _accept_linear(z, res_m, settings, valid, inside, existing: List[Mound]) -> List[Mound]:
     """Linear candidates: crests of fitted ridge pieces that end within LINEAR_MAX_LENGTH_M, away from other candidates."""
     height, fit, orient, radius, per_theta = best_ridge(z, res_m, inside)
+    for m in existing:  # describe every summit and dome by the ridge fitted at its top, too
+        m.ridge_fit = float(fit[m.peak_row, m.peak_col])
     margin = max(int(math.ceil(settings.edge_buffer_m / res_m)), int(math.ceil(12.0 / res_m)))
     usable = ndi.binary_erosion(valid, iterations=margin, border_value=0)
     usable[:margin] = usable[-margin:] = False
@@ -590,6 +594,7 @@ def _accept_linear(z, res_m, settings, valid, inside, existing: List[Mound]) -> 
             continue  # a summit or dome already marks this crest
         m = _linear_mound(z, r, c, h, end_a, end_b, float(radius[r, c]) / res_m, res_m)
         m.linear_m, m.linear_fit, m.crest_length_m = h, float(fit[r, c]), (ahead + behind) * res_m
+        m.ridge_fit = m.linear_fit
         new.append(m)
         where = np.vstack([where, [r, c]])
     return new
