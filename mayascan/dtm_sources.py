@@ -396,9 +396,11 @@ def wales_tiles(cache_dir: Path, max_age_s: float = 30 * 86400) -> List[Dict[str
     return json.loads(path.read_text(encoding="utf-8"))
 
 
-def fetch_wales(bbox: BBox, cache_dir: Path) -> Fetched:
-    """The Welsh 1 km DTM tiles covering the box, the newest where a square was flown twice (cached)."""
-    rect = projected_rect(bbox, WALES_EPSG)
+def wales_files(rect: Rect, cache_dir: Path) -> Tuple[List[Path], List[str]]:
+    """The Welsh 1 km DTM tiles reaching ``rect`` (British National Grid) that hold data, and their squares.
+
+    Where a square was flown twice the newest flight is used. Tiles are cached.
+    """
     newest: Dict[str, Dict[str, Any]] = {}
     for t in wales_tiles(cache_dir):
         b = t["box"]
@@ -421,12 +423,21 @@ def fetch_wales(bbox: BBox, cache_dir: Path) -> Fetched:
         return path if _has_data(path) else None
 
     files = [f for f in _in_parallel(one, sorted(newest.values(), key=lambda t: t["square"])) if f is not None]
+    return files, sorted(newest)
+
+
+def fetch_wales(bbox: BBox, cache_dir: Path) -> Fetched:
+    """The Welsh 1 km DTM tiles covering the box, the newest where a square was flown twice (cached)."""
+    rect = projected_rect(bbox, WALES_EPSG)
+    files, squares = wales_files(rect, cache_dir)
     if not files:
         raise RuntimeError(f"The Welsh Government LiDAR has no DTM in {bbox.as_text()}: it covers Wales only.")
-    meta = {"source": "wales", "catalogue": f"{WALES_WFS} {WALES_LAYER}", "tiles": sorted(newest),
+    meta = {"source": "wales", "catalogue": f"{WALES_WFS} {WALES_LAYER}", "tiles": squares,
             "bbox": bbox.as_text(), "licence": WALES_LICENCE}
     return Fetched(files, WALES_EPSG, rect, meta)
 
+
+# --- Choice ---------------------------------------------------------------------------------------
 
 def fetch(source: str, bbox: BBox, cache_dir: Path) -> Fetched:
     if source == "ahn":

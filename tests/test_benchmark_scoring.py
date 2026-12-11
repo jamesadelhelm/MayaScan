@@ -155,3 +155,17 @@ def test_french_register_titles_naming_one_tumulus():
     assert not fr.is_one_tumulus("dolmen;tumulus", "Dolmen sous tumulus")
     assert not fr.is_one_tumulus("église", "Église Notre-Dame du Tertre")
     assert not fr.is_one_tumulus("site archéologique;tumulus", "Parcelles contenant dix-sept tertres funéraires")
+
+
+def test_welsh_monuments_that_are_one_round_barrow_or_cairn():
+    import wales_barrows as wb
+
+    assert wb.is_one_round_mound("Round Barrow", "Parc Castell Round Barrow")
+    assert wb.is_one_round_mound("Round Cairn", "Esgair Draenllwyn Round Cairn I")
+    assert wb.is_one_round_mound("Round Barrow", "Round Barrow 100m E of Thornbush")
+    assert not wb.is_one_round_mound("Round Barrow", "Mynydd Castlebythe Round Barrows")
+    assert not wb.is_one_round_mound("Round Cairn", "Two Cairns on Traeth Mawr")
+    assert not wb.is_one_round_mound("Ring Cairn", "Cefn Sychbant Ring Cairn")
+    assert not wb.is_one_round_mound("Motte", "Tomen y Rhodwydd")
+    assert not wb.is_one_round_mound("Chambered Long Cairn", "Pentre Ifan Burial Chamber")
+    assert wb.ref_number("CN395") != wb.ref_number("PE395") and wb.ref_number("CN395") < wb.ref_number("CN396")
