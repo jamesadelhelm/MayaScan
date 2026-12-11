@@ -143,3 +143,15 @@ def test_dbf_reader_reads_text_and_number_fields():
         data += name.ljust(11, b"\0") + kind + b"\0" * 4 + bytes([size, 0]) + b"\0" * 14
     data += b"\r" + b" " + b"SM5921  " + b"  344559.4" + b"*" + b"SM1     " + b"         1"
     assert sc.read_dbf(data) == [{"DES_REF": "SM5921", "X": "344559.4"}]
+
+
+def test_french_register_titles_naming_one_tumulus():
+    import fr_tumuli as fr
+
+    assert fr.is_one_tumulus("tumulus", "Tumulus de Kerlabour")
+    assert fr.is_one_tumulus("tumulus;site archéologique", "Tertre tumulaire de Kerleven")
+    assert not fr.is_one_tumulus("tumulus", "Sept tumuli d'Ibarnaba")
+    assert not fr.is_one_tumulus("tumulus", "Tertre tumulaire et menhir debout")
+    assert not fr.is_one_tumulus("dolmen;tumulus", "Dolmen sous tumulus")
+    assert not fr.is_one_tumulus("église", "Église Notre-Dame du Tertre")
+    assert not fr.is_one_tumulus("site archéologique;tumulus", "Parcelles contenant dix-sept tertres funéraires")

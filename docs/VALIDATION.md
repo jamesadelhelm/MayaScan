@@ -331,6 +331,30 @@ Under the footprint rule the test sites give 121 / 147 / 159 of 188 (chance 5 / 
 
 The misses on the tuning sites (65 at 25 per km²) are mostly cairns that are found but ranked lower (30–70 per km²): low spread cairns, cairns on slopes, and robbed cairns whose centre was dug out, leaving a ring of stones around a hollow, which the dome does not fit. About a third have no candidate: cairns under forestry ploughing or on broken ground, and a few whose polygon centre lies off the cairn.
 
+## French tumuli (spot-check)
+
+`benchmarks/fr_tumuli.py` checks that detection carries over to France's open LiDAR (IGN LiDAR HD, which `--bbox` downloads in France). It is a spot-check, not a benchmark like the Dutch and Scottish ones, because its answer key is weaker:
+
+- **Answer key:** historic monuments in the Mérimée register (Ministère de la Culture, Licence Ouverte 2.0) designated a tumulus whose title names one tumulus ("Tumulus de Kerlabour", "Tertre tumulaire de Kerleven"), with dolmens, groups ("Sept tumuli d'Ibarnaba") and titles naming other features ("Tertre tumulaire et menhir") left out: 70 tumuli. The register gives one point per monument, of unstated precision, and some protected tumuli have been ploughed level. A tumulus is found if a candidate lies within 25 m of its point (the US rule for points).
+- **Sites:** grouped as in the other benchmarks (within 800 m), boxes padded by 200 m, alternately tuning and test: 62 sites, of which 40 have LiDAR HD so far (most of the missing ones are in Brittany).
+- **Terrain:** IGN LiDAR HD 0.5 m DTM, downloaded by MayaScan's own `--bbox` code and averaged to 1 m.
+
+Both halves were scored once with the detector as it stood when the check was added (December 2026), before any change was made for it:
+
+| French tumuli | Top 10 / km² | Top 25 / km² | Top 50 / km² | Default output |
+|---|---|---|---|---|
+| Tuning sites (19 sites, 23 tumuli, 3.9 km²) | 9/23 = 39% (chance 2%) | 12/23 = 52% (chance 5%) | 12/23 = 52% (chance 8%) | 15/23 = 65% (chance 25%), 685 candidates |
+| Test sites (21 sites, 24 tumuli, 4.2 km²) | 15/24 = 62% (chance 2%) | 15/24 = 62% (chance 4%) | 16/24 = 67% (chance 8%) | 17/24 = 71% (chance 19%), 515 candidates |
+
+The samples are small (95% interval at 25 per km² on the test sites: 38–81%). Hillshades of the 20 misses at 25 per km² show what the key measures:
+
+- Nothing visible at or near the point, mostly in fields, in 9 (6 tuning, 3 test): most likely ploughed level.
+- A mound 25–45 m from the point, in 5: three on the tuning sites (ranked 1st, 4th and 27th by the detector), two on the test sites (one with a top candidate on it). The register's point is off the mound.
+- Low, broad swellings ranked below the budget, in 3, and two clear mounds ranked too low: a large flattened, restored tumulus among houses (55th), and a mound on a slope edge (11th, budget 4).
+- A gap in the data under woodland, filled by triangles, in 1.
+
+So most misses are in the key, not the detector. As for the other countries, detection is best on well-preserved mounds; levelled tumuli in farmland are beyond any terrain-based detector.
+
 ## Mounds on slopes
 
 Prominence is measured against the saddle on the uphill side, so it shrinks on slopes: a 1 m mound 10 m across keeps 0.65 m on a 2% grade and 0.3 m on 6%, and on steeper ground a small mound is not a summit at all. The dome fit was added for these mounds (see [METHODS.md](METHODS.md)). Few mapped mounds sit on slopes, so the US benchmark cannot measure it. `benchmarks/slope_mounds.py` does instead:

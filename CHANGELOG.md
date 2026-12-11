@@ -6,7 +6,7 @@ Recall figures are from the US mound benchmark's held-out test sites at the defa
 
 Data
 - `--bbox` works in the Netherlands and Scotland: a box there downloads AHN's 0.5 m DTM (PDOK, CC0) or the Scottish public-sector LiDAR DTMs (Open Government Licence v3.0, newest survey first) and runs on it as a DTM raster, tiled like a 3DEP box when large. `--source auto|3dep|ahn|scotland` (default auto, by the box's location). The source and licence are recorded in `run_params.json`.
-- `--bbox` works in France too (`--source france`): IGN's LiDAR HD 0.5 m DTM from the Géoplateforme, in cached 1 km pieces (Licence Ouverte 2.0). Detection on it is unmeasured: there is no French benchmark.
+- `--bbox` works in France too (`--source france`): IGN's LiDAR HD 0.5 m DTM from the Géoplateforme, in cached 1 km pieces (Licence Ouverte 2.0). A small spot-check measures detection on it (below).
 - The app's bounding-box source and the QGIS plugin's area tool say so: *Area by bounding box (US, Netherlands, France, Scotland)* and *Find mounds in an area (USGS 3DEP, AHN, France, Scotland)*; the app's run list names AHN, French and Scottish surveys.
 - Every HTML report credits its terrain data in its header and on its map (USGS 3DEP, AHN, IGN LiDAR HD or the Scottish LiDAR's Open Government Licence attribution), and `run_params.json` records the licence.
 
@@ -18,6 +18,7 @@ Benchmarks
 - A Dutch barrow benchmark (`benchmarks/nl_barrows.py`): 175 single-barrow national monuments from the Cultural Heritage Agency's register, on AHN's DTM, in 110 sites split into tuning and test. Release 0.4.0 on the test half: 58 of 76 barrows in the top 25 candidates per km² (chance 6%), 72 of 76 in the default output (chance 17%).
 - The Dutch benchmark also reports a lower bound on precision: the share of top candidates on any registered barrow monument, several-barrow monuments included. Release 0.4.0 on the tuning sites: 39% at 10 candidates per km², against 3% for random candidates.
 - A third, fresh held-out split in `us_mounds.py` (`--split fresh`): every other OSM-mapped mound with 3DEP coverage, 87 sites, mostly single mounds. Scored once with release 0.4.0: the top 25 candidates per km² find 71 of 97 mounds (chance 6%) and the default output 75 of 97 (chance 10%). `build_us_mounds_truth.py --add-to` documents how it was built.
+- A French tumulus spot-check (`benchmarks/fr_tumuli.py`): 70 single tumuli from the Mérimée register on IGN LiDAR HD, downloaded by MayaScan's own `--bbox` code; 40 sites have LiDAR HD so far. Held-out sites: 15 of 24 in the top 25 candidates per km² (chance 4%), 17 of 24 in the default output (chance 19%). Most misses are ploughed-out tumuli or register points off the mound.
 - A Scottish cairn and barrow benchmark (`benchmarks/scot_cairns.py`): 918 scheduled single cairns and barrows (Historic Environment Scotland) on the Scottish public-sector LiDAR (cloud-optimised GeoTIFFs read only around each site), 323 sites with data split into tuning and test. On the test half: 133 of 188 in the top 25 candidates per km² (chance 7%), 149 of 188 in the default output (chance 17%); at least 30% of the top 10 per km² lie on a scheduled mound monument (random 2%).
 
 Review
