@@ -53,7 +53,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import us_mounds as um  # noqa: E402
 
 from mayascan import pipeline  # noqa: E402
-from mayascan.dtm_input import scan_rasters, write_dtm  # noqa: E402
+from mayascan.dtm_input import fill_small_gaps, scan_rasters, write_dtm  # noqa: E402
 from mayascan.params import Params  # noqa: E402
 from mayascan.threedep import default_cache_dir  # noqa: E402
 
@@ -172,7 +172,7 @@ def site_dtm(site: dict, cache: Path) -> Path:
     """AHN 0.5 m DTM for the site's box, averaged to MayaScan's 1 m grid."""
     out = cache / "dtm" / f"{site['id']}.tif"
     if out.exists():
-        return out
+        return _gaps_filled(out)
     out.parent.mkdir(parents=True, exist_ok=True)
     x0, y0, x1, y1 = site["box"]
     with tempfile.TemporaryDirectory() as tmp:
@@ -186,7 +186,25 @@ def site_dtm(site: dict, cache: Path) -> Path:
         part = out.with_suffix(".part.tif")
         write_dtm(scan.files, part, scan.crs, scan.res_m, (float(x0), float(y0), float(x1), float(y1)))
         part.rename(out)
-    return out
+    return _gaps_filled(out)
+
+
+def _gaps_filled(dtm: Path) -> Path:
+    """The DTM as MayaScan's raster input now writes it, for DTMs cached before it filled small gaps."""
+    import rasterio
+
+    filled = dtm.with_name(dtm.stem + ".filled.tif")
+    if filled.exists():
+        return filled
+    with rasterio.open(dtm) as src:
+        z, profile = src.read(1, masked=True).filled(np.nan).astype("float32"), src.profile
+    if not fill_small_gaps(z, abs(profile["transform"].a)):
+        return dtm
+    part = filled.with_suffix(".part.tif")
+    with rasterio.open(part, "w", **profile) as dst:
+        dst.write(np.where(np.isfinite(z), z, profile["nodata"]).astype("float32"), 1)
+    part.rename(filled)
+    return filled
 
 
 def truth_in_pixels(barrows: list[dict], terrain: pipeline.Terrain) -> list[dict]:

@@ -29,6 +29,10 @@ from mayascan.pointcloud import Rect, _unit_factor
 
 RASTER_SUFFIXES = (".tif", ".tiff", ".vrt", ".img", ".asc")
 NODATA = -9999.0
+# Supplied DTMs leave cells with no ground point empty (AHN does, under trees and posts). MayaScan's own
+# gridding fills such cells in sparse ground (pointcloud.fill_sparse_cells); for a raster, gaps inside
+# the data up to this size are filled with the nearest value. Larger gaps (buildings, water) stay empty.
+SMALL_GAP_M2 = 50.0
 _COARSER = 1.5  # a source this many times coarser than the requested grid keeps its own resolution
 
 
@@ -192,10 +196,35 @@ def _overlaps(a: Rect, b: Rect) -> bool:
     return a[0] < b[2] and b[0] < a[2] and a[1] < b[3] and b[1] < a[3]
 
 
+def fill_small_gaps(dtm: np.ndarray, res_m: float, max_m2: float = SMALL_GAP_M2) -> int:
+    """Fill, in place, gaps of at most ``max_m2`` inside the data with the nearest value; return the cells filled.
+
+    Gaps reaching the edge of the array are left: they may be the edge of the data, or part of a larger
+    gap beyond it, so a tile and a whole run fill the same cells.
+    """
+    from scipy import ndimage as ndi
+
+    missing = ~np.isfinite(dtm)
+    if not missing.any() or missing.all():
+        return 0
+    labels, n = ndi.label(missing)
+    sizes = np.bincount(labels.ravel(), minlength=n + 1)
+    small = sizes <= max_m2 / res_m ** 2
+    small[0] = False
+    small[np.unique(np.concatenate([labels[0], labels[-1], labels[:, 0], labels[:, -1]]))] = False
+    fill = small[labels]
+    if not fill.any():
+        return 0
+    idx = ndi.distance_transform_edt(missing, return_distances=False, return_indices=True)
+    dtm[fill] = dtm[tuple(i[fill] for i in idx)]
+    return int(fill.sum())
+
+
 def write_dtm(files: Sequence[RasterInput], out_path: Path, crs: CRS, res_m: float, rect: Rect) -> int:
     """Warp the rasters that reach ``rect`` onto its grid in metres and write a float32 GeoTIFF.
 
-    Where rasters overlap, the first in the list wins. Returns the number of cells with data.
+    Where rasters overlap, the first in the list wins. Small gaps inside the data are filled
+    (fill_small_gaps). Returns the number of cells with data.
     The same cell gets the same value whatever ``rect`` is, so tiles match a whole run.
     """
     x0, y0, x1, y1 = rect
@@ -234,6 +263,7 @@ def write_dtm(files: Sequence[RasterInput], out_path: Path, crs: CRS, res_m: flo
         out *= np.float32(f.z_to_metres()[0])
         fill = np.isnan(dst) & np.isfinite(out)
         dst[fill] = out[fill]
+    fill_small_gaps(dst, res_m)
     valid = int(np.isfinite(dst).sum())
     out_path.parent.mkdir(parents=True, exist_ok=True)
     profile = dict(

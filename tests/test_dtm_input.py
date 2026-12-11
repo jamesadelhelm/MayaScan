@@ -159,3 +159,30 @@ def test_fastbinary_named_laz_is_explained(tmp_path):
     with pytest.raises(InputError, match="TerraScan FastBinary"):
         pipeline.run_pipeline(params(), fake, tmp_path / "runs", "fb")
     assert not (tmp_path / "runs" / "fb").exists()
+
+
+def test_small_gaps_inside_the_data_are_filled_and_large_or_edge_gaps_are_not():
+    from mayascan.dtm_input import fill_small_gaps
+
+    z = np.arange(100 * 100, dtype="float32").reshape(100, 100) / 100
+    z[40:45, 40:45] = np.nan    # 25 m²: a tree crown, filled
+    z[60:70, 60:70] = np.nan    # 100 m²: a building, kept
+    z[0:3, 10:13] = np.nan      # 9 m² at the edge: may be the edge of the data, kept
+    assert fill_small_gaps(z, 1.0) == 25
+    assert np.isfinite(z[40:45, 40:45]).all() and np.isnan(z[60:70, 60:70]).all() and np.isnan(z[0:3, 10:13]).all()
+    assert z[42, 40] == pytest.approx(z[42, 39])  # the nearest value
+    assert fill_small_gaps(z, 1.0) == 0           # filling twice changes nothing
+    z2 = np.full((20, 20), np.nan, "float32")
+    z2[5:8, 5:8] = 1.0
+    assert fill_small_gaps(z2, 0.5) == 0          # only gaps inside data
+
+
+def test_a_mound_with_a_tree_gap_on_its_top_is_found_from_a_raster(tmp_path):
+    """AHN-style rasters leave cells empty under trees; a barrow with a tree on it is still a barrow."""
+    z = terrain()
+    for row, col in MOUNDS:
+        z[row - 2:row + 3, col - 2:col + 3] = np.nan  # a 25 m² gap on every summit
+    src = write(tmp_path / "holed.tif", np.where(np.isfinite(z), z, -9999.0).astype("float32"),
+                from_origin(ORIGIN_X, ORIGIN_Y, 1.0, 1.0))
+    run = pipeline.run_pipeline(params(), src, tmp_path / "runs", "r")
+    assert found_mounds(candidates(run)) == set(range(len(MOUNDS)))
