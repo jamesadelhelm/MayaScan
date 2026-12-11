@@ -101,12 +101,13 @@ def test_next_unreviewed_wraps_and_csv_lists_every_candidate(tmp_path):
     assert lines[1].startswith('1,1,9.0,-89.0,17.0,mound,"a, b",') and len(lines) == 4
 
 
-def _app_run(tmp_path, **first):
-    """A small run with a DTM, so the Review tab has something to show; ``first`` sets fields of candidate 1."""
+def _app_run(tmp_path, n=3, features=False, **first):
+    """A small run with a DTM, so the Review tab has something to show; ``first`` sets fields of candidate 1.
+    With ``features``, the run also has likeness features (even candidates alike, odd ones alike)."""
     import numpy as np
     import rasterio
 
-    from mayascan.exports import write_csv
+    from mayascan.exports import write_csv, write_likeness_features
 
     transform = from_origin(245000, 2143200, 1, 1)
     yy, xx = np.mgrid[0:200, 0:200]
@@ -116,11 +117,16 @@ def _app_run(tmp_path, **first):
         dst.write(dtm.astype("float32"), 1)
     to_ll = Transformer.from_crs("EPSG:32616", "EPSG:4326", always_xy=True)
     cands = []
-    for i, (px, py) in enumerate([(100, 100), (60, 140), (150, 40)], 1):
+    spots = [(100, 100), (60, 140), (150, 40)] + [(30 + 15 * k, 170) for k in range(max(0, n - 3))]
+    for i, (px, py) in enumerate(spots[:n], 1):
         lon, lat = to_ll.transform(245000 + px + 0.5, 2143200 - py - 0.5)
-        cands.append(make_candidate(i, score=float(10 - i), px_x=px, px_y=py, lon=lon, lat=lat, **(first if i == 1 else {})))
+        extra = dict(likeness_features={"a": float(i % 2 == 0), "b": 0.5}, rank_height_m=1.0, likeness=0.5) if features else {}
+        cands.append(make_candidate(i, score=float(100 - i), px_x=px, px_y=py, lon=lon, lat=lat, **extra,
+                                    **(first if i == 1 else {})))
     write_candidates_gpkg(cands, transform, to_ll, review.gpkg_path(tmp_path))
     write_csv(cands, tmp_path / "candidates.csv")
+    if features:
+        write_likeness_features(cands, tmp_path / review.FEATURES_FILE)
     return tmp_path
 
 
@@ -165,3 +171,69 @@ def test_review_tab_shows_likeness_and_warns_of_steep_faces(tmp_path):
     facts = " ".join(m.value for m in at.markdown)
     assert "Likeness of a mound: 0.42" in facts and "Flank slope: 0.90" in facts
     assert any("bedrock" in w.value for w in at.warning)
+
+
+def test_verdicts_re_rank_the_rest_toward_what_the_reviewer_called_mounds(tmp_path):
+    run = _app_run(tmp_path, n=12, features=True)
+    gpkg = review.gpkg_path(run)
+    order = review.ranked_ids(gpkg)
+    assert order == list(range(1, 13))
+    assert review.adapted_scores(run, review.read_verdicts(gpkg)) is None  # nothing reviewed yet
+    for cid in (2, 4, 6):
+        review.set_verdict(gpkg, cid, "mound")
+    for cid in (1, 3):
+        review.set_verdict(gpkg, cid, "not_mound")
+    verdicts = review.read_verdicts(gpkg)
+    assert not review.can_adapt(verdicts) and review.adapted_scores(run, verdicts) is None  # two not-mounds
+    review.set_verdict(gpkg, 5, "not_mound")
+    verdicts = review.read_verdicts(gpkg)
+    scores = review.adapted_scores(run, verdicts)
+    adapted = review.adapted_order(order, scores)
+    assert adapted[:6] == [2, 4, 6, 8, 10, 12]  # the even candidates are like the mounds
+    assert review.summarize(order, verdicts)[0].mounds == 3  # the summary keeps the original ranking
+
+    assert review.main([str(run), "--adapt"]) == 0
+    lines = (run / "adapted_ranking.csv").read_text().splitlines()
+    assert lines[0] == "adapted_rank,cand_id,original_rank,adapted_score,verdict"
+    assert lines[1].split(",")[1:3] == ["2", "2"] and lines[1].endswith("mound")
+
+
+def test_runs_without_likeness_features_cannot_be_re_ranked(tmp_path, capsys):
+    run = _app_run(tmp_path, n=8)
+    gpkg = review.gpkg_path(run)
+    for cid, v in {1: "mound", 2: "mound", 3: "mound", 4: "not_mound", 5: "not_mound", 6: "not_mound"}.items():
+        review.set_verdict(gpkg, cid, v)
+    assert review.adapted_scores(run, review.read_verdicts(gpkg)) is None
+    assert review.main([str(run), "--adapt"]) == 1
+    assert "Cannot re-rank yet" in capsys.readouterr().out
+
+
+def test_likeness_features_file_keeps_missing_values_as_null(tmp_path):
+    import json
+
+    from mayascan.exports import write_likeness_features
+
+    cands = [make_candidate(1, likeness_features={"a": float("nan"), "b": 2.0}, rank_height_m=0.8, likeness=0.3),
+             make_candidate(2)]
+    assert write_likeness_features([make_candidate(3)], tmp_path / "none.json") is None
+    doc = json.loads(write_likeness_features(cands, tmp_path / "f.json").read_text())
+    assert doc["features"] == ["a", "b"]
+    assert doc["candidates"] == [{"cand_id": 1, "rank_height_m": 0.8, "likeness": 0.3, "x": [None, 2.0]}]
+
+
+def test_review_tab_offers_the_learned_order_once_there_are_enough_verdicts(tmp_path):
+    testing = pytest.importorskip("streamlit.testing.v1")
+    run = _app_run(tmp_path, n=12, features=True)
+    at = testing.AppTest.from_function(_review_page, args=(str(run),), default_timeout=120).run()
+    order_key = f"review_order_{run.name}"
+    assert not at.exception and not [r for r in at.radio if r.key == order_key]
+    assert any("ranked again from your verdicts" in c.value for c in at.caption)
+    gpkg = review.gpkg_path(run)
+    for cid, v in {2: "mound", 4: "mound", 6: "mound", 1: "not_mound", 3: "not_mound", 5: "not_mound"}.items():
+        review.set_verdict(gpkg, cid, v)
+    at = testing.AppTest.from_function(_review_page, args=(str(run),), default_timeout=120).run()
+    assert not at.exception and at.radio(key=order_key).value == "Original ranking"
+    assert any("**Rank 7**" in m.value for m in at.markdown)  # first unreviewed, original order
+    at.radio(key=order_key).set_value("Learned from your verdicts").run()
+    assert not at.exception
+    assert any("**Rank 4**" in m.value for m in at.markdown)  # 2, 4, 6 reviewed; then 8, the best unreviewed

@@ -560,6 +560,23 @@ Adopted, and the test sites were scored once (US 18th, Dutch 9th, Scottish 7th, 
 
 Over the five mapped benchmarks the top candidates find 529 / 617 / 692 instead of 490 / 603 / 671 of 1,114 mounds at 10 / 25 / 50 per km², and no benchmark loses at any budget (the US footprint rule loses one at 10 per km²). The top 25 per km² at the US test sites put fewer candidates on mapped roads and buildings: 12 instead of 19 of 229 (random 15%). By recorded height on the Norwegian test sites (top 25 per km²): under 0.5 m 5 → 3 of 53; 0.5–1 m 21 → 26 of 95; 1–2 m 33 → 38 of 103; 2 m and over 14 → 14 of 22; not recorded 37 → 38 of 173.
 
+## Re-ranking from a reviewer's verdicts
+
+A reviewer's verdicts say what mounds look like on their own ground, which no model fitted elsewhere knows. Once a reviewer has called three candidates mounds and three not mounds, the Review tab can re-rank the rest (`review.adapted_scores`): a logistic regression on the reviewed candidates, over the likeness model's log-odds and the 49 features it read, standardized on them and strongly regularized (C = 0.1), corrects the likeness for that run.
+
+`benchmarks/adapt_reviewer.py` simulates it. Each benchmark stands in for a new region: its tuning sites are ranked with the likeness model fitted on the other four, a simulated reviewer judges the top candidates at every site (calling a candidate a mound when it lies on a mapped or registered mound), the correction is fitted on those calls, and the rest are re-ranked. Mounds found among the top 25 / 50 candidates per km²:
+
+| Benchmark (mounds) | Likeness model | Reviewer judged the top 3 per km² | Top 10 per km² |
+|---|---|---|---|
+| US (97) | 58 / 68 | 58 / 67 | 59 / 66 |
+| Dutch (98) | 91 / 96 | 93 / 96 | 94 / 97 |
+| Scottish (200) | 149 / 164 | 155 / 165 | 154 / 166 |
+| Welsh (319) | 212 / 237 | 228 / 243 | 232 / 243 |
+| Norwegian (597) | 176 / 238 | 184 / 247 | 176 / 238 |
+| All (1,311) | 686 / 803 | 718 / 818 | 715 / 810 |
+
+With 5 and 20 per km² judged, the top 25 per km² find 702 and 703, and the US sites lose up to 3 of 68 at 50 per km² (C = 0.01 was weaker and cost the Norwegian sites up to 16). The gain is largest where the registered mounds share a look the model fitted elsewhere does not weigh enough (the Welsh cairns), and nothing where they do not stand out from the ground (Norway, top 10 judged). A real reviewer would also call unregistered mounds mounds, which these benchmarks count as false, so the simulation understates what the correction gives on a reviewer's own terms. It changes nothing until a reviewer asks for it, and the precision counts in the Review tab always use the original ranking.
+
 ## French tumuli (spot-check)
 
 `benchmarks/fr_tumuli.py` checks that detection carries over to France's open LiDAR (IGN LiDAR HD, which `--bbox` downloads in France). It is a spot-check, not a benchmark like the Dutch and Scottish ones, because its answer key is weaker:

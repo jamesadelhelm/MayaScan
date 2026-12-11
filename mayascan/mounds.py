@@ -137,6 +137,7 @@ class Mound:
     ground_roughness: float = 0.0      # RMS (m) of the ground STEEP_GROUND_M away about the plane fitted to it
     likeness: float = 1.0              # likeness.py: how likely it is to be a mound, 0 to 1
     context: Optional[Dict[str, float]] = field(default=None, repr=False)  # likeness.context_features()
+    features: Optional[Dict[str, float]] = field(default=None, repr=False)  # likeness.feature_row(): what the model read
     row: float = 0.0                   # footprint centroid
     col: float = 0.0
     area_m2: float = 0.0

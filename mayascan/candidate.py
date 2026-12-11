@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import List, Optional, Tuple
+from typing import Dict, List, Optional, Tuple
 
 
 @dataclass
@@ -54,5 +54,9 @@ class Candidate:
     likeness: Optional[float] = None  # how likely it is to be a mound by the model in likeness.py, 0 to 1
     linear_m: Optional[float] = None  # linear candidates (detected_by "linear"): fitted ridge height above the ground
     crest_length_m: Optional[float] = None  # ...and the length of its crest
+    # What the likeness model read (likeness.feature_row) and the ranking height before the likeness factor,
+    # kept so a reviewer's verdicts can re-rank the rest (review.adapted_scores); not exported as columns.
+    likeness_features: Optional[Dict[str, float]] = None
+    rank_height_m: Optional[float] = None
     point_density: Optional[float] = None  # points per m² gridded around the peak (DTMs built from points); thin data is less certain
 

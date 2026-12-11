@@ -25,11 +25,13 @@ from mayascan.clustering import (
 from mayascan.dtm_input import RasterScan, is_raster, scan_rasters, snapped_area, write_dtm
 from mayascan.errors import InputError
 from mayascan.exports import (
+    LIKENESS_FEATURES_FILE,
     write_candidates_gpkg,
     write_clusters_csv,
     write_csv,
     write_geojson,
     write_kml,
+    write_likeness_features,
     write_regions_geojson,
 )
 from mayascan.geo import check_utm_zone_boundary, project_points_to_meters
@@ -340,6 +342,8 @@ def _candidate_from_mound(
         through_ridge=m.through_ridge,
         flank_slope=m.flank_slope,
         likeness=m.likeness,
+        likeness_features=m.features,
+        rank_height_m=rank_height(m, ridge_demotion, steep_demotion, likeness=False),
         linear_m=m.linear_m if m.source == "linear" else None,
         crest_length_m=m.crest_length_m if m.source == "linear" else None,
         point_density=None if points is None else round(float(points[m.peak_row, m.peak_col]), 2),
@@ -519,6 +523,9 @@ def _export_gis(
     path = out_dir / "clusters.csv"
     write_clusters_csv(candidates, path)
     LOG.info("Wrote clusters CSV: %s", path)
+
+    if write_likeness_features(candidates, out_dir / LIKENESS_FEATURES_FILE):
+        LOG.info("Wrote the likeness model's features: %s", out_dir / LIKENESS_FEATURES_FILE)
 
 
 def _write_documents(out_dir: Path, run_name: str, input_path: Path, det: Detections, params: Params) -> None:

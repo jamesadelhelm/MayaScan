@@ -4,8 +4,9 @@ from __future__ import annotations
 import csv
 import html
 import json
+import math
 from pathlib import Path
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Optional
 
 import numpy as np
 from pyproj import Transformer
@@ -158,6 +159,27 @@ def write_candidates_gpkg(
             ),
         ],
     )
+
+
+LIKENESS_FEATURES_FILE = "likeness_features.json"
+
+
+def write_likeness_features(candidates: List[Candidate], out_path: Path) -> Optional[Path]:
+    """What the likeness model read about each candidate, for re-ranking from a reviewer's verdicts
+    (mayascan.review.adapted_scores). Nothing is written when no candidate carries them."""
+    have = [c for c in candidates if c.likeness_features]
+    if not have:
+        return None
+    names = sorted({k for c in have for k in c.likeness_features})
+
+    def num(v: Any) -> Optional[float]:
+        return float(v) if v is not None and math.isfinite(float(v)) else None
+
+    doc = {"version": 1, "features": names, "candidates": [
+        {"cand_id": c.cand_id, "rank_height_m": num(c.rank_height_m), "likeness": num(c.likeness),
+         "x": [num(c.likeness_features.get(k)) for k in names]} for c in have]}
+    out_path.write_text(json.dumps(doc, separators=(",", ":")), encoding="utf-8")
+    return out_path
 
 
 def write_csv(candidates: List[Candidate], out_path: Path) -> None:
