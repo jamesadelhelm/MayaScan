@@ -40,7 +40,7 @@ The sites were split in two before any detector was designed:
 - **Tuning sites** (13 sites, 97 mounds) were used to compare designs.
 - **Test sites** (14 sites, 80 mounds) were scored to check the result.
 
-The test sites have been scored seventeen times:
+The test sites have been scored eighteen times:
 1. After the first version of the detector, which took its candidates from peaks of multi-scale convexity. It found 42% at 25 candidates/km².
 2. After a change found by inspecting a tuning site (Effigy Mounds): using every summit as a candidate, so that a large landform no longer hides the small mounds near it.
 3. Once more after one test site (Ashland, KY) became usable. Its first download came back empty, and a bug fix made MayaScan fall back to the next dataset.
@@ -56,6 +56,7 @@ The test sites have been scored seventeen times:
 13. After candidates began to be placed at their highest point instead of their footprint's centroid, chosen on the tuning sites of the Welsh and Scottish benchmarks (14th scoring). The default rows below are from this scoring; the other rows were measured before it ([details](#candidates-placed-at-their-highest-point)).
 14. After steep-faced tops were ranked lower, chosen on the tuning sites of all benchmarks (15th scoring), and again after a floor was added to that demotion when the French tumuli showed its cost (16th scoring). Measured before the likeness ranking ([details](#steep-faced-knolls)).
 15. After the ranking began to multiply height by a fitted likeness of being a mound, fitted and checked on the tuning sites of all benchmarks (17th scoring). The default rows below are from it; the other rows were measured before it ([details](#likeness-of-being-a-mound)).
+16. After the likeness became gradient-boosted trees over the detector's measurements and the terrain around each top, with planted mounds added to its training, chosen on the tuning sites of all benchmarks (18th scoring; [details](#learned-likeness)). Measured after the rows below.
 
 No setting was chosen by looking at test-site results.
 
@@ -453,6 +454,8 @@ Adopted. Every benchmark gained except the French spot-check, whose sample is sm
 
 ## Likeness of being a mound
 
+*Since replaced by [a learned likeness](#learned-likeness); this section records how the first version was chosen and measured.*
+
 Ranking by height puts the tallest rises first, and on rocky or rolling ground most of them are natural: on the Norwegian tuning sites the top candidates have a median footprint of 150 m² and stand about 2 m, while the registered mounds that are detected but ranked too low are 0.5 m high and 18 m² across. Height alone cannot put a 0.5 m mound above a 2 m knoll. The detector already measures several things that tell them apart, so the score is now multiplied by a **likeness** of being a mound (0–1): a logistic regression on nine of the candidate's measurements (`mounds.likeness_terms`):
 
 | Term | Coefficient | Reading |
@@ -512,6 +515,43 @@ Adopted, and the test sites were scored once (US 17th, Dutch 8th, Scottish 6th, 
 Chance is unchanged. Over the five mapped benchmarks the top 25 candidates per km² find 603 instead of 582 of 1,114 mounds, and the planted mounds of both kinds gain on the test sites. The Scottish test sites lose one or two at 10 and 25 per km², the French spot-check two at 25, and the top 25 per km² at the US test sites put five more candidates on mapped roads and buildings (19 instead of 14 of 229; random 15%). By recorded height on the Norwegian test sites (top 25 per km²): under 0.5 m 6 → 5 of 53; 0.5–1 m 17 → 21 of 95; 1–2 m 31 → 33 of 103; 2 m and over 12 → 14 of 22; not recorded 38 → 37 of 173.
 
 Precision floors, test sites, at 10 / 25 / 50 per km²: Dutch 41 / 26 / 15% → 50 / 28 / 17%; Scottish 33 / 20 / 13% → 33 / 20 / 13%; Welsh 28 / 15 / 10% → 30 / 16 / 10%; Norwegian 11 / 8 / 5% → 12 / 8 / 5%. `likeness` is exported for every candidate; `--rank-by-height` ranks without it.
+
+## Learned likeness
+
+The logistic likeness above reads nine numbers. Two experiments showed what more could be had. Gradient-boosted trees on the same nine numbers gained little (the limit was what the model saw, not the model). Describing the terrain around each top as well gained more: how far the ground has fallen below the top in each 1 m ring out to 20 m, how evenly it falls in eight directions, how uneven the rings are, and the slope and roughness of the ground around, all about a plane fitted 20–30 m out (`likeness.context_features`; [METHODS.md](METHODS.md#scoring) lists them). A small neural network on 25 m and 33 m terrain patches around each top did no better than the trees on these descriptors, and a combination of the two no better than either, so the trees were kept: they need only numpy at run time.
+
+Fitted on the tuning sites of four benchmarks and used to rank the fifth (top 10 / 25 / 50 candidates per km², tuning sites):
+
+| Held-out benchmark | Without likeness | Logistic likeness | Trees on registers only | Trees with planted mounds (adopted) |
+|---|---|---|---|---|
+| US (97 mounds) | 41 / 59 / 67 | 43 / 55 / 67 | 44 / 60 / 68 | 43 / 58 / 68 |
+| Dutch (98) | 76 / 88 / 93 | 80 / 92 / 95 | 81 / 91 / 96 | 86 / 91 / 96 |
+| Scottish (200) | 118 / 145 / 161 | 122 / 147 / 163 | 130 / 148 / 164 | 126 / 149 / 164 |
+| Welsh (320) | 160 / 202 / 230 | 182 / 215 / 237 | 187 / 224 / 238 | 182 / 212 / 237 |
+| Norwegian (597) | 83 / 149 / 207 | 85 / 160 / 225 | 93 / 178 / 246 | 104 / 176 / 238 |
+| Sum (1,312) | 478 / 643 / 758 | 512 / 669 / 787 | 535 / 701 / 812 | 541 / 686 / 803 |
+| Planted round mounds, top 25 per km² (277, US tuning sites) | 97 | 114 | 89 | 126 |
+| Planted linear mounds, top 25 per km² (250) | 36 | 31 | 36 | 51 |
+
+**Trees on the registers alone cost small mounds.** They put planted round mounds 0.4–1.2 m high and 8–16 m across lower than the logistic model did (89 instead of 114 of 277), with a likeness of 0.01–0.05 for clean domes on level ground. The main reason is retention: smoothed at 2.5 m, these small mounds keep about half their relief, the registered mounds 0.7, and on register ground most small round bumps are vegetation, rocks or noise. Dropping footprint area and measuring the profile relative to the candidate's height did not help (86–89). Small mounds matter (Maya house mounds are this size), so mounds of the planted benchmark were planted into the tuning DTMs of the Dutch, Scottish, Welsh and Norwegian benchmarks (about 10,000; none on US sites, where the planted benchmark measures the result), and the candidate found on each was added to the training data as a mound, all of them together weighing 0.1 of one benchmark (0.05, 0.1, 0.15, 0.25, 0.5 and 1 were compared; more weight costs the registers, less helps small mounds less). The planted mounds are the same shape as those the benchmark plants, so the planted rows above and below measure partly what was trained: they show that small, clean mounds are no longer pushed down, not how much real small mounds gain.
+
+On the tuning sites with the adopted model, nothing that it was not fitted on got worse: French tumuli (not used in the fit) 8 / 11 / 12 → 8 / 11 / 14 of 23; planted mounds 114 → 124 round and 31 → 53 linear; top candidates on a scheduled monument (precision floor, 10 / 25 / 50 per km²) Scottish 31 / 20 / 13% → 38 / 22 / 14%, Welsh 29 / 17 / 11% → 35 / 19 / 12%; top candidates on US roads and buildings 1 / 2 / 7 → 0 / 2 / 11 (random 5–6%). The default output is unchanged everywhere, since only the order changes.
+
+Adopted, and the test sites were scored once (US 18th, Dutch 9th, Scottish 7th, Welsh 5th, Norwegian 4th and French 6th scoring), top 10 / 25 / 50 candidates per km²:
+
+| Benchmark (default output's candidates) | Logistic likeness | Learned likeness | Chance |
+|---|---|---|---|
+| US test (429) | 33 / 50 / 59 of 80 | 37 / 52 / 59 | 2 / 5 / 10% |
+| US test, footprint rule | 41 / 53 / 62 of 80 | 40 / 55 / 62 | 3 / 7 / 11% |
+| Dutch test (1,486) | 60 / 69 / 73 of 77 | 67 / 69 / 73 | 3 / 6 / 11% |
+| Scottish test (2,632) | 116 / 143 / 159 of 188 | 132 / 143 / 159 | 3 / 7 / 11% |
+| Welsh test (3,713) | 206 / 231 / 243 of 323 | 208 / 234 / 243 | 2 / 4 / 8% |
+| Norwegian test (9,203) | 75 / 110 / 137 of 446 | 85 / 119 / 158 | 1 / 2 / 4% |
+| French test (515) | 12 / 13 / 16 of 24 | 14 / 15 / 16 | 2 / 5 / 8% |
+| Planted round mounds, test sites, top 25 per km² | 175 of 365 | 197 | — |
+| Planted linear mounds, test sites, top 25 per km² | 48 of 341 | 93 | — |
+
+Over the five mapped benchmarks the top candidates find 529 / 617 / 692 instead of 490 / 603 / 671 of 1,114 mounds at 10 / 25 / 50 per km², and no benchmark loses at any budget (the US footprint rule loses one at 10 per km²). The top 25 per km² at the US test sites put fewer candidates on mapped roads and buildings: 12 instead of 19 of 229 (random 15%). By recorded height on the Norwegian test sites (top 25 per km²): under 0.5 m 5 → 3 of 53; 0.5–1 m 21 → 26 of 95; 1–2 m 33 → 38 of 103; 2 m and over 14 → 14 of 22; not recorded 37 → 38 of 173.
 
 ## French tumuli (spot-check)
 

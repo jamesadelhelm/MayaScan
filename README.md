@@ -21,7 +21,7 @@ LiDAR is revealing earthworks under forest and farmland, from Maya platforms to 
 - **One command per area:** a bounding box downloads USGS 3DEP ground points in the US, or the national bare-earth DTM in the Netherlands (AHN), France (IGN LiDAR HD), Scotland, Wales and Norway; or bring your own LAZ/LAS files, tile folders or DTM rasters
 - **Large areas:** big boxes and tile deliveries are processed in overlapping tiles and merged into one candidate list, report and seamless mosaics
 - **Mound detection:** summits measured by prominence (how far the ground drops before higher ground), plus dome and straight-ridge fits for round and linear mounds on slopes
-- **Ranking for review:** height × a likeness of being a mound fitted on five benchmarks, with road and levee humps and steep bedrock knolls moved down
+- **Ranking for review:** height × a learned likeness of being a mound (trees over its shape and the terrain around it, fitted on five benchmarks), with road and levee humps and steep bedrock knolls moved down
 - **Terrain views:** hillshade, 16-direction hillshade, slope, sky-view factor and openness as GeoTIFFs
 - **Review and answer keys:** a review screen that records verdicts (also editable in QGIS), and a tool to map an area's structures blind and score any run against them
 - **GIS outputs:** a styled QGIS project, GeoPackage, GeoTIFF, GeoJSON, KML, CSV and an interactive HTML report; a QGIS Processing plugin
@@ -81,13 +81,13 @@ Every benchmark scores held-out sites that were not used to design or tune the d
 
 | Held-out sites | Answer key | Top 10 / km² | Top 25 / km² | Default output | On a known monument, top 10 / km² |
 |---|---|---|---|---|---|
-| US, 14 sites, 80 mounds | OpenStreetMap | 41% (chance 2%) | 62% (5%) | 70% (10%) | — |
+| US, 14 sites, 80 mounds | OpenStreetMap | 46% (chance 2%) | 65% (5%) | 70% (10%) | — |
 | US fresh, 86 sites, 97 mounds | OpenStreetMap | 66% (3%) | 73% (6%) | 77% (10%) | — |
-| Netherlands, 55 sites, 77 barrows | National monument register | 78% (3%) | 90% (6%) | 96% (21%) | ≥ 50% (random 3%) |
-| Scotland, 158 sites, 188 cairns and barrows | Scheduled monuments | 62% (3%) | 76% (7%) | 85% (17%) | ≥ 33% (random 2%) |
+| Netherlands, 55 sites, 77 barrows | National monument register | 87% (3%) | 90% (6%) | 96% (21%) | ≥ 56% (random 3%) |
+| Scotland, 158 sites, 188 cairns and barrows | Scheduled monuments | 70% (3%) | 76% (7%) | 85% (17%) | ≥ 37% (random 2%) |
 | Wales, 270 sites, 323 barrows and cairns | Scheduled monuments | 64% (2%) | 72% (4%) | 75% (10%) | ≥ 30% (random 1%) |
-| France (spot-check), 21 sites, 24 tumuli | Historic monuments (points of unstated precision) | 50% (2%) | 54% (5%) | 67% (19%) | — |
-| Norway, 122 sites, 446 burial mounds and cairns | Riksantikvaren's register | 17% (1%) | 25% (2%) | 52% (12%) | ≥ 12% (random 1%) |
+| France (spot-check), 21 sites, 24 tumuli | Historic monuments (points of unstated precision) | 58% (2%) | 62% (5%) | 67% (19%) | — |
+| Norway, 122 sites, 446 burial mounds and cairns | Riksantikvaren's register | 19% (1%) | 27% (2%) | 52% (12%) | ≥ 14% (random 1%) |
 
 - **The last column** is a floor on precision: the share of top candidates lying on any registered barrow or cairn. Unregistered mounds count against it, and many top "false positives" in the Netherlands look like real unregistered barrows.
 - **The US benchmark** uses mounds mapped in OpenStreetMap at 27 sites in 12 states, split into tuning and test sites before any detector was designed; the default output holds about 47 candidates per km², of which about one in eight is a mapped mound. The fresh sites were scored once, with release 0.4.0.
