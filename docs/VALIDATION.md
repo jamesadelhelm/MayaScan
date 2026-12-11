@@ -314,6 +314,18 @@ The DEM finds the same mounds at the top of the list but reports 70% more candid
 
 So for ranking, point clouds are better input than the DEM made from them. A DEM still finds most mapped mounds at the default output; review it further down the list, or with a higher `--mound-min-prominence`.
 
+## DTM resolution
+
+The detector was designed and tuned on 1 m DTMs. The tuning sites' ground points were also gridded at 0.5 m and 2 m (default settings otherwise):
+
+| Resolution (tuning sites) | Mapped, 10 / 25 / 50 per km² | Default output |
+|---|---|---|
+| 0.5 m | 37 / 50 / 61 of 96 (chance 3 / 6 / 11%) | 58/96 (chance 11%), 398 candidates |
+| **1 m (default)** | **40 / 58 / 66 of 97 (chance 3 / 6 / 11%)** | **62/97 (chance 11%), 389 candidates** |
+| 2 m | 39 / 48 / 59 of 97 (chance 3 / 6 / 12%) | 58/97 (chance 11%), 387 candidates |
+
+Finer is not better: at 0.5 m a cell holds a quarter of the points, so the lowest point per cell is noisier, and the smoothing and fit windows (set in metres) see more of that noise. At 2 m small mounds lose their shape. The command line prints a note when another resolution is asked for. DTM rasters finer than 1 m are averaged to 1 m; coarser ones keep their own resolution, with a warning.
+
 ## Point classes
 
 The benchmark downloads USGS-classified ground points only. A delivered LAZ file usually holds every class: ground, vegetation, buildings, water, noise. Until December 2026 MayaScan gridded a local file from the lowest of all its points unless `--try-smrf` was given. To measure what that did, the tuning sites were downloaded with every class except noise and gridded three ways (default settings otherwise):

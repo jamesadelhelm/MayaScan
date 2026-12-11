@@ -4,6 +4,7 @@ from __future__ import annotations
 import argparse
 import sys
 from pathlib import Path
+from typing import Optional
 
 from mayascan import __version__
 from mayascan.argtypes import (
@@ -154,7 +155,11 @@ def build_parser() -> argparse.ArgumentParser:
     )
     fetch.add_argument("--cache-dir", default=None, help="Where downloads are kept (default ~/.cache/mayascan)")
 
-    ap.add_argument("--resolution-m", type=arg_positive_float, default=None, help="DTM raster resolution in meters (default 1.0)")
+    ap.add_argument(
+        "--resolution-m", type=arg_positive_float, default=None,
+        help="DTM resolution in meters (default 1.0, which the detector was tuned for: on the benchmark 0.5 m and 2 m "
+        "both found fewer mounds, even from dense points)",
+    )
     ap.add_argument(
         "--try-smrf", action="store_true",
         help="Classify ground with PDAL SMRF before building the DTM. For files without a ground class; a classified file "
@@ -311,6 +316,15 @@ def build_parser() -> argparse.ArgumentParser:
     return ap
 
 
+def resolution_note(res_m: float) -> Optional[str]:
+    """A warning for a DTM resolution other than the 1 m the detector was tuned and measured at, else None."""
+    if abs(res_m - 1.0) < 1e-9:
+        return None
+    return (f"the detector was tuned on 1 m DTMs. Gridded at 0.5 m or 2 m, the benchmark's top 25 candidates per km² "
+            f"found 50 and 48 of 97 mapped mounds, against 58 at 1 m (docs/VALIDATION.md#dtm-resolution). "
+            f"--resolution-m {res_m:g} is used as asked.")
+
+
 def params_from_args(args: argparse.Namespace) -> Params:
     params = Params()
     for dest, field in _OVERRIDES.items():
@@ -443,6 +457,9 @@ def main(argv: list[str] | None = None) -> None:
         print(f"Run name sanitized: '{args.name}' -> '{run_name}'", file=sys.stderr)
 
     params = params_from_args(args)
+    note = resolution_note(params.dtm_resolution_m)
+    if note:
+        print(f"Note: {note}", file=sys.stderr)
     if args.resume and args.overwrite:
         ap.error("--resume keeps the run folder and --overwrite deletes it; use one.")
     jobs = args.jobs or default_jobs()

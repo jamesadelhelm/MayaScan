@@ -120,3 +120,10 @@ def test_cli_explains_how_to_install_pdal(monkeypatch, capsys):
     with pytest.raises(SystemExit):
         cli.main(["--version"])
     assert __version__ in capsys.readouterr().out
+
+
+def test_a_resolution_other_than_1_m_comes_with_a_note():
+    from mayascan.cli import resolution_note
+
+    assert resolution_note(1.0) is None
+    assert "tuned on 1 m" in resolution_note(0.5) and "0.5" in resolution_note(0.5)
