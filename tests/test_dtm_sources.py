@@ -246,3 +246,54 @@ def test_wales_is_chosen_in_wales_and_the_newest_tile_of_a_square_is_used(tmp_pa
     before = len(calls)
     dtm_sources.fetch_wales(brecon, tmp_path)
     assert len(calls) == before  # catalogue and tiles come from the cache
+
+
+def test_norway_is_chosen_where_kartverket_names_a_municipality(monkeypatch):
+    asked = []
+
+    def lookup(lon, lat):
+        asked.append((lon, lat))
+        return lon < 11.5  # Norway west of the border here, Sweden east of it
+
+    monkeypatch.setattr(dtm_sources, "in_norway", lookup)
+    assert dtm_sources.detect_source(BBox(10.46, 59.38, 10.48, 59.39)) == "norway"  # Borre
+    assert dtm_sources.detect_source(BBox(18.05, 59.32, 18.07, 59.34)) == "3dep"  # Stockholm: no source
+    assert dtm_sources.detect_source(BBox(-90.07, 38.65, -90.05, 38.67)) == "3dep"
+    assert len(asked) == 2  # only boxes in the Nordic rectangle are looked up
+
+
+def test_the_municipality_lookup_answers_no_outside_norway(monkeypatch):
+    import urllib.error
+
+    def urlopen(req, timeout=None):
+        if "nord=59.33" in req.full_url:
+            raise urllib.error.HTTPError(req.full_url, 404, "Not Found", {}, None)
+        return io.BytesIO(json.dumps({"kommunenummer": "3901", "kommunenavn": "Horten"}).encode())
+
+    monkeypatch.setattr(dtm_sources.urllib.request, "urlopen", urlopen)
+    assert dtm_sources.in_norway(10.47, 59.38) is True
+    assert dtm_sources.in_norway(18.06, 59.33) is False
+
+
+def test_norwegian_pieces_mark_the_services_zero_fill_as_nodata(tmp_path, monkeypatch):
+    borre = BBox(10.462, 59.378, 10.468, 59.381)
+
+    def wcs(url, *a, **k):  # the service fills ground beyond its data (sea, Sweden) with 0 and sets no nodata
+        q = dict(p.split("=", 1) for p in url.split("?", 1)[1].split("&"))
+        x0, y0, x1, y1 = map(float, q["bbox"].split("%2C"))
+        w, h = int(q["width"]), int(q["height"])
+        z = np.full((h, w), 25.0, "float32")
+        z[:, :100] = 0.0
+        with rasterio.MemoryFile() as mem:
+            with mem.open(driver="GTiff", width=w, height=h, count=1, dtype="float32", crs="EPSG:25833",
+                          transform=from_origin(x0, y1, 1.0, 1.0)) as dst:
+                dst.write(z, 1)
+            return mem.read()
+
+    monkeypatch.setattr(dtm_sources, "_get", wcs)
+    got = dtm_sources.fetch_norway(borre, tmp_path)
+    assert got.epsg == 25833 and got.files and "CC BY 4.0" in got.metadata["licence"]
+    with rasterio.open(got.files[0]) as src:
+        a = src.read(1, masked=True)
+        assert src.crs.to_epsg() == 25833 and src.res == (1.0, 1.0) and src.width == 1000
+        assert a.mask[:, :100].all() and not a.mask[:, 100:].any()

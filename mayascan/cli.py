@@ -107,7 +107,8 @@ def build_parser() -> argparse.ArgumentParser:
             "  mayascan --bbox 5.760,52.040,5.790,52.060 --name veluwe          (AHN, the Netherlands)\n"
             "  mayascan --bbox 1.000,44.000,1.012,44.008 --name quercy           (IGN LiDAR HD, France)\n"
             "  mayascan --bbox -3.420,51.860,-3.405,51.870 --name brecon         (Welsh Government LiDAR)\n"
-            "  mayascan --bbox -3.640,57.560,-3.600,57.580 --name moray          (Scottish public-sector LiDAR)"
+            "  mayascan --bbox -3.640,57.560,-3.600,57.580 --name moray          (Scottish public-sector LiDAR)\n"
+            "  mayascan --bbox 10.462,59.378,10.478,59.388 --name borre          (Kartverket height model, Norway)"
         ),
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
@@ -128,7 +129,7 @@ def build_parser() -> argparse.ArgumentParser:
         type=arg_bbox,
         help="Area to download instead of a file: min_lon,min_lat,max_lon,max_lat (WGS84). USGS 3DEP point clouds "
         "in the United States, the AHN DTM in the Netherlands, IGN's LiDAR HD DTM in France, and the Scottish "
-        "and Welsh public-sector LiDAR DTMs in Scotland and Wales (see --source)",
+        "and Welsh public-sector LiDAR DTMs in Scotland and Wales, and Kartverket's 1 m DTM in Norway (see --source)",
     )
     ap.add_argument("--name", help="Run name (folder under runs/); required unless --list-datasets")
     ap.add_argument("--runs-dir", default="runs", help="Runs base directory")
@@ -139,8 +140,8 @@ def build_parser() -> argparse.ArgumentParser:
         "--source", choices=("auto",) + SOURCES, default="auto",
         help="Where --bbox data comes from: auto (by location, the default), 3dep (USGS point clouds, United States), "
         "ahn (AHN 0.5 m DTM, the Netherlands, CC0), france (IGN LiDAR HD 0.5 m DTM, Licence Ouverte 2.0) "
-        "scotland (Scottish public-sector LiDAR DTMs) or wales (Welsh Government LiDAR 1 m DTM), both Open "
-        "Government Licence v3.0",
+        "scotland (Scottish public-sector LiDAR DTMs), wales (Welsh Government LiDAR 1 m DTM), both Open "
+        "Government Licence v3.0, or norway (Kartverket's 1 m DTM, CC BY 4.0)",
     )
     fetch.add_argument("--list-datasets", action="store_true", help="List 3DEP datasets covering --bbox and exit")
     fetch.add_argument("--dataset", default=None, help="3DEP dataset name to use (default: best coverage, newest)")

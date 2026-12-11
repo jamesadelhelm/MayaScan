@@ -1,8 +1,8 @@
 """Open national DTMs for a bounding box outside the United States.
 
-``--bbox`` downloads USGS 3DEP point clouds in the United States. In the Netherlands and Scotland the
-national LiDAR is published as bare-earth DTMs, so for a box there MayaScan downloads those instead
-and runs on them as on any DTM raster:
+``--bbox`` downloads USGS 3DEP point clouds in the United States. In the Netherlands, France, Scotland,
+Wales and Norway the national LiDAR is published as bare-earth DTMs, so for a box there MayaScan
+downloads those instead and runs on them as on any DTM raster:
 
 - **ahn**: Actueel Hoogtebestand Nederland (AHN), the 0.5 m DTM from PDOK's coverage service, in 1 km
   pieces (CC0).
@@ -13,8 +13,11 @@ and runs on them as on any DTM raster:
 - **scotland**: the Scottish Remote Sensing Portal's DTMs (0.25-1 m cloud-optimised GeoTIFFs in a
   public AWS bucket, Open Government Licence v3.0), newest survey first; only the part of each tile
   inside the box is read.
+- **norway**: Kartverket's national height model, the 1 m DTM from its coverage service, in 1 km pieces
+  (CC BY 4.0). Whether a box is in Norway is asked of Kartverket's municipality lookup.
 
-Downloads are cached under ``<cache>/ahn``, ``<cache>/france``, ``<cache>/wales`` and ``<cache>/scotland``.
+Downloads are cached under ``<cache>/ahn``, ``<cache>/france``, ``<cache>/wales``, ``<cache>/scotland`` and
+``<cache>/norway``.
 """
 from __future__ import annotations
 
@@ -35,7 +38,7 @@ from mayascan.threedep import BBox
 
 LOG = logging.getLogger("maya_scan")
 USER_AGENT = {"User-Agent": "mayascan"}
-SOURCES = ("3dep", "ahn", "france", "scotland", "wales")
+SOURCES = ("3dep", "ahn", "france", "scotland", "wales", "norway")
 DOWNLOAD_THREADS = 4  # pieces fetched at once: faster, and still light on the public services
 
 AHN_WCS = "https://service.pdok.nl/rws/ahn/wcs/v1_0"
@@ -69,6 +72,13 @@ WALES_EPSG = 27700
 WALES_LICENCE = ("Welsh Government LiDAR 2020-2023 (DataMapWales), "
                  "contains public sector information licensed under the Open Government Licence v3.0")
 _WALES_LONLAT = (-5.6, 51.3, -2.6, 53.5)
+NORWAY_WCS = "https://wcs.geonorge.no/skwms1/wcs.hoyde-dtm-nhm-25833"
+NORWAY_COVERAGE = "nhm_dtm_topo_25833"
+NORWAY_EPSG = 25833  # ETRS89 / UTM zone 33N, the national height model's grid across all of Norway
+NORWAY_PIECE_M = 1000
+NORWAY_LICENCE = "Kartverket, Nasjonal høydemodell DTM 1 m (hoydedata.no), CC BY 4.0"
+NORWAY_LOOKUP = "https://ws.geonorge.no/kommuneinfo/v1/punkt"
+_NORWAY_LONLAT = (4.0, 57.9, 31.3, 71.3)  # also holds Sweden and Finland: in_norway() decides
 _GRID_LETTERS = "ABCDEFGHJKLMNOPQRSTUVWXYZ"
 _GDAL_ENV = dict(GDAL_DISABLE_READDIR_ON_OPEN="EMPTY_DIR", GDAL_HTTP_USERAGENT=USER_AGENT["User-Agent"],
                  GDAL_HTTP_MAX_RETRY="4", GDAL_HTTP_RETRY_DELAY="10", CPL_VSIL_CURL_ALLOWED_EXTENSIONS=".tif")
@@ -92,7 +102,8 @@ def _inside(bbox: BBox, lonlat: Rect) -> bool:
 
 
 def detect_source(bbox: BBox) -> str:
-    """The source for a box: ahn in the Netherlands, scotland in Scotland, wales in Wales, france in France, 3dep elsewhere."""
+    """The source for a box: ahn in the Netherlands, scotland in Scotland, wales in Wales, france in France,
+    norway in Norway, 3dep elsewhere."""
     if _inside(bbox, _NL_LONLAT):
         return "ahn"
     if _inside(bbox, _SCOTLAND_LONLAT):
@@ -101,7 +112,26 @@ def detect_source(bbox: BBox) -> str:
         return "wales"
     if _inside(bbox, _FRANCE_LONLAT):
         return "france"
+    if _inside(bbox, _NORWAY_LONLAT) and in_norway(*bbox.center):
+        return "norway"
     return "3dep"
+
+
+def in_norway(lon: float, lat: float) -> bool:
+    """Whether a point lies in a Norwegian municipality (Kartverket's lookup service)."""
+    import urllib.error
+
+    query = urllib.parse.urlencode({"nord": f"{lat:.6f}", "ost": f"{lon:.6f}", "koordsys": 4258})
+    try:
+        with urllib.request.urlopen(urllib.request.Request(f"{NORWAY_LOOKUP}?{query}", headers=USER_AGENT),
+                                    timeout=30) as resp:
+            return bool(json.loads(resp.read()).get("kommunenummer"))
+    except urllib.error.HTTPError as exc:
+        if exc.code == 404:  # no municipality there
+            return False
+        raise RuntimeError(f"Could not check whether the box is in Norway ({exc}); give --source.") from exc
+    except OSError as exc:
+        raise RuntimeError(f"Could not check whether the box is in Norway ({exc}); give --source.") from exc
 
 
 def projected_rect(bbox: BBox, epsg: int, snap_m: float = 1.0) -> Rect:
@@ -437,6 +467,45 @@ def fetch_wales(bbox: BBox, cache_dir: Path) -> Fetched:
     return Fetched(files, WALES_EPSG, rect, meta)
 
 
+# --- Norway ----------------------------------------------------------------------------------
+
+def norway_piece(x0: int, y0: int, x1: int, y1: int) -> bytes:
+    """Kartverket's 1 m DTM for a box in UTM 33N metres, as a compressed GeoTIFF. The service fills the sea
+    and ground beyond Norway with 0, which becomes nodata here, so a border is not read as a cliff."""
+    import numpy as np
+    import rasterio
+
+    w, h = int(round(x1 - x0)), int(round(y1 - y0))
+    query = urllib.parse.urlencode({
+        "service": "WCS", "version": "1.0.0", "request": "GetCoverage", "coverage": NORWAY_COVERAGE,
+        "crs": f"EPSG:{NORWAY_EPSG}", "bbox": f"{x0},{y0},{x1},{y1}", "width": w, "height": h, "format": "GeoTIFF"})
+    data = _get(f"{NORWAY_WCS}?{query}")
+    if data[:4] not in (b"II*\x00", b"MM\x00*"):
+        raise RuntimeError(f"Kartverket's service returned no GeoTIFF: {data[:200]!r}")
+    with rasterio.MemoryFile(data) as mem, mem.open() as src:
+        z = src.read(1).astype("float32")
+        transform = src.transform
+    nodata = -9999.0
+    z = np.where(np.isfinite(z) & (z != 0.0), z, nodata).astype("float32")
+    profile = dict(driver="GTiff", width=w, height=h, count=1, dtype="float32", crs=f"EPSG:{NORWAY_EPSG}",
+                   transform=transform, nodata=nodata, compress="deflate", predictor=3, tiled=True)
+    with rasterio.MemoryFile() as out:
+        with out.open(**profile) as dst:
+            dst.write(z, 1)
+        return out.read()
+
+
+def fetch_norway(bbox: BBox, cache_dir: Path) -> Fetched:
+    """The 1 km pieces of Norway's national 1 m DTM covering the box (cached)."""
+    rect = projected_rect(bbox, NORWAY_EPSG)
+    files = _fetch_pieces(rect, NORWAY_PIECE_M, cache_dir / "norway" / "dtm1", "nhm_dtm1", lambda *b: norway_piece(*b))
+    if not files:
+        raise RuntimeError(f"Kartverket's height model has no land in {bbox.as_text()}: it covers Norway only.")
+    meta = {"source": "norway", "service": NORWAY_WCS, "coverage": NORWAY_COVERAGE, "pieces": len(files),
+            "bbox": bbox.as_text(), "licence": NORWAY_LICENCE}
+    return Fetched(files, NORWAY_EPSG, rect, meta)
+
+
 # --- Choice ---------------------------------------------------------------------------------------
 
 def fetch(source: str, bbox: BBox, cache_dir: Path) -> Fetched:
@@ -448,6 +517,8 @@ def fetch(source: str, bbox: BBox, cache_dir: Path) -> Fetched:
         return fetch_scotland(bbox, cache_dir)
     if source == "wales":
         return fetch_wales(bbox, cache_dir)
+    if source == "norway":
+        return fetch_norway(bbox, cache_dir)
     raise ValueError(f"No DTM download for source {source!r}")
 
 
