@@ -301,6 +301,33 @@ A dome fitted to a 2 m spike 3 m across can fit as well as one fitted to a mound
 
 The Dutch tuning barrow that drops out was counted by luck: a 2.2 m spike 4 m in radius, 34 m from the centre of a large protected area (2,260 m²) and still within the counting radius. The barrow itself ranks just past its site's budget.
 
+## Scottish cairns and barrows
+
+`benchmarks/scot_cairns.py` is a third check, on upland and moorland ground unlike the US and Dutch sites, with open data only:
+
+- **Answer key:** scheduled monuments (Historic Environment Scotland, Open Government Licence) whose title names one cairn or barrow as the whole monument: "Glack, cairn 245m WNW of", "Hillhead, long cairn 320m SW of …", "Skelpick Lodge, chambered cairn 400m ENE of". Ring cairns and square barrows (rings and ditches, often seen only as cropmarks), cemeteries, plural cairns and titles that name other features ("fort & cairn") are left out: 918 monuments. Each is scored at its polygon's centroid with the rule for outlines: found if a candidate lies within the polygon's equivalent radius plus 10 m.
+- **Sites:** grouped as in the other benchmarks (within 800 m), boxes padded by 200 m, alternately tuning and test. 557 sites have a LiDAR tile by name; many tiles hold only part of their grid square, and some boxes hold water or no ground, so 165 tuning and 158 test sites have data.
+- **Terrain:** the Scottish Remote Sensing Portal's DTMs (public AWS bucket, Open Government Licence), newest survey first (the national programme, then phases 6 to 1, then local surveys), 0.25–1 m, read only around each site and averaged to 1 m by MayaScan's raster input, small gaps filled ([Small gaps in raster DTMs](#small-gaps-in-raster-dtms)).
+- **Precision floor:** top candidates within 10 m of any scheduled monument whose title names a cairn, barrow, tumulus, mound or motte (1,922 monuments, each taken as a disc of its polygon's area; the monument file's centroid and area are read, not its outline). Cairns that are not scheduled, clearance cairns, knolls and outcrops still count against it.
+
+Many scheduled cairns are robbed, spread or overgrown, and many stand on slopes and in rough moorland: a harder case than Dutch heath. Both halves were scored once with the detector as it stood when the benchmark was added (steep domes dropped, small raster gaps filled), before any change was made for them:
+
+| Scottish cairns and barrows | Top 10 / km² | Top 25 / km² | Top 50 / km² | Default output |
+|---|---|---|---|---|
+| Tuning sites (165 sites, 200 monuments, 37.0 km²) | 108/200 = 54% (chance 3%) | 135/200 = 68% (chance 6%) | 156/200 = 78% (chance 11%) | 159/200 = 80% (chance 15%), 3,016 candidates |
+| Test sites (158 sites, 188 monuments, 34.1 km²) | 107/188 = 57% (chance 3%) | 133/188 = 71% (chance 7%) | 146/188 = 78% (chance 11%) | 149/188 = 79% (chance 17%), 2,632 candidates |
+| Original LRM detector, test sites | 54/188 = 29% (chance 3%) | 76/188 = 40% (chance 5%) | 90/188 = 48% (chance 7%) | 91/188 = 48% (chance 8%), 1,076 candidates |
+
+Under the footprint rule the test sites give 121 / 147 / 159 of 188 (chance 5 / 8 / 13%).
+
+| Top candidates on a mound monument | Top 10 / km² | Top 25 / km² | Top 50 / km² |
+|---|---|---|---|
+| Tuning sites | 114/415 = 27% (random 2%) | 163/902 = 18% (random 2%) | 207/1702 = 12% (random 2%) |
+| Test sites | 117/389 = 30% (random 2%) | 156/834 = 19% (random 2%) | 191/1568 = 12% (random 2%) |
+| Original LRM detector, test sites | 58/344 = 17% (random 2%) | 87/660 = 13% (random 2%) | 110/963 = 11% (random 2%) |
+
+The misses on the tuning sites (65 at 25 per km²) are mostly cairns that are found but ranked lower (30–70 per km²): low spread cairns, cairns on slopes, and robbed cairns whose centre was dug out, leaving a ring of stones around a hollow, which the dome does not fit. About a third have no candidate: cairns under forestry ploughing or on broken ground, and a few whose polygon centre lies off the cairn.
+
 ## Mounds on slopes
 
 Prominence is measured against the saddle on the uphill side, so it shrinks on slopes: a 1 m mound 10 m across keeps 0.65 m on a 2% grade and 0.3 m on 6%, and on steeper ground a small mound is not a summit at all. The dome fit was added for these mounds (see [METHODS.md](METHODS.md)). Few mapped mounds sit on slopes, so the US benchmark cannot measure it. `benchmarks/slope_mounds.py` does instead:

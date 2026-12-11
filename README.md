@@ -189,6 +189,8 @@ On the tuning sites the default output finds 62 of 97 (64%, chance 11%). The tes
 
 **Dutch barrows** ([details](docs/VALIDATION.md#dutch-barrows)): a second, independent check in another country, on other LiDAR (AHN), against the national register of protected monuments instead of OpenStreetMap. On the held-out half (55 sites, 77 single-barrow monuments), the current detector finds 63 (82%, chance 6%) in its top 25 candidates per km² and 74 (96%, chance 21%) in its default output, which is dense on heath and dune ground (about 108 candidates per km²). Because barrows outside the register count against it, precision has only a floor: at 10 candidates per km², 42% of candidates on the tuning sites and 38% on the test sites lie on a registered barrow monument, against 3% for random ones.
 
+**Scottish cairns and barrows** ([details](docs/VALIDATION.md#scottish-cairns-and-barrows)): a third check, on upland and moorland ground, against Historic Environment Scotland's scheduled monuments on the open Scottish LiDAR. On the held-out half (158 sites, 188 single cairns and barrows) the detector finds 133 (71%, chance 7%) in its top 25 candidates per km² and 149 (79%, chance 17%) in its default output; the original LRM detector found 76 (40%). At 10 candidates per km², at least 30% of candidates lie on a scheduled cairn, barrow or mound, against 2% for random ones.
+
 **Mounds on slopes** ([details](docs/VALIDATION.md#mounds-on-slopes)): few mapped mounds sit on slopes, so synthetic mounds 8–16 m across were planted into the real DTMs of the tuning sites. Share found in the default output:
 
 | Slope | 0–3% | 3–7% | 7–12% | 12–20% | 20–35% |
