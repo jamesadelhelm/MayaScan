@@ -7,7 +7,7 @@ MayaScan finds and ranks candidate mounds and earthworks in airborne LiDAR (poin
 - `webapp/`: Streamlit app (`streamlit run app.py`).
 - `qgis_plugin/mayascan_qgis/`: QGIS Processing plugin that runs the `mayascan` command (`scripts/build_qgis_plugin.py` zips it).
 - `scripts/land_pr.sh`: lands a green pull request.
-- `benchmarks/`: `us_mounds.py` (27 US sites, OSM truth, tune/test split, plus 87 fresh sites), `nl_barrows.py` (175 Dutch register barrows on AHN, tune/test), `scot_cairns.py` (918 Scottish scheduled cairns and barrows on open LiDAR, tune/test), `fr_tumuli.py` (70 French register tumuli on IGN LiDAR HD, a spot-check with imprecise points), `wales_barrows.py` (643 Cadw scheduled round barrows and cairns on Welsh Government LiDAR, tune/test), `no_gravhauger.py` (Norwegian register burial mounds and cairns on Kartverket's DTM, a 1-in-30 sample of groups, tune/test, recall by recorded height), `slope_mounds.py` (planted mounds), `run_synthetic.py`.
+- `benchmarks/`: `us_mounds.py` (27 US sites, OSM truth, tune/test split, plus 87 fresh sites), `nl_barrows.py` (175 Dutch register barrows on AHN, tune/test), `scot_cairns.py` (918 Scottish scheduled cairns and barrows on open LiDAR, tune/test), `fr_tumuli.py` (70 French register tumuli on IGN LiDAR HD, a spot-check with imprecise points), `wales_barrows.py` (643 Cadw scheduled round barrows and cairns on Welsh Government LiDAR, tune/test), `no_gravhauger.py` (Norwegian register burial mounds and cairns on Kartverket's DTM, a 1-in-30 sample of groups, tune/test, recall by recorded height), `slope_mounds.py` (planted mounds), `fit_likeness.py` (refits the ranking's likeness model on the tuning sites), `run_synthetic.py`.
 - `docs/VALIDATION.md`: every published number and how it was measured. `CONTRIBUTING.md`: workflow and releases.
 
 ## Commands
@@ -29,6 +29,7 @@ MayaScan finds and ranks candidate mounds and earthworks in airborne LiDAR (poin
 - OSM truth is incomplete (Cahokia maps about 30 of its mounds), so "false positives" include real unmapped mounds. Look at the cutouts before trusting a precision number.
 - Never use the public Belize tiles as a demo or benchmark: they are height-normalized and hold no terrain.
 - Record rejected ideas and why in VALIDATION.md so they are not retried blindly.
+- The ranking's likeness model (`LIKENESS_COEF` in `mounds.py`) is fitted on the tuning sites by `benchmarks/fit_likeness.py`. After changing anything it measures, delete `~/.cache/mayascan/likeness/` and refit.
 
 ## Done means
 Code, tests, docs and CHANGELOG updated; CI green on Python 3.10–3.14, integration and Docker; numbers in README/VALIDATION match what the code now does; the change is landed and its branch deleted.
