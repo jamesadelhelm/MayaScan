@@ -295,6 +295,7 @@ def _find_mounds_by_lrm(
 def _candidate_from_mound(
     m: Mound, cand_id: int, density: np.ndarray, terrain: Terrain, to_lonlat: Transformer, shape_ranking: bool = False,
     ridge_demotion: bool = True, points: Optional[np.ndarray] = None, steep_demotion: bool = True,
+    likeness: bool = True,
 ) -> Candidate:
     res = float(terrain.res_m)
     regularity = m.regularity(res)
@@ -322,7 +323,7 @@ def _candidate_from_mound(
         peak_offset_ratio=math.hypot(m.peak_row - m.row, m.peak_col - m.col) / math.sqrt(area_px),
         width_m=shape["width_m"],
         height_m=shape["height_m"],
-        score=rank_height(m, ridge_demotion, steep_demotion) * (regularity if shape_ranking else 1.0),
+        score=rank_height(m, ridge_demotion, steep_demotion, likeness) * (regularity if shape_ranking else 1.0),
         lon=float(lon),
         lat=float(lat),
         bbox_px_x0=x0,
@@ -338,6 +339,7 @@ def _candidate_from_mound(
         retention=m.retention,
         through_ridge=m.through_ridge,
         flank_slope=m.flank_slope,
+        likeness=m.likeness,
         linear_m=m.linear_m if m.source == "linear" else None,
         crest_length_m=m.crest_length_m if m.source == "linear" else None,
         point_density=None if points is None else round(float(points[m.peak_row, m.peak_col]), 2),
@@ -358,16 +360,21 @@ def _read_point_density(path: Path, shape: Tuple[int, ...]) -> Optional[np.ndarr
     return a if a.shape == shape else None
 
 
-def _find_mounds_by_prominence(
-    terrain: Terrain, out_dir: Path, to_lonlat: Transformer, params: Params
-) -> Detections:
-    settings = MoundSettings(
+def mound_settings(params: Params) -> MoundSettings:
+    """The prominence detector's settings for these run parameters."""
+    return MoundSettings(
         min_prominence_m=float(params.mound_min_prominence_m),
         min_dome_fit=float(params.mound_dome_fit),
         min_linear_fit=float(params.mound_linear_fit),
         edge_buffer_m=float(params.edge_buffer_m),
         min_retention=float(params.mound_min_retention),
     )
+
+
+def _find_mounds_by_prominence(
+    terrain: Terrain, out_dir: Path, to_lonlat: Transformer, params: Params
+) -> Detections:
+    settings = mound_settings(params)
     mounds = detect_mounds(terrain.dtm, float(terrain.res_m), settings)
     LOG.info(
         "Prominence detector: %d candidates scoring >= %.2f m (%d found only by the dome fit, %d as linear mounds)",
@@ -387,7 +394,8 @@ def _find_mounds_by_prominence(
     points = _read_point_density(out_dir / POINT_DENSITY_TIF, terrain.dtm.shape)
     candidates = [
         _candidate_from_mound(m, i, density, terrain, to_lonlat, bool(params.mound_shape_ranking),
-                              bool(params.mound_ridge_demotion), points, bool(params.mound_steep_demotion))
+                              bool(params.mound_ridge_demotion), points, bool(params.mound_steep_demotion),
+                              bool(params.mound_likeness_ranking))
         for i, m in enumerate(mounds, start=1)
     ]
     candidates.sort(key=lambda c: -c.score)  # stable: equal scores keep relief order

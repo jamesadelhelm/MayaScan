@@ -371,6 +371,7 @@ def params_from_args(args: argparse.Namespace) -> Params:
     if args.rank_by_height:
         params.mound_ridge_demotion = False
         params.mound_steep_demotion = False
+        params.mound_likeness_ranking = False
     if args.no_sparse_fill:
         params.dtm_sparse_fill = False
     return params

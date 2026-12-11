@@ -33,6 +33,7 @@ class Params:
     mound_shape_ranking: bool = False  # True ranks by relief × footprint regularity (--rank-by-shape)
     mound_ridge_demotion: bool = True  # rank candidates on longer ridges (roads, levees) lower; False: --rank-by-height
     mound_steep_demotion: bool = True  # rank steep-faced tops (knolls, boulders) lower; False: --rank-by-height
+    mound_likeness_ranking: bool = True  # rank by height × likeness of being a mound; False: --rank-by-height
 
     # Multi-scale LRM sigmas (pixels)
     lrm_sigmas_small: Tuple[float, ...] = (1.0, 2.0)

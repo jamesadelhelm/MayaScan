@@ -105,6 +105,7 @@ def test_cli_values_reach_params():
     height = build_parser().parse_args(["-i", "x.laz", "--name", "n", "--rank-by-height"])
     assert not params_from_args(height).mound_ridge_demotion
     assert not params_from_args(height).mound_steep_demotion
+    assert not params_from_args(height).mound_likeness_ranking
     assert params.dtm_sparse_fill
     dense = build_parser().parse_args(["-i", "x.laz", "--name", "n", "--no-sparse-fill"])
     assert not params_from_args(dense).dtm_sparse_fill

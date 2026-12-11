@@ -250,7 +250,8 @@ def detectors(params: Params) -> dict:
         return _prominence(replace(params, mound_min_retention=0.3), terrain, out_dir, to_ll)
 
     def prominence_height(terrain, out_dir, crs, to_ll):  # ranked by height alone (the default before 0.4)
-        return _prominence(replace(params, mound_ridge_demotion=False, mound_steep_demotion=False), terrain, out_dir, to_ll)
+        return _prominence(replace(params, mound_ridge_demotion=False, mound_steep_demotion=False,
+                                           mound_likeness_ranking=False), terrain, out_dir, to_ll)
 
     def lrm(terrain, out_dir, crs, to_ll):
         cands = pipeline._find_mounds_by_lrm(terrain, out_dir, crs, to_ll, replace(params, detector="lrm")).candidates
