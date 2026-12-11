@@ -237,7 +237,8 @@ def build_parser() -> argparse.ArgumentParser:
         help="Rank mound candidates by height alone. By default a candidate that is a hump on a longer ridge "
         "(a road or rail embankment, levee or field bank, where the crest runs on past both ends of its footprint) "
         "ranks lower, and so does a top with a face much steeper than the ground around it (a bedrock knoll, "
-        "boulder or cut edge); both are still reported",
+        "boulder or cut edge), and the height is multiplied by the candidate's likeness of being a mound "
+        "(a model of its shape fitted on the benchmarks' tuning sites); all are still reported",
     )
     detect.add_argument(
         "--rank-by-shape", action="store_true",

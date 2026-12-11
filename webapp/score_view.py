@@ -63,6 +63,7 @@ def score_formula_readable(run_params_data: dict | None) -> tuple[str, pd.DataFr
         shaped = bool(params.get("mound_shape_ranking", False))  # older runs ranked by height
         ridged = bool(params.get("mound_ridge_demotion", False))
         steep = bool(params.get("mound_steep_demotion", False))  # older runs did not lower steep-faced tops
+        liked = bool(params.get("mound_likeness_ranking", False))  # older runs did not use the likeness model
         linear = float(params.get("mound_linear_fit", 0.0) or 0.0) > 0  # older runs had no linear candidates
         height = (
             "height = max(prominence, dome height" + (", linear height" if linear else "") + ") (m)\n"
@@ -71,7 +72,7 @@ def score_formula_readable(run_params_data: dict | None) -> tuple[str, pd.DataFr
             + ("\n  linear height: height of a straight ridge fitted the same way, whose crest ends within 70 m"
                if linear else "")
         )
-        readable = ("Score = height" + (" × ridge demotion" if ridged else "") + (" × steep demotion" if steep else "") + (" × 0.3 if linear" if linear else "")
+        readable = ("Score = height" + (" × ridge demotion" if ridged else "") + (" × steep demotion" if steep else "") + (" × likeness" if liked else "") + (" × 0.3 if linear" if linear else "")
                     + (" × regularity" if shaped else "")
                     + "\n" + height)
         rows = [{
@@ -91,6 +92,13 @@ def score_formula_readable(run_params_data: dict | None) -> tuple[str, pd.DataFr
                 "Exponent": 1.0,
                 "Meaning": "max(0.3, exp(−max(0, flank_slope − 0.4) / 0.25)): tops with a face much steeper than the ground "
                            "around them (bedrock knolls, boulders, cut edges) rank lower.",
+            })
+        if liked:
+            rows.append({
+                "Component": "Likeness",
+                "Exponent": 1.0,
+                "Meaning": "0–1, a logistic model of the candidate's shape (dome or ridge fit, retention, flank slope, "
+                           "regularity, footprint size) fitted on the benchmarks' tuning sites; not a calibrated probability.",
             })
         if linear:
             rows.append({

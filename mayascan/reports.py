@@ -72,6 +72,8 @@ def write_report_md(
         score = "prominence, or accepted dome or linear ridge height, in meters, whichever is larger"
         if params.mound_ridge_demotion or params.mound_steep_demotion:
             score += ", lowered for humps on longer ridges (through_ridge > 0.3) and steep-faced tops (flank_slope > 0.4)"
+        if params.mound_likeness_ranking:
+            score += ", × likeness of being a mound"
         if params.mound_linear_fit > 0:
             score += ", × 0.3 for linear candidates"
         if params.mound_shape_ranking:
@@ -136,6 +138,11 @@ def write_report_md(
             md.append("- Flank slope = the steepest slope within 8 m of the top, minus the slope of the ground 18–30 m away:")
             md.append("  about 0.1–0.3 for earth and stone mounds, higher for bedrock knolls, boulders and cut edges.")
             ridge += " × max(0.3, exp(−max(0, flank-slope − 0.4) / 0.25))"
+        if params.mound_likeness_ranking:
+            md.append("- Likeness = how likely the candidate is to be a mound, 0 to 1, from a logistic model of its height, footprint,")
+            md.append("  dome or ridge fit, retention, flank slope, regularity, ground roughness and through-ridge, fitted on the")
+            md.append("  benchmarks' tuning sites. It orders candidates; it is not a calibrated probability.")
+            ridge += " × likeness"
         if params.mound_shape_ranking:
             md.append(f"- Score = height{ridge} × regularity; it orders the list. Effigy mounds with limbs rank lower.")
         else:

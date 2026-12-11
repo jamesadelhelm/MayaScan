@@ -83,7 +83,7 @@ class _FindMounds(QgsProcessingAlgorithm):
             QgsProcessingParameterBoolean("RANK_BY_SHAPE", tr("Rank by height × footprint regularity (experimental)"),
                                           defaultValue=False),
             QgsProcessingParameterBoolean("RANK_BY_HEIGHT",
-                                          tr("Rank by height alone (do not rank humps on roads and levees, or steep knolls, lower)"),
+                                          tr("Rank by height alone (no ridge, steep-face or mound-likeness factors)"),
                                           defaultValue=False),
             QgsProcessingParameterBoolean("HTML", tr("Also write the HTML report"), defaultValue=False),
             QgsProcessingParameterFile("EXE", tr("mayascan command (blank: find it)"), behavior=FILE,

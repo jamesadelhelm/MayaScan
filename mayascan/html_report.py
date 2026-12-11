@@ -116,6 +116,12 @@ def write_html_report(
                 " boulders, cut edges: high <i>flank_slope</i>), are ranked lower but still listed;"
                 " <code>--rank-by-height</code> turns this off."
             )
+        if params.mound_likeness_ranking:
+            rank_note += (
+                " The height is also multiplied by each candidate's <i>likeness</i> of being a mound (0&ndash;1), from a"
+                " model of its shape (dome or ridge fit, retention, flank slope, regularity, footprint size) fitted on"
+                " the benchmarks' tuning sites; it orders the list and is not a calibrated probability."
+            )
         if params.mound_linear_fit > 0:
             rank_note += (
                 " Linear candidates (found only by the ridge fit) count 0.3 of their height, so they are listed after"

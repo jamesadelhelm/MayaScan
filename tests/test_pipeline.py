@@ -132,8 +132,10 @@ def test_default_detector_outlines_every_mound(tmp_path, no_pdal):
         assert height == pytest.approx(max(float(r["prominence_m"]), float(r["dome_m"])), abs=1e-3)
         assert 0.5 < float(r["regularity"]) <= 1.0  # round planted mounds
         assert float(r["through_ridge"]) < 0.3  # isolated round mounds: no ridge runs on through them
-        assert float(r["score"]) == pytest.approx(ridge_demoted(height, float(r["through_ridge"])), abs=1e-3)
-        assert float(r["score"]) == pytest.approx(height, abs=1e-3)  # so ranked by height (no --rank-by-shape)
+        assert float(r["flank_slope"]) < 0.4  # gentle flanks: not lowered as a steep knoll
+        assert 0.0 < float(r["likeness"]) < 1.0
+        expected = ridge_demoted(height, float(r["through_ridge"])) * float(r["likeness"])
+        assert float(r["score"]) == pytest.approx(expected, abs=1e-3)  # height × likeness (no --rank-by-shape)
     scores = [float(r["score"]) for r in rows]
     assert scores == sorted(scores, reverse=True) and [int(r["cand_id"]) for r in rows] == list(range(1, len(rows) + 1))
 
