@@ -105,6 +105,7 @@ def build_parser() -> argparse.ArgumentParser:
             "  mayascan --bbox -91.188,43.090,-91.179,43.096 --list-datasets\n"
             "  mayascan --bbox -91.188,43.090,-91.179,43.096 --name effigy\n"
             "  mayascan --bbox 5.760,52.040,5.790,52.060 --name veluwe          (AHN, the Netherlands)\n"
+            "  mayascan --bbox 1.000,44.000,1.012,44.008 --name quercy           (IGN LiDAR HD, France)\n"
             "  mayascan --bbox -3.640,57.560,-3.600,57.580 --name moray          (Scottish public-sector LiDAR)"
         ),
         formatter_class=argparse.RawDescriptionHelpFormatter,
@@ -125,7 +126,8 @@ def build_parser() -> argparse.ArgumentParser:
         "--bbox",
         type=arg_bbox,
         help="Area to download instead of a file: min_lon,min_lat,max_lon,max_lat (WGS84). USGS 3DEP point clouds "
-        "in the United States, the AHN DTM in the Netherlands and the Scottish public-sector LiDAR DTMs in Scotland "
+        "in the United States, the AHN DTM in the Netherlands, IGN's LiDAR HD DTM in France and the Scottish "
+        "public-sector LiDAR DTMs in Scotland "
         "(see --source)",
     )
     ap.add_argument("--name", help="Run name (folder under runs/); required unless --list-datasets")
@@ -136,8 +138,8 @@ def build_parser() -> argparse.ArgumentParser:
     fetch.add_argument(
         "--source", choices=("auto",) + SOURCES, default="auto",
         help="Where --bbox data comes from: auto (by location, the default), 3dep (USGS point clouds, United States), "
-        "ahn (AHN 0.5 m DTM, the Netherlands, CC0) or scotland (Scottish public-sector LiDAR DTMs, Open Government "
-        "Licence v3.0)",
+        "ahn (AHN 0.5 m DTM, the Netherlands, CC0), france (IGN LiDAR HD 0.5 m DTM, Licence Ouverte 2.0) "
+        "or scotland (Scottish public-sector LiDAR DTMs, Open Government Licence v3.0)",
     )
     fetch.add_argument("--list-datasets", action="store_true", help="List 3DEP datasets covering --bbox and exit")
     fetch.add_argument("--dataset", default=None, help="3DEP dataset name to use (default: best coverage, newest)")

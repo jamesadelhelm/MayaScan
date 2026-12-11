@@ -6,11 +6,13 @@ and runs on them as on any DTM raster:
 
 - **ahn**: Actueel Hoogtebestand Nederland (AHN), the 0.5 m DTM from PDOK's coverage service, in 1 km
   pieces (CC0).
+- **france**: IGN's LiDAR HD 0.5 m DTM (MNT) from the Géoplateforme's raw-data WMS, in 1 km pieces
+  (Licence Ouverte 2.0). LiDAR HD covers most of mainland France and Corsica; the rest is being flown.
 - **scotland**: the Scottish Remote Sensing Portal's DTMs (0.25-1 m cloud-optimised GeoTIFFs in a
   public AWS bucket, Open Government Licence v3.0), newest survey first; only the part of each tile
   inside the box is read.
 
-Downloads are cached under ``<cache>/ahn`` and ``<cache>/scotland``.
+Downloads are cached under ``<cache>/ahn``, ``<cache>/france`` and ``<cache>/scotland``.
 """
 from __future__ import annotations
 
@@ -23,7 +25,7 @@ import urllib.parse
 import urllib.request
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Sequence, Tuple
+from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
 
 from pyproj import Transformer
 
@@ -31,13 +33,20 @@ from mayascan.threedep import BBox
 
 LOG = logging.getLogger("maya_scan")
 USER_AGENT = {"User-Agent": "mayascan"}
-SOURCES = ("3dep", "ahn", "scotland")
+SOURCES = ("3dep", "ahn", "france", "scotland")
 
 AHN_WCS = "https://service.pdok.nl/rws/ahn/wcs/v1_0"
 AHN_EPSG = 28992  # Amersfoort / RD New
 AHN_PIECE_M = 1000  # the service refuses much larger requests
 AHN_LICENCE = "AHN (Actueel Hoogtebestand Nederland) via PDOK, CC0 1.0"
 _NL_LONLAT = (3.2, 50.7, 7.3, 53.7)
+
+FRANCE_WMS = "https://data.geopf.fr/wms-r/wms"
+FRANCE_LAYER = "IGNF_LIDAR-HD_MNT_ELEVATION.ELEVATIONGRIDCOVERAGE.LAMB93"
+FRANCE_EPSG = 2154  # RGF93 / Lambert-93
+FRANCE_PIECE_M = 1000
+FRANCE_LICENCE = "IGN LiDAR HD (MNT), Licence Ouverte / Open Licence 2.0 (Etalab)"
+_FRANCE_LONLAT = (-5.2, 41.3, 9.6, 51.1)
 
 SCOTLAND_BUCKET = "https://srsp-open-data.s3.eu-west-2.amazonaws.com/"
 SCOTLAND_EPSG = 27700  # British National Grid
@@ -73,11 +82,13 @@ def _inside(bbox: BBox, lonlat: Rect) -> bool:
 
 
 def detect_source(bbox: BBox) -> str:
-    """The source for a box: ahn in the Netherlands, scotland in Scotland, 3dep elsewhere."""
+    """The source for a box: ahn in the Netherlands, scotland in Scotland, france in France, 3dep elsewhere."""
     if _inside(bbox, _NL_LONLAT):
         return "ahn"
     if _inside(bbox, _SCOTLAND_LONLAT):
         return "scotland"
+    if _inside(bbox, _FRANCE_LONLAT):
+        return "france"
     return "3dep"
 
 
@@ -127,28 +138,75 @@ def _has_data(path: Path) -> bool:
         return bool(np.isfinite(a.filled(np.nan)).any())
 
 
-def fetch_ahn(bbox: BBox, cache_dir: Path) -> Fetched:
-    """The 1 km AHN pieces covering the box (cached, so overlapping boxes share them)."""
-    rect = projected_rect(bbox, AHN_EPSG)
-    folder = cache_dir / "ahn" / "dtm_05m"
+def _fetch_pieces(rect: Rect, piece_m: int, folder: Path, prefix: str,
+                  download: Callable[[int, int, int, int], bytes]) -> List[Path]:
+    """The cached square pieces (``piece_m`` on a side, on a ``piece_m`` grid) that hold data in ``rect``."""
     folder.mkdir(parents=True, exist_ok=True)
     files = []
-    x0, y0 = int(rect[0] // AHN_PIECE_M * AHN_PIECE_M), int(rect[1] // AHN_PIECE_M * AHN_PIECE_M)
-    for px in range(x0, int(rect[2]), AHN_PIECE_M):
-        for py in range(y0, int(rect[3]), AHN_PIECE_M):
-            path = folder / f"ahn_dtm05_{px}_{py}.tif"
+    x0, y0 = int(rect[0] // piece_m * piece_m), int(rect[1] // piece_m * piece_m)
+    for px in range(x0, int(math.ceil(rect[2])), piece_m):
+        for py in range(y0, int(math.ceil(rect[3])), piece_m):
+            path = folder / f"{prefix}_{px}_{py}.tif"
             if not path.exists():
-                LOG.info("Downloading AHN %s", path.name)
+                LOG.info("Downloading %s", path.name)
                 part = path.with_suffix(".part")
-                part.write_bytes(ahn_piece(px, py, px + AHN_PIECE_M, py + AHN_PIECE_M))
+                part.write_bytes(download(px, py, px + piece_m, py + piece_m))
                 part.rename(path)
             if _has_data(path):
                 files.append(path)
+    return files
+
+
+def fetch_ahn(bbox: BBox, cache_dir: Path) -> Fetched:
+    """The 1 km AHN pieces covering the box (cached, so overlapping boxes share them)."""
+    rect = projected_rect(bbox, AHN_EPSG)
+    files = _fetch_pieces(rect, AHN_PIECE_M, cache_dir / "ahn" / "dtm_05m", "ahn_dtm05", lambda *b: ahn_piece(*b))
     if not files:
         raise RuntimeError(f"AHN has no data in {bbox.as_text()}: it covers the Netherlands only.")
     meta = {"source": "ahn", "service": AHN_WCS, "coverage": "dtm_05m", "pieces": len(files),
             "bbox": bbox.as_text(), "licence": AHN_LICENCE}
     return Fetched(files, AHN_EPSG, rect, meta)
+
+
+# --- France ------------------------------------------------------------------------------------
+
+def france_piece(x0: int, y0: int, x1: int, y1: int) -> bytes:
+    """IGN's LiDAR HD 0.5 m DTM for a box in Lambert-93 metres, as a compressed GeoTIFF."""
+    import numpy as np
+    import rasterio
+
+    w, h = int(round((x1 - x0) / 0.5)), int(round((y1 - y0) / 0.5))
+    query = urllib.parse.urlencode({
+        "SERVICE": "WMS", "VERSION": "1.3.0", "REQUEST": "GetMap", "LAYERS": FRANCE_LAYER, "STYLES": "",
+        "CRS": f"EPSG:{FRANCE_EPSG}", "BBOX": f"{x0},{y0},{x1},{y1}", "WIDTH": w, "HEIGHT": h,
+        "FORMAT": "image/geotiff"})
+    data = _get(f"{FRANCE_WMS}?{query}")
+    if data[:4] not in (b"II*\x00", b"MM\x00*"):
+        raise RuntimeError(f"IGN service returned no GeoTIFF: {data[:200]!r}")
+    # The service's GeoTIFF names Lambert-93 loosely (an unnamed datum); write it back with the EPSG code.
+    with rasterio.MemoryFile(data) as mem, mem.open() as src:
+        z = src.read(1)
+        nodata = src.nodata if src.nodata is not None else -9999.0
+        transform = src.transform
+    z = np.where(np.isfinite(z), z, nodata).astype("float32")
+    profile = dict(driver="GTiff", width=w, height=h, count=1, dtype="float32", crs=f"EPSG:{FRANCE_EPSG}",
+                   transform=transform, nodata=nodata, compress="deflate", predictor=3, tiled=True)
+    with rasterio.MemoryFile() as out:
+        with out.open(**profile) as dst:
+            dst.write(z, 1)
+        return out.read()
+
+
+def fetch_france(bbox: BBox, cache_dir: Path) -> Fetched:
+    """The 1 km LiDAR HD DTM pieces covering the box (cached)."""
+    rect = projected_rect(bbox, FRANCE_EPSG)
+    files = _fetch_pieces(rect, FRANCE_PIECE_M, cache_dir / "france" / "lidarhd_mnt",
+                          "lidarhd_mnt05", lambda *b: france_piece(*b))
+    if not files:
+        raise RuntimeError(f"IGN LiDAR HD has no DTM in {bbox.as_text()}: it covers France, and not yet all of it.")
+    meta = {"source": "france", "service": FRANCE_WMS, "layer": FRANCE_LAYER, "pieces": len(files),
+            "bbox": bbox.as_text(), "licence": FRANCE_LICENCE}
+    return Fetched(files, FRANCE_EPSG, rect, meta)
 
 
 # --- Scotland ----------------------------------------------------------------------------------
@@ -285,6 +343,8 @@ def fetch_scotland(bbox: BBox, cache_dir: Path) -> Fetched:
 def fetch(source: str, bbox: BBox, cache_dir: Path) -> Fetched:
     if source == "ahn":
         return fetch_ahn(bbox, cache_dir)
+    if source == "france":
+        return fetch_france(bbox, cache_dir)
     if source == "scotland":
         return fetch_scotland(bbox, cache_dir)
     raise ValueError(f"No DTM download for source {source!r}")

@@ -160,3 +160,30 @@ def test_a_report_credits_terrain_data_even_with_quotes_in_it(tmp_path):
     text = out.read_text()
     assert "Terrain data: Survey&#x27;s data &lt;v3&gt;" in text
     assert "Terrain: Survey&#x27;s data &lt;v3&gt;'" in text  # escaped, so the map's JavaScript string stays whole
+
+
+def test_france_is_chosen_in_france_and_its_pieces_get_their_epsg_code(tmp_path, monkeypatch):
+    lyon = BBox(4.800, 45.700, 4.806, 45.704)
+    assert dtm_sources.detect_source(lyon) == "france"
+    assert dtm_sources.detect_source(BBox(9.10, 42.10, 9.12, 42.11)) == "france"  # Corsica
+
+    def wms(url, *a, **k):  # the service's GeoTIFF, with Lambert-93 written out without its EPSG code
+        q = dict(p.split("=", 1) for p in url.split("?", 1)[1].split("&"))
+        x0, y0, x1, y1 = map(float, q["BBOX"].split("%2C"))
+        w, h = int(q["WIDTH"]), int(q["HEIGHT"])
+        loose = rasterio.crs.CRS.from_proj4(
+            "+proj=lcc +lat_0=46.5 +lon_0=3 +lat_1=49 +lat_2=44 +x_0=700000 +y_0=6600000 +ellps=WGS84 +units=m")
+        z = np.full((h, w), 180.0, "float32")
+        z[:10] = -9999.0
+        with rasterio.MemoryFile() as mem:
+            with mem.open(driver="GTiff", width=w, height=h, count=1, dtype="float32", crs=loose,
+                          transform=from_origin(x0, y1, 0.5, 0.5), nodata=-9999.0) as dst:
+                dst.write(z, 1)
+            return mem.read()
+
+    monkeypatch.setattr(dtm_sources, "_get", wms)
+    got = dtm_sources.fetch_france(lyon, tmp_path)
+    assert got.epsg == 2154 and got.files and "Licence Ouverte" in got.metadata["licence"]
+    with rasterio.open(got.files[0]) as src:
+        assert src.crs.to_epsg() == 2154 and src.res == (0.5, 0.5) and src.width == 2000
+        assert src.bounds.left % 1000 == 0 and src.read(1, masked=True).mask[:10].all()

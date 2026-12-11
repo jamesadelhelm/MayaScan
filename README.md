@@ -8,7 +8,7 @@
 
 **Turn airborne LiDAR into the terrain views archaeologists read and a ranked list of possible earthworks, from a LAZ file or any area of the United States.**
 
-LiDAR is revealing earthworks under forest and farmland, from Maya platforms in Central America to mound groups across the United States, but someone still has to look through every square kilometer. MayaScan automates the first pass. Give it a bounding box and it downloads free national LiDAR (USGS 3DEP in the United States, AHN in the Netherlands, the public-sector LiDAR in Scotland), builds a ground model, writes standard visualizations as GeoTIFFs, finds, measures and ranks raised features, and exports everything for QGIS, ArcGIS and the browser.
+LiDAR is revealing earthworks under forest and farmland, from Maya platforms in Central America to mound groups across the United States, but someone still has to look through every square kilometer. MayaScan automates the first pass. Give it a bounding box and it downloads free national LiDAR (USGS 3DEP in the United States, AHN in the Netherlands, IGN's LiDAR HD in France, the public-sector LiDAR in Scotland), builds a ground model, writes standard visualizations as GeoTIFFs, finds, measures and ranks raised features, and exports everything for QGIS, ArcGIS and the browser.
 
 > **Status: research prototype.** Held-out sites in three countries, against three independent answer keys: among the top 25 candidates per km², MayaScan finds **64% of 80 mapped US mounds, 82% of 77 Dutch register barrows and 71% of 188 Scottish scheduled cairns**, where random candidates would find 5–7%. Its default output finds 71%, 96% and 79%. Round mounds on hillslopes and ridge crests are found too, and linear mounds on slopes in part, but effigy shapes are not recognised as such, and most candidates are not mapped mounds. See [Results](#results).
 
@@ -19,7 +19,7 @@ LiDAR is revealing earthworks under forest and farmland, from Maya platforms in 
 ## Features
 
 - **Any US area in one command:** give a bounding box, and MayaScan picks the best USGS 3DEP dataset, streams only that area's ground points, and caches them
-- **The Netherlands and Scotland too:** a box there downloads the national bare-earth DTM instead (AHN, CC0; Scottish public-sector LiDAR, Open Government Licence), the same data the Dutch and Scottish benchmarks measure on
+- **The Netherlands, France and Scotland too:** a box there downloads the national bare-earth DTM instead (AHN, CC0; IGN LiDAR HD, Licence Ouverte; Scottish public-sector LiDAR, Open Government Licence). The Dutch and Scottish benchmarks measure on exactly this data
 - **Terrain views for interpretation:** hillshade, 16-direction hillshade, slope, sky-view factor, and positive and negative openness as GeoTIFFs
 - **End-to-end pipeline:** LAZ/LAS → DTM → mound candidates → clusters → reports, from one command
 - **DTM rasters too:** a bare-earth GeoTIFF, VRT, Imagine or ASCII grid, or a folder of them, for data that is only published as a DTM; no PDAL needed
@@ -97,14 +97,15 @@ Boxes are limited to 10 km² by default. Raise the limit with `--max-area-km2` t
 mayascan --bbox -91.20,43.08,-91.16,43.12 --name effigy_nm --max-area-km2 20   # 14 km², 6 tiles
 ```
 
-### The Netherlands and Scotland
+### The Netherlands, France and Scotland
 
 ```bash
 mayascan --bbox 5.760,52.040,5.775,52.050 --name veluwe       # AHN 0.5 m DTM, about a minute for 1.1 km²
+mayascan --bbox 1.000,44.000,1.012,44.008 --name quercy       # IGN LiDAR HD 0.5 m DTM, about 35 s for 0.9 km²
 mayascan --bbox -3.640,57.560,-3.625,57.570 --name moray      # Scottish public-sector LiDAR DTM
 ```
 
-A box whose centre is in the Netherlands downloads AHN's 0.5 m DTM from PDOK in 1 km pieces; one in Scotland reads the Scottish Remote Sensing Portal's DTMs from their public bucket, newest survey first, older surveys filling what it lacks, and only the part of each tile inside the box. Either is resampled to MayaScan's 1 m grid and run as a DTM raster, with the same size limit and tiling as 3DEP boxes; `--source ahn|scotland|3dep` overrides the choice. The source, tiles and licence are recorded under `source` in `run_params.json`, and the licence is printed: AHN is CC0, and the Scottish data needs the attribution *Contains public sector information licensed under the Open Government Licence v3.0*. These are the inputs of the [Dutch](docs/VALIDATION.md#dutch-barrows) and [Scottish](docs/VALIDATION.md#scottish-cairns-and-barrows) benchmarks.
+A box whose centre is in the Netherlands downloads AHN's 0.5 m DTM from PDOK in 1 km pieces; one in France downloads IGN's LiDAR HD 0.5 m DTM (MNT) from the Géoplateforme the same way; one in Scotland reads the Scottish Remote Sensing Portal's DTMs from their public bucket, newest survey first, older surveys filling what it lacks, and only the part of each tile inside the box. Each is resampled to MayaScan's 1 m grid and run as a DTM raster, with the same size limit and tiling as 3DEP boxes; `--source ahn|france|scotland|3dep` overrides the choice. The source, tiles and licence are recorded under `source` in `run_params.json`, and the licence is printed: AHN is CC0, IGN's data needs the credit *IGN LiDAR HD* under the Licence Ouverte 2.0, and the Scottish data needs the attribution *Contains public sector information licensed under the Open Government Licence v3.0*. AHN and the Scottish DTMs are the inputs of the [Dutch](docs/VALIDATION.md#dutch-barrows) and [Scottish](docs/VALIDATION.md#scottish-cairns-and-barrows) benchmarks. France has no benchmark: LiDAR HD is the same kind of 0.5 m DTM, but detection there is unmeasured. LiDAR HD does not yet cover all of France; a box without it stops with a message.
 
 Tiles run in parallel, by default on half the cores and at most 4 at once (`--jobs N` to change; each 2 km tile needs about 1.2 GB of memory). With 4 jobs the 14 km² survey above takes about a minute once its downloads are cached. If a survey is interrupted or some tiles fail, rerun the same command with `--resume`: finished tiles are reused when the settings match, and only the rest are processed.
 
@@ -170,11 +171,11 @@ The key is GeoJSON in WGS84, so it also opens and edits in QGIS, and the run's Q
 streamlit run app.py
 ```
 
-The app opens on the bundled demo tile with the **Mound prominence** preset. Click **Run MayaScan** in the sidebar, or choose **Area by bounding box** as the source and enter a box in the United States, the Netherlands or Scotland. Boxes up to 50 km² and local folders of LAZ/LAS tiles run as tiled surveys, and their merged results open in the same review screens.
+The app opens on the bundled demo tile with the **Mound prominence** preset. Click **Run MayaScan** in the sidebar, or choose **Area by bounding box** as the source and enter a box in the United States, the Netherlands, France or Scotland. Boxes up to 50 km² and local folders of LAZ/LAS tiles run as tiled surveys, and their merged results open in the same review screens.
 
 ### In QGIS
 
-The QGIS plugin adds **MayaScan** to the Processing toolbox: *Find mounds in a DTM raster*, *in a point cloud (LAZ/LAS)* and *in an area (USGS 3DEP, AHN, Scotland)*. It runs the `mayascan` command installed as above, shows its progress, and adds the run to the open project as one styled group (local relief over a 16-direction hillshade, the other terrain views, the ground point density with thin data in red, and the ranked candidates). For a point cloud without a ground class, tick *Classify ground with SMRF*. It works in QGIS 3.28 and later, including QGIS 4.
+The QGIS plugin adds **MayaScan** to the Processing toolbox: *Find mounds in a DTM raster*, *in a point cloud (LAZ/LAS)* and *in an area (USGS 3DEP, AHN, France, Scotland)*. It runs the `mayascan` command installed as above, shows its progress, and adds the run to the open project as one styled group (local relief over a 16-direction hillshade, the other terrain views, the ground point density with thin data in red, and the ranked candidates). For a point cloud without a ground class, tick *Classify ground with SMRF*. It works in QGIS 3.28 and later, including QGIS 4.
 
 ```bash
 python scripts/build_qgis_plugin.py   # writes dist/mayascan_qgis-<version>.zip
@@ -244,7 +245,7 @@ An audit of this project retracted two of its own earlier claims: a "100% recall
 - Performance on Maya sites is unmeasured: no public Maya LiDAR comes with a georeferenced map of structures ([details](docs/VALIDATION.md#why-there-is-no-maya-benchmark)). On public NASA G-LiHT DEMs from the Yucatán, the top candidates sit on platforms, but many lower ones are bumps in rough ground; `--mound-min-retention 0.3` drops most of them, along with some small real mounds.
 - The score is a height in meters (prominence or fitted dome height), lowered for humps on longer ridges such as road embankments and levees. It ranks candidates; it is not a probability. Mounds built on a narrow ridge crest can be ranked lower too (`--rank-by-height` turns this off). Each candidate also gets a footprint `regularity` (0–1); ranking by it (`--rank-by-shape`) helped on the tuning sites but not on the held-out ones.
 - Run neighbouring LAZ/LAS files as one folder (`-i folder/`), not one file at a time: separate runs can miss features on the edges between files.
-- `--bbox` downloads cover the United States and its territories (3DEP), the Netherlands (AHN) and Scotland. Elsewhere, bring your own LAZ/LAS or DTM.
+- `--bbox` downloads cover the United States and its territories (3DEP), the Netherlands (AHN), France (IGN LiDAR HD, where flown) and Scotland. Elsewhere, bring your own LAZ/LAS or DTM.
 
 **Responsible use:** coordinates of archaeological features can enable looting. Do not publish precise locations of unprotected sites. In the United States, site locations on federal and tribal land are protected (ARPA, NHPA Section 304), and work near them may call for consultation with the relevant tribes and the State Historic Preservation Office. The HTML report loads map tiles from public servers, which reveals the area being viewed; use `--no-html` for sensitive areas.
 
