@@ -127,6 +127,7 @@ class Mound:
     retention: float = 1.0             # share of its local relief the top keeps when smoothed at RETENTION_SMOOTH_M
     through_ridge: float = 0.0         # relief of a ridge running unbroken through the mound and out both sides, / its own
     flank_slope: float = 0.0           # steepest slope within STEEP_REACH_M of the top, less the surrounding ground's slope
+    ground_roughness: float = 0.0      # RMS (m) of the ground STEEP_GROUND_M away about the plane fitted to it
     row: float = 0.0                   # footprint centroid
     col: float = 0.0
     area_m2: float = 0.0
@@ -772,12 +773,15 @@ def _measure_flank_slope(z: np.ndarray, zs: np.ndarray, res_m: float, mounds: Li
         yy, xx = np.mgrid[rows, cols]
         d = np.hypot(yy - r, xx - c) * res_m
         ring = (d >= STEEP_GROUND_M[0]) & (d <= STEEP_GROUND_M[1]) & valid[rows, cols]
-        ground = 0.0
+        ground = rough = 0.0
         if ring.sum() >= 10:
             A = np.stack([np.ones(ring.sum()), (xx[ring] - c) * res_m, (yy[ring] - r) * res_m], 1)
-            coef, *_ = np.linalg.lstsq(A, z[rows, cols][ring].astype(np.float64), rcond=None)
+            zr = z[rows, cols][ring].astype(np.float64)
+            coef, *_ = np.linalg.lstsq(A, zr, rcond=None)
             ground = float(math.hypot(coef[1], coef[2]))
+            rough = float(np.sqrt(np.mean((zr - A @ coef) ** 2)))
         m.flank_slope = max(0.0, steepest - ground)
+        m.ground_roughness = rough
 
 
 def _measure_retention(z: np.ndarray, zs: np.ndarray, res_m: float, mounds: List[Mound]) -> None:
