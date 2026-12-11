@@ -158,7 +158,7 @@ The app opens on the bundled demo tile with the **Mound prominence** preset. Cli
 
 ### In QGIS
 
-The QGIS plugin adds **MayaScan** to the Processing toolbox: *Find mounds in a DTM raster*, *in a point cloud (LAZ/LAS)* and *in a US area (USGS 3DEP)*. It runs the `mayascan` command installed as above, shows its progress, and adds the run to the open project as one styled group (local relief over a 16-direction hillshade, the other terrain views, and the ranked candidates). It works in QGIS 3.28 and later, including QGIS 4.
+The QGIS plugin adds **MayaScan** to the Processing toolbox: *Find mounds in a DTM raster*, *in a point cloud (LAZ/LAS)* and *in a US area (USGS 3DEP)*. It runs the `mayascan` command installed as above, shows its progress, and adds the run to the open project as one styled group (local relief over a 16-direction hillshade, the other terrain views, the ground point density with thin data in red, and the ranked candidates). For a point cloud without a ground class, tick *Classify ground with SMRF*. It works in QGIS 3.28 and later, including QGIS 4.
 
 ```bash
 python scripts/build_qgis_plugin.py   # writes dist/mayascan_qgis-<version>.zip

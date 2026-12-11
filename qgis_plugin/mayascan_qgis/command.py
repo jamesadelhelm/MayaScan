@@ -80,6 +80,7 @@ def build_command(
     bbox: Optional[Sequence[float]] = None,
     input_crs: Optional[str] = None,
     max_area_km2: Optional[float] = None,
+    try_smrf: bool = False,
 ) -> List[str]:
     """Arguments for one run, from a file or folder (input_path) or a WGS84 box (bbox)."""
     if (input_path is None) == (bbox is None):
@@ -89,6 +90,8 @@ def build_command(
         cmd += ["-i", str(input_path)]
         if input_crs:
             cmd += ["--input-crs", input_crs]
+        if try_smrf:  # classify ground with SMRF: for point clouds without a ground class
+            cmd.append("--try-smrf")
     else:
         assert bbox is not None
         cmd += ["--bbox", ",".join(f"{v:.6f}" for v in bbox)]

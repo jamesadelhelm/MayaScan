@@ -199,17 +199,21 @@ class FindMoundsInPointCloud(_FindMounds):
         return tr(
             "Builds a 1 m ground model from a LAZ/LAS file, or a folder of tiles, using its ground class, then "
             "finds and ranks mounds as for a DTM. Needs PDAL, which MayaScan's conda environment installs. "
-            "Feet and degrees are converted to metres.")
+            "Feet and degrees are converted to metres. A file without a ground class is gridded from all its "
+            "points; tick SMRF to classify its ground first. On files that have a ground class, SMRF did worse "
+            "than the provider's.")
 
     def _add_input(self):
         self.addParameter(QgsProcessingParameterFile("INPUT", tr("LAZ/LAS file"), behavior=FILE,
                                                      fileFilter="Point clouds (*.laz *.las *.LAZ *.LAS)"))
+        self.addParameter(QgsProcessingParameterBoolean(
+            "TRY_SMRF", tr("Classify ground with SMRF (only for files without a ground class)"), defaultValue=False))
 
     def _source(self, parameters, context):
         path = self.parameterAsFile(parameters, "INPUT", context)
         if not path or not Path(path).exists():
             raise QgsProcessingException(tr("Point cloud file not found."))
-        return {"input_path": path}, Path(path).stem
+        return {"input_path": path, "try_smrf": self.parameterAsBool(parameters, "TRY_SMRF", context)}, Path(path).stem
 
 
 class FindMoundsInUsArea(_FindMounds):
