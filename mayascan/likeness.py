@@ -188,7 +188,8 @@ def score_candidates(mounds: Sequence["Mound"], dtm: np.ndarray, res_m: float, r
     rows = []
     for m, h in zip(mounds, ranking_heights):
         m.context = context_features(dtm, m.peak_row, m.peak_col, res_m)
-        rows.append(feature_row(m, res_m, h, m.context))
+        m.features = feature_row(m, res_m, h, m.context)
+        rows.append(m.features)
     tm = model()
     for m, p in zip(mounds, tm.probability(tm.matrix(rows))):
         m.likeness = float(p)

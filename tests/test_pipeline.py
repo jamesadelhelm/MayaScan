@@ -138,6 +138,13 @@ def test_default_detector_outlines_every_mound(tmp_path, no_pdal):
         assert float(r["score"]) == pytest.approx(expected, abs=1e-3)  # height × likeness (no --rank-by-shape)
     scores = [float(r["score"]) for r in rows]
     assert scores == sorted(scores, reverse=True) and [int(r["cand_id"]) for r in rows] == list(range(1, len(rows) + 1))
+    feats = json.loads((out / "likeness_features.json").read_text())  # for re-ranking from verdicts
+    by_id = {c["cand_id"]: c for c in feats["candidates"]}
+    assert sorted(by_id) == [int(r["cand_id"]) for r in rows] and "closed03" in feats["features"]
+    for r in rows:
+        c = by_id[int(r["cand_id"])]
+        assert c["likeness"] == pytest.approx(float(r["likeness"]), abs=1e-4) and len(c["x"]) == len(feats["features"])
+        assert c["rank_height_m"] * c["likeness"] == pytest.approx(float(r["score"]), abs=1e-3)
 
     regions = json.loads((out / "candidate_regions.geojson").read_text())["features"]
     ring = regions[0]["geometry"]["coordinates"][0]

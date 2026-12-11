@@ -19,8 +19,13 @@ from pyproj import CRS, Transformer  # noqa: E402
 
 from mayascan.answer_key import available_views, review_image, run_dtm_path  # noqa: E402
 from mayascan.review import (  # noqa: E402
+    ADAPT_MIN,
+    FEATURES_FILE,
     VERDICT_LABELS,
     VERDICTS,
+    adapted_order,
+    adapted_scores,
+    can_adapt,
     gpkg_path,
     import_legacy_labels,
     next_unreviewed,
@@ -32,6 +37,7 @@ from mayascan.review import (  # noqa: E402
 )
 
 WINDOWS_M = (60, 120, 240)
+ORIGINAL, LEARNED = "Original ranking", "Learned from your verdicts"
 THIN_POINTS = 1.0  # ground points per m² under which the DTM is thin
 RIDGE = 0.5  # through_ridge over which a candidate may be a hump on a road or bank
 STEEP = 0.4  # flank_slope over which the ranking lowers a candidate: a face steeper than earth stands
@@ -98,6 +104,13 @@ def _fmt(row: pd.Series, key: str, fmt: str = "{:.2f}", unit: str = "") -> str:
         return str(v)
 
 
+@st.cache_data(show_spinner=False, max_entries=8)
+def _adapted(run_dir: str, mtime: int, calls: tuple) -> dict | None:
+    from mayascan.review import Verdict
+
+    return adapted_scores(Path(run_dir), {c: Verdict(v) for c, v in calls})
+
+
 def render_review_tab(run_dir: Path, df: pd.DataFrame | None) -> None:
     st.caption(
         "Go through the candidates in rank order and record what each one is. Verdicts are saved in the run's "
@@ -139,6 +152,18 @@ def render_review_tab(run_dir: Path, df: pd.DataFrame | None) -> None:
                            mime="text/csv")
 
     key = f"review_pos_{run_dir.name}"
+    if (run_dir / FEATURES_FILE).is_file():
+        scores = _adapted(str(run_dir), (run_dir / FEATURES_FILE).stat().st_mtime_ns,
+                          tuple(sorted((c, v.verdict) for c, v in verdicts.items()))) if can_adapt(verdicts) else None
+        if scores is None:
+            st.caption(f"Once you have called {ADAPT_MIN} candidates mounds and {ADAPT_MIN} not mounds, the rest can be "
+                       "ranked again from your verdicts.")
+        elif st.radio("Order", (ORIGINAL, LEARNED), horizontal=True, key=f"review_order_{run_dir.name}",
+                      on_change=lambda: st.session_state.pop(key, None),
+                      help="Learned: candidates like the ones you called mounds move up, like the ones you rejected "
+                           "down (a correction of the likeness model fitted on your verdicts). The counts above always "
+                           "use the original ranking.") == LEARNED:
+            order = adapted_order(order, scores)
     if key not in st.session_state:
         first = next_unreviewed(order, verdicts, -1)
         st.session_state[key] = 0 if first is None else first
