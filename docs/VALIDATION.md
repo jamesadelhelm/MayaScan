@@ -425,6 +425,38 @@ The samples are small (95% interval at 25 per km² on the test sites: 38–81%).
 
 So most misses are in the key, not the detector. As for the other countries, detection is best on well-preserved mounds; levelled tumuli in farmland are beyond any terrain-based detector.
 
+## Norwegian burial mounds
+
+`benchmarks/no_gravhauger.py` is a fifth check, on the glaciated, rocky ground of Norway, and the only one that measures recall by a mound's height:
+
+- **Answer key:** every burial mound (*gravhaug*) and burial cairn (*gravrøys*) in Riksantikvaren's register of individual monuments (Askeladden, published on Geonorge; Norwegian Licence for Open Government Data): 50,979 with an outline, about half of each kind. Mounds the register marks as not visible in the terrain are left out (1,955). Each is scored at its outline's centroid with the rule for outlines (within the equivalent radius plus 10 m). About 21% of outlines are a 75 m² standard symbol and 2% a 3 m² dot, drawn where no outline was measured, so some positions are approximate.
+- **Heights:** the register's descriptions usually state the mound's size ("Rundhaug. D 8m, h 0,5m", "Høyde: opptil 0,7m"). The benchmark reads the first stated height: 58% of visible mounds have one, and 59% of those are under 1 m high, lower than most Welsh or Scottish monuments.
+- **Sites:** mounds within 800 m of each other form a group; one group in 30 is kept (by a hash of its first mound's id), padded by 200 m, unless its box exceeds 9 km² (groups chained along a coast or valley). Every visible registered mound inside a kept box is in its key. Kept sites alternate between tuning and test: 125 tuning sites (597 mounds) and 122 test sites (446 mounds).
+- **Terrain:** Kartverket's national 1 m DTM (CC BY 4.0), downloaded by MayaScan's own `--bbox` code.
+- **Precision floor:** top candidates within 10 m of any registered burial mound or cairn, visible or not.
+
+Both halves were scored once with the detector as it stood when the benchmark was added (December 2026), before any change was made for it:
+
+| Norwegian burial mounds | Top 10 / km² | Top 25 / km² | Top 50 / km² | Default output |
+|---|---|---|---|---|
+| Tuning sites (125 sites, 597 mounds, 64.9 km²) | 65/597 = 11% (chance 1%) | 129/597 = 22% (chance 2%) | 210/597 = 35% (chance 4%) | 341/597 = 57% (chance 9%), 9,160 candidates |
+| Test sites (122 sites, 446 mounds, 51.6 km²) | 56/446 = 13% (chance 1%) | 86/446 = 19% (chance 2%) | 122/446 = 27% (chance 4%) | 234/446 = 52% (chance 12%), 9,203 candidates |
+| Original LRM detector, test sites | 18/446 = 4% (chance 1%) | 29/446 = 7% (chance 1%) | 36/446 = 8% (chance 1%) | 36/446 = 8% (chance 1%), 998 candidates |
+
+Under the footprint rule the test sites give 90 / 121 / 161 of 446 (chance 4 / 6 / 8%). At 10 candidates per km², at least 9% of candidates lie on a registered burial mound or cairn on both halves (random 1%).
+
+By the height the register records (test sites; the tuning sites are similar):
+
+| Recorded height | Mounds | Top 25 / km² | Default output |
+|---|---|---|---|
+| under 0.5 m | 53 | 4/53 = 8% | 27/53 = 51% |
+| 0.5–1 m | 95 | 10/95 = 11% | 52/95 = 55% |
+| 1–2 m | 103 | 29/103 = 28% | 62/103 = 60% |
+| 2 m and over | 22 | 12/22 = 55% | 18/22 = 82% |
+| not recorded | 173 | 31/173 = 18% | 75/173 = 43% |
+
+This is the hardest benchmark. Most mounds are detected (the default output finds half of them) but ranked low: the default output here is dense (about 180 candidates per km²), because bedrock knolls, boulders and the ridges of glaciated ground form summits everywhere, and many stand 2–4 m, taller than most burial mounds. Ranking by height puts them first. Low stone cairns on bare rock (0.3 m on a rocky coast) cannot be told apart from the rock around them by terrain alone.
+
 ## Mounds on slopes
 
 Prominence is measured against the saddle on the uphill side, so it shrinks on slopes: a 1 m mound 10 m across keeps 0.65 m on a 2% grade and 0.3 m on 6%, and on steeper ground a small mound is not a summit at all. The dome fit was added for these mounds (see [METHODS.md](METHODS.md)). Few mapped mounds sit on slopes, so the US benchmark cannot measure it. `benchmarks/slope_mounds.py` does instead:

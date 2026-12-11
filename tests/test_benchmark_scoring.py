@@ -169,3 +169,34 @@ def test_welsh_monuments_that_are_one_round_barrow_or_cairn():
     assert not wb.is_one_round_mound("Motte", "Tomen y Rhodwydd")
     assert not wb.is_one_round_mound("Chambered Long Cairn", "Pentre Ifan Burial Chamber")
     assert wb.ref_number("CN395") != wb.ref_number("PE395") and wb.ref_number("CN395") < wb.ref_number("CN396")
+
+
+def test_norwegian_register_heights_are_read_from_the_description():
+    import no_gravhauger as ng
+
+    assert ng.recorded_height("Rundhaug. D 8m, h 0,5m. Gressbevokst.") == 0.5
+    assert ng.recorded_height("Diameter:  7m.Høyde:  2m.Type:  Rundhaug") == 2.0
+    assert ng.recorded_height("Diameter: 5m. Høyde:  opptil 0,7m.") == 0.7
+    assert ng.recorded_height("Haug 3: Rundhaug, diameter 4 m, høyde 0,3 - 0,4 m.") == 0.35
+    assert ng.recorded_height("Rundhaug, fem meter i diameter og ca 1,3 meter høy.") == 1.3
+    assert ng.recorded_height("Høyde over terreng 1,3 m.") == 1.3
+    assert ng.recorded_height("h. 60 cm") == 0.6
+    assert ng.recorded_height("En rundhaug. 11 m i diameter.") is None
+    assert [ng.height_bin(h) for h in (None, 0.2, 0.5, 1.9, 2.0)] == [
+        "not recorded", "under 0.5 m", "0.5-1 m", "1-2 m", "2 m and over"]
+
+
+def test_norwegian_mounds_group_on_a_grid_and_a_box_keys_every_visible_mound_in_it(monkeypatch):
+    import no_gravhauger as ng
+
+    def mound(i, x, y, visible=True):
+        return {"id": f"{i}-1", "x": x, "y": y, "visible": visible, "area_m2": 50.0, "height_m": None}
+
+    mounds = [mound(1, 0, 0), mound(2, 700, 0), mound(3, 1400, 0),  # a chain across grid cells: one group
+              mound(4, 5000, 0), mound(5, 5100, 50, visible=False)]
+    groups = ng._groups(mounds)
+    assert sorted(len(g) for g in groups) == [2, 3]
+    monkeypatch.setattr(ng, "kept", lambda g: g[0]["id"] == "4-1")
+    (site,) = ng.sample_sites(mounds)
+    assert [m["id"] for m in site["barrows"]] == ["4-1"]  # the invisible mound is not in the key
+    assert site["box"] == (4800, -200, 5300, 250)
