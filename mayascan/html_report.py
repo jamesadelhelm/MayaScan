@@ -315,6 +315,8 @@ KML labels: top <b>{params.kml_label_top_n}</b>
     <div class='metric-chip'><span class='mk'>support</span><span class='mv'>{c.consensus_support}</span></div>
     <div class='metric-chip'><span class='mk'>prominence (m)</span><span class='mv'>{c.prominence_m:.2f}</span></div>
     {"" if c.dome_m is None else f"<div class='metric-chip'><span class='mk'>dome (m)</span><span class='mv'>{c.dome_m:.2f}</span></div>"}
+    {"" if c.likeness is None else f"<div class='metric-chip'><span class='mk'>likeness</span><span class='mv'>{c.likeness:.2f}</span></div>"}
+    {"" if c.flank_slope is None else f"<div class='metric-chip'><span class='mk'>flank slope</span><span class='mv'>{c.flank_slope:.2f}</span></div>"}
     {"" if c.regularity is None else f"<div class='metric-chip'><span class='mk'>regularity</span><span class='mv'>{c.regularity:.2f}</span></div>"}
     <div class='metric-chip'><span class='mk'>area (m²)</span><span class='mv'>{c.area_m2:.0f}</span></div>
     <div class='metric-chip'><span class='mk'>extent</span><span class='mv'>{c.extent:.2f}</span></div>

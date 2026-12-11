@@ -101,8 +101,8 @@ def test_next_unreviewed_wraps_and_csv_lists_every_candidate(tmp_path):
     assert lines[1].startswith('1,1,9.0,-89.0,17.0,mound,"a, b",') and len(lines) == 4
 
 
-def _app_run(tmp_path):
-    """A small run with a DTM, so the Review tab has something to show."""
+def _app_run(tmp_path, **first):
+    """A small run with a DTM, so the Review tab has something to show; ``first`` sets fields of candidate 1."""
     import numpy as np
     import rasterio
 
@@ -118,7 +118,7 @@ def _app_run(tmp_path):
     cands = []
     for i, (px, py) in enumerate([(100, 100), (60, 140), (150, 40)], 1):
         lon, lat = to_ll.transform(245000 + px + 0.5, 2143200 - py - 0.5)
-        cands.append(make_candidate(i, score=float(10 - i), px_x=px, px_y=py, lon=lon, lat=lat))
+        cands.append(make_candidate(i, score=float(10 - i), px_x=px, px_y=py, lon=lon, lat=lat, **(first if i == 1 else {})))
     write_candidates_gpkg(cands, transform, to_ll, review.gpkg_path(tmp_path))
     write_csv(cands, tmp_path / "candidates.csv")
     return tmp_path
@@ -155,3 +155,13 @@ def test_the_older_label_form_writes_the_same_verdicts(tmp_path):
     review.set_verdict(review.gpkg_path(run), 4, "not_mound")  # e.g. from QGIS
     labels = load_candidate_labels(run)
     assert dict(zip(labels.cand_id, labels.label)) == {3: "likely", 4: "unlikely"}
+
+
+def test_review_tab_shows_likeness_and_warns_of_steep_faces(tmp_path):
+    testing = pytest.importorskip("streamlit.testing.v1")
+    run = _app_run(tmp_path, likeness=0.42, flank_slope=0.9)
+    at = testing.AppTest.from_function(_review_page, args=(str(run),), default_timeout=120).run()
+    assert not at.exception
+    facts = " ".join(m.value for m in at.markdown)
+    assert "Likeness of a mound: 0.42" in facts and "Flank slope: 0.90" in facts
+    assert any("bedrock" in w.value for w in at.warning)

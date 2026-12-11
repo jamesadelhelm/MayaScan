@@ -30,6 +30,7 @@ Benchmarks
 - A Scottish cairn and barrow benchmark (`benchmarks/scot_cairns.py`): 918 scheduled single cairns and barrows (Historic Environment Scotland) on the Scottish public-sector LiDAR (cloud-optimised GeoTIFFs read only around each site), 323 sites with data split into tuning and test. On the test half: 133 of 188 in the top 25 candidates per km² (chance 7%), 149 of 188 in the default output (chance 17%); at least 30% of the top 10 per km² lie on a scheduled mound monument (random 2%).
 
 Review
+- The app's Review tab, the map popups and the HTML report show each candidate's likeness of being a mound and its flank slope, and the Review tab warns when a face is much steeper than the ground around it (possibly bedrock, a boulder or a cut edge).
 - A **Review** tab in the app goes through a run's candidates in rank order on hillshade, local relief and negative openness, and records *mound*, *not a mound* or *unsure* with a note. Verdicts are kept in the run's `candidates.gpkg` (new `verdict`, `verdict_note` and `reviewed_utc` columns), where the run's QGIS project shows them with their own symbols and offers a drop-down to set them. `python -m mayascan.review RUN` counts mounds among the top 10 / 25 / 50 / 100 candidates. Labels from the app's earlier labelling form are carried over, and that form now writes the same verdicts.
 
 QGIS

@@ -34,6 +34,7 @@ from mayascan.review import (  # noqa: E402
 WINDOWS_M = (60, 120, 240)
 THIN_POINTS = 1.0  # ground points per m² under which the DTM is thin
 RIDGE = 0.5  # through_ridge over which a candidate may be a hump on a road or bank
+STEEP = 0.4  # flank_slope over which the ranking lowers a candidate: a face steeper than earth stands
 
 
 @st.cache_data(show_spinner=False)
@@ -178,12 +179,17 @@ def render_review_tab(run_dir: Path, df: pd.DataFrame | None) -> None:
         facts = [("Height", "—" if height is None or pd.isna(height) else f"{float(height):.2f} m"),
                  ("Area", _fmt(row, "area_m2", "{:.0f}", " m²")),
                  ("Found by", str(row.get("detected_by") or "—")),
+                 ("Likeness of a mound", _fmt(row, "likeness")),
+                 ("Flank slope", _fmt(row, "flank_slope")),
                  ("Ridge through it", _fmt(row, "through_ridge")),
                  ("Ground points", _fmt(row, "point_density", "{:.1f}", " /m²"))]
         st.markdown("\n".join(f"- {k}: {v}" for k, v in facts))
         tr, pdens = row.get("through_ridge"), row.get("point_density")
         if tr is not None and pd.notna(tr) and float(tr) > RIDGE:
             st.warning("A ridge runs on through it: possibly a road, rail bed, levee or field bank.")
+        fs = row.get("flank_slope")
+        if fs is not None and pd.notna(fs) and float(fs) > STEEP:
+            st.warning("A face much steeper than the ground around it: possibly bedrock, a boulder or a cut edge.")
         if pdens is not None and pd.notna(pdens) and float(pdens) < THIN_POINTS:
             st.warning("Few ground points here: the terrain under it is less certain.")
         note = st.text_input("Note (optional)", value=current.note if current else "", max_chars=300,
