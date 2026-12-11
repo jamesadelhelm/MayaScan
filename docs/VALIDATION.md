@@ -2,7 +2,7 @@
 
 Every number here is reproducible from a script in [`benchmarks/`](../benchmarks).
 
-In short: on 14 US mound sites that were held out while the detector was designed, the default settings report 40 candidates per km² and find 57 of 80 mapped mounds (71%). If the same number of candidates were placed at random, they would find 9%. The original detector found 15%. Mounds planted on real hillslopes are found far more often since the dome fit was added: on 7–12% slopes of the tuning sites, 61% instead of 4% (see [Mounds on slopes](#mounds-on-slopes)). Most candidates are still not mapped mounds, so every candidate needs review by a person.
+In short: on 14 US mound sites that were held out while the detector was designed, the default settings report 47 candidates per km² and find 56 of 80 mapped mounds (70%). If the same number of candidates were placed at random, they would find 10%. The original detector found 15%. Mounds planted on real hillslopes are found far more often since the dome fit was added: on 7–12% slopes of the tuning sites, 61% instead of 4% (see [Mounds on slopes](#mounds-on-slopes)). Most candidates are still not mapped mounds, so every candidate needs review by a person.
 
 ## US mound benchmark
 
@@ -40,7 +40,7 @@ The sites were split in two before any detector was designed:
 - **Tuning sites** (13 sites, 97 mounds) were used to compare designs.
 - **Test sites** (14 sites, 80 mounds) were scored to check the result.
 
-The test sites have been scored thirteen times:
+The test sites have been scored fourteen times:
 1. After the first version of the detector, which took its candidates from peaks of multi-scale convexity. It found 42% at 25 candidates/km².
 2. After a change found by inspecting a tuning site (Effigy Mounds): using every summit as a candidate, so that a large landform no longer hides the small mounds near it.
 3. Once more after one test site (Ashland, KY) became usable. Its first download came back empty, and a bug fix made MayaScan fall back to the next dataset.
@@ -53,6 +53,7 @@ The test sites have been scored thirteen times:
 10. After DTM gridding began filling the empty cells that sparse ground leaves, settled on the tuning sites thinned to 1 and 0.5 points per m² ([details](#sparse-point-clouds)). Every DTM changed, so every result below was measured again in this 11th scoring, at full density and thinned to 0.5 points per m².
 11. After dome candidates steeper than earth stands (height over half the radius) were dropped ([details](#steep-domes)); this was the 12th scoring. Nothing changed on the test sites (the same 429 candidates at the default output), so the tables below stand.
 12. After ranking by height × √regularity was chosen on the tuning sites of all three benchmarks (13th scoring). It did not hold up on the test sites and was not adopted, so the tables below stand ([details](#what-did-not-work)).
+13. After candidates began to be placed at their highest point instead of their footprint's centroid, chosen on the tuning sites of the Welsh and Scottish benchmarks (14th scoring). The default rows below are from this scoring; the other rows were measured before it ([details](#candidates-placed-at-their-highest-point)).
 
 No setting was chosen by looking at test-site results.
 
@@ -66,7 +67,8 @@ Default settings. USGS 3DEP ground points, 1 m DTM.
 
 | Detector | Top 10 / km² | Top 25 / km² | Top 50 / km² | Default output | 95% CI at 25 / km² |
 |---|---|---|---|---|---|
-| Prominence + dome + ridge fit (default) | 33/80 = 41% (chance 2%) | 51/80 = 64% (chance 5%) | 55/80 = 69% (chance 9%) | 57/80 = 71% (chance 10%), 429 candidates | 46%–81% |
+| Prominence + dome + ridge fit (default) | 30/80 = 38% (chance 2%) | 49/80 = 61% (chance 5%) | 54/80 = 68% (chance 9%) | 56/80 = 70% (chance 10%), 429 candidates | 46%–76% |
+| Same, placed at the footprint's centroid (before the 14th scoring) | 33/80 = 41% (chance 2%) | 51/80 = 64% (chance 5%) | 55/80 = 69% (chance 9%) | 57/80 = 71% (chance 10%), 429 candidates | 46%–81% |
 | Same, DTM without the sparse-ground fill (`--no-sparse-fill`; 10th scoring) | 34/80 = 42% (chance 2%) | 51/80 = 64% (chance 5%) | 57/80 = 71% (chance 10%) | 57/80 = 71% (chance 9%), 395 candidates | 46%–81% |
 | Without the ridge fit (`--mound-linear-fit 0`) | 33/80 = 41% (chance 2%) | 51/80 = 64% (chance 5%) | 55/80 = 69% (chance 9%) | 57/80 = 71% (chance 9%), 400 candidates | 46%–81% |
 | Ranked by height (`--rank-by-height`, the default before 0.4) | 31/80 = 39% (chance 2%) | 51/80 = 64% (chance 5%) | 56/80 = 70% (chance 10%) | 57/80 = 71% (chance 10%), 429 candidates | 49%–79% |
@@ -77,7 +79,8 @@ Default settings. USGS 3DEP ground points, 1 m DTM.
 
 | Detector | Top 10 / km² | Top 25 / km² | Top 50 / km² | Default output | 95% CI at 25 / km² |
 |---|---|---|---|---|---|
-| Prominence + dome + ridge fit (default) | 40/97 = 41% (chance 3%) | 58/97 = 60% (chance 6%) | 66/97 = 68% (chance 11%) | 62/97 = 64% (chance 11%), 386 candidates | 45%–74% |
+| Prominence + dome + ridge fit (default) | 39/97 = 40% (chance 3%) | 59/97 = 61% (chance 6%) | 67/97 = 69% (chance 11%) | 63/97 = 65% (chance 11%), 386 candidates | 48%–76% |
+| Same, placed at the footprint's centroid | 40/97 = 41% (chance 3%) | 58/97 = 60% (chance 6%) | 66/97 = 68% (chance 11%) | 62/97 = 64% (chance 11%), 386 candidates | 45%–74% |
 | Same, DTM without the sparse-ground fill (`--no-sparse-fill`) | 40/97 = 41% (chance 3%) | 58/97 = 60% (chance 6%) | 67/97 = 69% (chance 11%) | 62/97 = 64% (chance 11%), 380 candidates | 45%–74% |
 | Without the ridge fit (`--mound-linear-fit 0`) | 40/97 = 41% (chance 3%) | 58/97 = 60% (chance 6%) | 67/97 = 69% (chance 11%) | 61/97 = 63% (chance 10%), 370 candidates | 45%–74% |
 | Ranked by height (`--rank-by-height`) | 39/97 = 40% (chance 3%) | 58/97 = 60% (chance 6%) | 65/97 = 67% (chance 11%) | 62/97 = 64% (chance 11%), 389 candidates | 45%–74% |
@@ -86,7 +89,7 @@ Default settings. USGS 3DEP ground points, 1 m DTM.
 
 At its default output the detector reports about 45 candidates per km². Roughly one in seven of them is a mapped mound. The rest are mostly natural knolls, levee and road-embankment ends, spoil piles, house pads, and real mounds that are not mapped.
 
-Under the footprint rule (a mound inside a candidate's outline grown by 10 m also counts) the default finds 38 / 52 / 56 of 80 test mounds at 10 / 25 / 50 candidates per km² (chance 3 / 7 / 11%), and 50 / 65 / 70 of 97 tuning mounds (chance 4 / 8 / 14%).
+Under the footprint rule (a mound inside a candidate's outline grown by 10 m also counts) the default finds 39 / 53 / 57 of 80 test mounds at 10 / 25 / 50 candidates per km² (chance 4 / 7 / 11%), and 50 / 66 / 71 of 97 tuning mounds (chance 4 / 9 / 14%).
 
 On mapped mounds the dome fit changes little: most were mapped on level ground, where prominence already works. On the test sites it gains 6 mounds at 25 candidates/km² and 3 at the default output; on the tuning sites it loses 2 at 10 per km² and gains 2–4 at the others. Its value shows on slopes, below.
 
@@ -96,19 +99,19 @@ On mapped mounds the dome fit changes little: most were mapped on level ground, 
 
 | Site | Split | Mapped mounds | Prominence @25/km² | LRM @25/km² | Prominence default (candidates) |
 |---|---|---|---|---|---|
-| Cahokia Mounds, Collinsville IL | tune | 30 | 18 | 9 | 18 (144) |
-| Moundville, Hale County AL | test | 15 | 12 | 6 | 13 (61) |
+| Cahokia Mounds, Collinsville IL | tune | 30 | 17 | 9 | 17 (143) |
+| Moundville, Hale County AL | test | 15 | 10 | 6 | 11 (61) |
 | Eagle Township mound group, Richland County WI | tune | 12 | 8 | 4 | 8 (5) |
 | Casper Bluff, Jo Daviess County IL | test | 11 | 2 | 1 | 4 (64) |
-| Albany Mounds, Whiteside County IL | tune | 8 | 2 | 0 | 2 (36) |
-| Kolomoki Mounds, Early County GA | test | 8 | 4 | 0 | 4 (31) |
+| Albany Mounds, Whiteside County IL | tune | 8 | 3 | 0 | 3 (36) |
+| Kolomoki Mounds, Early County GA | test | 8 | 5 | 0 | 5 (31) |
 | High Cliff State Park, Calumet County WI | tune | 7 | 1 | 0 | 4 (18) |
-| Vilas Park, Madison WI | test | 7 | 7 | 0 | 7 (21) |
+| Vilas Park, Madison WI | test | 7 | 6 | 0 | 7 (21) |
 | Kincaid Mounds, Massac County IL | tune | 7 | 6 | 1 | 6 (32) |
 | Pinson Mounds (central), Madison County TN | test | 6 | 3 | 0 | 4 (62) |
 | Indian Mounds Park, Saint Paul MN | tune | 6 | 6 | 0 | 6 (12) |
 | Mendota mound group, Madison WI | test | 6 | 2 | 0 | 2 (13) |
-| Angel Mounds, Vanderburgh County IN | tune | 6 | 5 | 3 | 5 (39) |
+| Angel Mounds, Vanderburgh County IN | tune | 6 | 6 | 3 | 6 (39) |
 | Crystal River, Citrus County FL | test | 4 | 2 | 2 | 3 (15) |
 | Grand Mound, Koochiching County MN | tune | 5 | 2 | 1 | 3 (12) |
 | Ocmulgee Mounds, Macon GA | test | 5 | 4 | 0 | 4 (70) |
@@ -119,7 +122,7 @@ On mapped mounds the dome fit changes little: most were mapped on level ground, 
 | Dudgeon-Monroe mound group, Madison WI | test | 3 | 1 | 0 | 1 (19) |
 | Pinson Mounds (Mounds 28–30), Madison County TN | tune | 3 | 3 | 2 | 3 (26) |
 | Wickliffe Mounds, Ballard County KY | test | 3 | 2 | 0 | 3 (9) |
-| Effigy Mounds NM (Great Bear group), Allamakee County IA | tune | 3 | 0 | 0 | 1 (30) |
+| Effigy Mounds NM (Great Bear group), Allamakee County IA | tune | 3 | 0 | 0 | 1 (28) |
 | Marietta Earthworks, Washington County OH | test | 2 | 2 | 0 | 2 (14) |
 | Effigy Mounds NM (north), Allamakee County IA | tune | 3 | 2 | 0 | 2 (8) |
 | Etowah Mounds, Bartow County GA | test | 3 | 3 | 0 | 3 (14) |
@@ -252,12 +255,13 @@ Release 0.4.0, as tagged, scored once on both halves before any change was made 
 | Test sites (55 sites, 76 barrows, 13.5 km²) | 47/76 = 62% (chance 3%) | 58/76 = 76% (chance 6%) | 69/76 = 91% (chance 11%) | 72/76 = 95% (chance 17%), 1,164 candidates |
 | Tuning sites, steep domes dropped | 59/97 = 61% (chance 4%) | 83/97 = 86% (chance 8%) | 87/97 = 90% (chance 14%) | 91/97 = 94% (chance 19%), 1,472 candidates |
 | Test sites, steep domes dropped | 47/76 = 62% (chance 3%) | 59/76 = 78% (chance 6%) | 69/76 = 91% (chance 11%) | 72/76 = 95% (chance 17%), 1,162 candidates |
-| Tuning sites, small gaps filled (current) | 70/98 = 71% (chance 4%) | 87/98 = 89% (chance 8%) | 92/98 = 94% (chance 14%) | 97/98 = 99% (chance 23%), 1,969 candidates |
-| Test sites, small gaps filled (current) | 50/77 = 65% (chance 3%) | 63/77 = 82% (chance 6%) | 70/77 = 91% (chance 11%) | 74/77 = 96% (chance 21%), 1,486 candidates |
+| Tuning sites, small gaps filled | 70/98 = 71% (chance 4%) | 87/98 = 89% (chance 8%) | 92/98 = 94% (chance 14%) | 97/98 = 99% (chance 23%), 1,969 candidates |
+| Tuning sites, placed at the highest point (current) | 70/98 = 71% (chance 4%) | 87/98 = 89% (chance 8%) | 92/98 = 94% (chance 14%) | 98/98 = 100% (chance 23%), 1,969 candidates |
+| Test sites, small gaps filled; the same placed at the highest point (current) | 50/77 = 65% (chance 3%) | 63/77 = 82% (chance 6%) | 70/77 = 91% (chance 11%) | 74/77 = 96% (chance 21%), 1,486 candidates |
 | Original LRM detector, test sites, small gaps filled | 36/77 = 47% (chance 3%) | 49/77 = 64% (chance 5%) | 53/77 = 69% (chance 7%) | 55/77 = 71% (chance 7%), 458 candidates |
 | Original LRM detector, test sites | 36/76 = 47% (chance 2%) | 47/76 = 62% (chance 5%) | 51/76 = 67% (chance 6%) | 53/76 = 70% (chance 7%), 452 candidates |
 
-The footprint rule gives the same counts. Recall is higher than on the US sites, where many mapped mounds are plowed down or marked off their summits. The default output is dense here (94–108 candidates per km², against about 47 on the US test sites): heath and dune ground carries many low natural knolls, so in such terrain the ranked list matters more than the default cut. The test sites have been scored three times: with 0.4.0 (two sites first failed to download and were fetched in pieces; both are tuning sites), after steep domes were dropped ([details](#steep-domes)), after small gaps in raster DTMs were filled ([details](#small-gaps-in-raster-dtms)), and once for a ranking that was not adopted ([What did not work](#what-did-not-work)). Filling gaps put one more barrow centre on data on each half, hence 98 and 77 barrows.
+The footprint rule gives the same counts. Recall is higher than on the US sites, where many mapped mounds are plowed down or marked off their summits. The default output is dense here (94–108 candidates per km², against about 47 on the US test sites): heath and dune ground carries many low natural knolls, so in such terrain the ranked list matters more than the default cut. The test sites have been scored three times: with 0.4.0 (two sites first failed to download and were fetched in pieces; both are tuning sites), after steep domes were dropped ([details](#steep-domes)), after small gaps in raster DTMs were filled ([details](#small-gaps-in-raster-dtms)), once for a ranking that was not adopted ([What did not work](#what-did-not-work)), and once after candidates were placed at their highest point, which changed nothing there ([details](#candidates-placed-at-their-highest-point)). Filling gaps put one more barrow centre on data on each half, hence 98 and 77 barrows.
 
 **A lower bound on precision.** Real barrows outside the answer key count as false positives, so precision cannot be measured directly. Many of the top false positives on the tuning sites look like barrows in their cutouts, and many sit on monuments with several barrows, which the key leaves out. The benchmark therefore also counts the top candidates that lie within 10 m of any monument whose register description names a barrow, several-barrow monuments included (424 polygons). This share is a floor: barrows that are not national monuments, and pits, knolls and other features, still count against it. Random candidates would land on such ground 3% of the time. Release 0.4.0 and the current detector:
 
@@ -267,8 +271,9 @@ The footprint rule gives the same counts. Recall is higher than on the US sites,
 | Original LRM detector | 39/209 = 19% (random 3%) | 81/425 = 19% (random 4%) | 98/575 = 17% (random 4%) |
 | Prominence, steep domes dropped | 84/214 = 39% (random 3%) | 131/515 = 25% (random 3%) | 163/1026 = 16% (random 3%) |
 | Same, test sites | 55/144 = 38% (random 3%) | 82/343 = 24% (random 3%) | 104/678 = 15% (random 3%) |
-| Prominence, small gaps filled (current) | 93/223 = 42% (random 3%) | 140/525 = 27% (random 3%) | 174/1047 = 17% (random 3%) |
-| Same, test sites | 57/151 = 38% (random 3%) | 82/345 = 24% (random 3%) | 103/690 = 15% (random 3%) |
+| Prominence, small gaps filled | 93/223 = 42% (random 3%) | 140/525 = 27% (random 3%) | 174/1047 = 17% (random 3%) |
+| Prominence, placed at the highest point (current) | 94/223 = 42% (random 3%) | 144/525 = 27% (random 3%) | 180/1047 = 17% (random 3%) |
+| Same, test sites (unchanged by the placement) | 57/151 = 38% (random 3%) | 82/345 = 24% (random 3%) | 103/690 = 15% (random 3%) |
 
 At 10 candidates per km², at least 2 in 5 of the default detector's candidates are on a protected barrow, 13 times the random rate. The share falls as the budget grows because each site holds only a few registered barrows.
 
@@ -313,20 +318,24 @@ The Dutch tuning barrow that drops out was counted by luck: a 2.2 m spike 4 m in
 - **Terrain:** the Scottish Remote Sensing Portal's DTMs (public AWS bucket, Open Government Licence), newest survey first (the national programme, then phases 6 to 1, then local surveys), 0.25–1 m, read only around each site and averaged to 1 m by MayaScan's raster input, small gaps filled ([Small gaps in raster DTMs](#small-gaps-in-raster-dtms)).
 - **Precision floor:** top candidates within 10 m of any scheduled monument whose title names a cairn, barrow, tumulus, mound or motte (1,922 monuments, each taken as a disc of its polygon's area; the monument file's centroid and area are read, not its outline). Cairns that are not scheduled, clearance cairns, knolls and outcrops still count against it.
 
-Many scheduled cairns are robbed, spread or overgrown, and many stand on slopes and in rough moorland: a harder case than Dutch heath. Both halves were scored once with the detector as it stood when the benchmark was added (steep domes dropped, small raster gaps filled), before any change was made for them (the test half was scored a second time for a ranking that was not adopted; see [What did not work](#what-did-not-work)):
+Many scheduled cairns are robbed, spread or overgrown, and many stand on slopes and in rough moorland: a harder case than Dutch heath. Both halves were scored once with the detector as it stood when the benchmark was added (steep domes dropped, small raster gaps filled), before any change was made for them. The test half was scored a second time for a ranking that was not adopted ([What did not work](#what-did-not-work)), and a third time after candidates were placed at their highest point ([details](#candidates-placed-at-their-highest-point)):
 
 | Scottish cairns and barrows | Top 10 / km² | Top 25 / km² | Top 50 / km² | Default output |
 |---|---|---|---|---|
 | Tuning sites (165 sites, 200 monuments, 37.0 km²) | 108/200 = 54% (chance 3%) | 135/200 = 68% (chance 6%) | 156/200 = 78% (chance 11%) | 159/200 = 80% (chance 15%), 3,016 candidates |
 | Test sites (158 sites, 188 monuments, 34.1 km²) | 107/188 = 57% (chance 3%) | 133/188 = 71% (chance 7%) | 146/188 = 78% (chance 11%) | 149/188 = 79% (chance 17%), 2,632 candidates |
+| Tuning sites, placed at the highest point (current) | 112/200 = 56% (chance 3%) | 139/200 = 70% (chance 6%) | 159/200 = 80% (chance 11%) | 162/200 = 81% (chance 15%), 3,016 candidates |
+| Test sites, placed at the highest point (current) | 114/188 = 61% (chance 3%) | 142/188 = 76% (chance 7%) | 156/188 = 83% (chance 11%) | 159/188 = 85% (chance 17%), 2,632 candidates |
 | Original LRM detector, test sites | 54/188 = 29% (chance 3%) | 76/188 = 40% (chance 5%) | 90/188 = 48% (chance 7%) | 91/188 = 48% (chance 8%), 1,076 candidates |
 
-Under the footprint rule the test sites give 121 / 147 / 159 of 188 (chance 5 / 8 / 13%).
+Under the footprint rule the test sites give 121 / 147 / 159 of 188 (chance 5 / 8 / 13%), and 120 / 147 / 159 with candidates at their highest point.
 
 | Top candidates on a mound monument | Top 10 / km² | Top 25 / km² | Top 50 / km² |
 |---|---|---|---|
 | Tuning sites | 114/415 = 27% (random 2%) | 163/902 = 18% (random 2%) | 207/1702 = 12% (random 2%) |
 | Test sites | 117/389 = 30% (random 2%) | 156/834 = 19% (random 2%) | 191/1568 = 12% (random 2%) |
+| Tuning sites, placed at the highest point (current) | 118/415 = 28% (random 2%) | 168/902 = 19% (random 2%) | 213/1702 = 13% (random 2%) |
+| Test sites, placed at the highest point (current) | 124/389 = 32% (random 2%) | 164/834 = 20% (random 2%) | 199/1568 = 13% (random 2%) |
 | Original LRM detector, test sites | 58/344 = 17% (random 2%) | 87/660 = 13% (random 2%) | 110/963 = 11% (random 2%) |
 
 The misses on the tuning sites (65 at 25 per km²) are mostly cairns that are found but ranked lower (30–70 per km²): low spread cairns, cairns on slopes, and robbed cairns whose centre was dug out, leaving a ring of stones around a hollow, which the dome does not fit. About a third have no candidate: cairns under forestry ploughing or on broken ground, and a few whose polygon centre lies off the cairn. A template for robbed cairns (a ring around a hollow) was considered and not built: measured against a plane fitted 18–30 m out, only 5 of the 65 missed cairns have a ring profile (centre over 0.15 m below a rim at least 0.2 m high), and 6 of the 135 found ones. The missed cairns stand a median 1 m above that plane at their centre; the detector measures them at a median 0.67 m (2.06 m for those found), and natural knolls of that height outrank them.
@@ -340,22 +349,55 @@ The misses on the tuning sites (65 at 25 per km²) are mostly cairns that are fo
 - **Terrain:** the Welsh Government's 2020–2023 LiDAR DTM (1 m, Open Government Licence), downloaded by MayaScan's own `--bbox` code.
 - **Precision floor:** top candidates within 10 m of any scheduled monument whose site type is a barrow, cairn, mound or motte of any kind (ring cairns, cemeteries and mottes included), against the share of the ground those polygons cover.
 
-Both halves were scored once with the detector as it stood when the benchmark was added (December 2026), before any change was made for it:
+Both halves were scored once with the detector as it stood when the benchmark was added (December 2026), before any change was made for it, and again after candidates were placed at their highest point, a change chosen on the tuning half ([details](#candidates-placed-at-their-highest-point)):
 
 | Welsh barrows and cairns | Top 10 / km² | Top 25 / km² | Top 50 / km² | Default output |
 |---|---|---|---|---|
 | Tuning sites (270 sites, 320 monuments, 58.4 km²) | 137/320 = 43% (chance 2%) | 186/320 = 58% (chance 4%) | 216/320 = 68% (chance 8%) | 217/320 = 68% (chance 9%), 3,374 candidates |
 | Test sites (270 sites, 323 monuments, 63.6 km²) | 163/323 = 50% (chance 2%) | 189/323 = 59% (chance 4%) | 208/323 = 64% (chance 8%) | 213/323 = 66% (chance 10%), 3,713 candidates |
+| Tuning sites, placed at the highest point (current) | 153/320 = 48% (chance 2%) | 201/320 = 63% (chance 4%) | 229/320 = 72% (chance 8%) | 230/320 = 72% (chance 9%), 3,374 candidates |
+| Test sites, placed at the highest point (current) | 192/323 = 59% (chance 2%) | 219/323 = 68% (chance 4%) | 236/323 = 73% (chance 8%) | 242/323 = 75% (chance 10%), 3,713 candidates |
 | Original LRM detector, test sites | 102/323 = 32% (chance 2%) | 132/323 = 41% (chance 3%) | 145/323 = 45% (chance 4%) | 145/323 = 45% (chance 5%), 1,656 candidates |
 
-Under the footprint rule the tuning sites give 168 / 214 / 239 of 320 (chance 4 / 6 / 10%) and the test sites 206 / 229 / 245 of 323: many more than under the point rule, which led to the next change.
+Under the footprint rule the tuning sites give 168 / 214 / 239 of 320 (chance 4 / 6 / 10%) and the test sites 206 / 229 / 245 of 323 (the same with candidates at their highest point): before that change, many more than under the point rule.
 
 | Top candidates on a mound monument | Top 10 / km² | Top 25 / km² | Top 50 / km² |
 |---|---|---|---|
 | Tuning sites | 148/672 = 22% (random 1%) | 206/1432 = 14% (random 1%) | 250/2614 = 10% (random 1%) |
 | Test sites | 166/714 = 23% (random 1%) | 202/1506 = 13% (random 1%) | 240/2815 = 9% (random 1%) |
+| Tuning sites, placed at the highest point (current) | 166/672 = 25% (random 1%) | 223/1432 = 16% (random 1%) | 272/2614 = 10% (random 1%) |
+| Test sites, placed at the highest point (current) | 194/714 = 27% (random 1%) | 231/1506 = 15% (random 1%) | 271/2815 = 10% (random 1%) |
 
-Of the 134 tuning-site monuments missed at 25 per km², 57 have a candidate ranked lower and 77 have none within their radius. The cutouts of the second kind showed many clear round mounds on hilltops: the cairn is the summit of its hill, so the candidate is the hill (prominence 9 m, ranked first), placed at the centroid of the hill's footprint, 20–30 m from the cairn. Measured against a plane fitted 18–30 m out, the missed monuments stand a median 1.05 m above it within 8 m of their centre (found ones: 2.04 m); 13 of 134 show less than 0.2 m.
+Of the 134 tuning-site monuments missed at 25 per km², 57 have a candidate ranked lower and 77 have none within their radius. The cutouts of the second kind showed many clear round mounds on hilltops: the cairn is the summit of its hill, so the candidate is the hill (prominence 9 m, ranked first), placed at the centroid of the hill's footprint, 20–30 m from the cairn. Measured against a plane fitted 18–30 m out, the missed monuments stand a median 1.05 m above it within 8 m of their centre (found ones: 2.04 m); 13 of 134 show less than 0.2 m. Placing candidates at their highest point found 15 more of them at 25 per km² ([next section](#candidates-placed-at-their-highest-point)).
+
+## Candidates placed at their highest point
+
+A candidate used to be reported at the centroid of its footprint, the closed area its summit stands above. On a mound the two coincide. On a hill or ridge end carrying a cairn or barrow, the footprint is the hill's: its centroid lies down the slope, 20–30 m from the cairn, while the hill's highest point is the cairn. That was the largest single cause of misses on the Welsh tuning sites ([above](#welsh-barrows-and-cairns)). Since this change each candidate is reported at its summit pixel (for candidates from the dome and ridge fits, the centre of the fit). Ranking, footprints and the candidate list are unchanged; only positions move. `peak_offset_ratio`, the summit's distance from the centroid over the footprint's size, is still exported.
+
+It was chosen on the tuning sites of all benchmarks. The test sites were then scored (US 14th, Dutch 5th, Scottish 3rd, Welsh 2nd and French 2nd scoring):
+
+| Benchmark (default output's candidates) | Top 10 / 25 / 50 per km², centroid | Same, highest point | Default output, centroid → highest point |
+|---|---|---|---|
+| US tuning (386) | 40 / 58 / 66 of 97 | 39 / 59 / 67 | 62 → 63 |
+| US test (429) | 33 / 51 / 55 of 80 | 30 / 49 / 54 | 57 → 56 |
+| US test, footprint rule | 38 / 52 / 56 of 80 | 39 / 53 / 57 | — |
+| Dutch tuning (1,969) | 70 / 87 / 92 of 98 | 70 / 87 / 92 | 97 → 98 |
+| Dutch test (1,486) | 50 / 63 / 70 of 77 | 50 / 63 / 70 | 74 → 74 |
+| Scottish tuning (3,016) | 108 / 135 / 156 of 200 | 112 / 139 / 159 | 159 → 162 |
+| Scottish test (2,632) | 107 / 133 / 146 of 188 | 114 / 142 / 156 | 149 → 159 |
+| Welsh tuning (3,374) | 137 / 186 / 216 of 320 | 153 / 201 / 229 | 217 → 230 |
+| Welsh test (3,713) | 163 / 189 / 208 of 323 | 192 / 219 / 236 | 213 → 242 |
+| French tuning (685) | 9 / 12 / 12 of 23 | 9 / 13 / 13 | 15 → 16 |
+| French test (515) | 15 / 15 / 16 of 24 | 14 / 14 / 16 | 17 → 16 |
+
+Chance at each budget is unchanged (it depends only on the budget and the ground). Planted mounds on slopes: identical at every slope and budget (they are scored on footprints and crests). The precision floors rose a little: Scottish test 30 / 19 / 12% → 32 / 20 / 13%, Welsh test 23 / 13 / 9% → 27 / 15 / 10% at 10 / 25 / 50 per km².
+
+The US test sites lost 2 mapped mounds at 25 per km² under the point rule and gained one under the footprint rule. The mounds whose status changed, centroid against highest point (any budget):
+
+- Lost: Moundville's Mound A and Mound R, large platform mounds whose OpenStreetMap markers sit near the middle of the platform, where the footprint's centroid also lies; the highest pixel of a flat top can lie anywhere on it, here over 25 m from the marker; a point-marked mound and the Bird Effigy Mound at Vilas Park, whose highest point lies over 25 m from its marker. Cahokia's Mound 60 and two point markers, Eagle Township's point marker (tuning sites).
+- Gained: Kolomoki's Mound C (test), Angel Mounds' Mound A, a Cahokia point marker and one at Albany (tuning).
+
+All the losses are candidates still on the mound, moved off a marker at its centre; the footprint rule counts them. The gains in Wales and Scotland are cairns and barrows that the old position left 20–30 m away on the hill's flank. A user reviewing a candidate sees the same feature either way, but a position on the summit is the one a field visit needs. Adopted.
 
 ## French tumuli (spot-check)
 
@@ -365,7 +407,7 @@ Of the 134 tuning-site monuments missed at 25 per km², 57 have a candidate rank
 - **Sites:** grouped as in the other benchmarks (within 800 m), boxes padded by 200 m, alternately tuning and test: 62 sites, of which 40 have LiDAR HD so far (most of the missing ones are in Brittany).
 - **Terrain:** IGN LiDAR HD 0.5 m DTM, downloaded by MayaScan's own `--bbox` code and averaged to 1 m.
 
-Both halves were scored once with the detector as it stood when the check was added (December 2026), before any change was made for it:
+Both halves were scored once with the detector as it stood when the check was added (December 2026), before any change was made for it. A second scoring, after candidates were placed at their highest point, gave 9 / 13 / 13 and 16 of 23 on the tuning sites and 14 / 14 / 16 and 16 of 24 on the test sites ([details](#candidates-placed-at-their-highest-point)):
 
 | French tumuli | Top 10 / km² | Top 25 / km² | Top 50 / km² | Default output |
 |---|---|---|---|---|

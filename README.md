@@ -10,7 +10,7 @@
 
 LiDAR is revealing earthworks under forest and farmland, from Maya platforms in Central America to mound groups across the United States, but someone still has to look through every square kilometer. MayaScan automates the first pass. Give it a bounding box and it downloads free national LiDAR (USGS 3DEP in the United States, AHN in the Netherlands, IGN's LiDAR HD in France, the public-sector LiDAR in Scotland and Wales), builds a ground model, writes standard visualizations as GeoTIFFs, finds, measures and ranks raised features, and exports everything for QGIS, ArcGIS and the browser.
 
-> **Status: research prototype.** Held-out sites in four countries, against four independent answer keys: among the top 25 candidates per km², MayaScan finds **64% of 80 mapped US mounds, 82% of 77 Dutch register barrows, 71% of 188 Scottish and 59% of 323 Welsh scheduled cairns and barrows**, where random candidates would find 4–7%. Its default output finds 71%, 96%, 79% and 66%. Round mounds on hillslopes and ridge crests are found too, and linear mounds on slopes in part, but effigy shapes are not recognised as such, and most candidates are not mapped mounds. See [Results](#results).
+> **Status: research prototype.** Held-out sites in four countries, against four independent answer keys: among the top 25 candidates per km², MayaScan finds **61% of 80 mapped US mounds, 82% of 77 Dutch register barrows, 76% of 188 Scottish and 68% of 323 Welsh scheduled cairns and barrows**, where random candidates would find 4–7%. Its default output finds 70%, 96%, 85% and 75%. Round mounds on hillslopes and ridge crests are found too, and linear mounds on slopes in part, but effigy shapes are not recognised as such, and most candidates are not mapped mounds. See [Results](#results).
 
 ![MayaScan mound outlines over a hillshade at Moundville, Alabama](assets/moundville_detections.png)
 
@@ -190,12 +190,12 @@ Every benchmark scores held-out sites that were not used to design or tune the d
 
 | Held-out sites | Answer key | Top 10 / km² | Top 25 / km² | Default output | On a known monument, top 10 / km² |
 |---|---|---|---|---|---|
-| US, 14 sites, 80 mounds | OpenStreetMap | 41% (chance 2%) | 64% (5%) | 71% (10%) | — |
+| US, 14 sites, 80 mounds | OpenStreetMap | 38% (chance 2%) | 61% (5%) | 70% (10%) | — |
 | US fresh, 86 sites, 97 mounds | OpenStreetMap | 66% (3%) | 73% (6%) | 77% (10%) | — |
 | Netherlands, 55 sites, 77 barrows | National monument register | 65% (3%) | 82% (6%) | 96% (21%) | ≥ 38% (random 3%) |
-| Scotland, 158 sites, 188 cairns and barrows | Scheduled monuments | 57% (3%) | 71% (7%) | 79% (17%) | ≥ 30% (random 2%) |
-| Wales, 270 sites, 323 barrows and cairns | Scheduled monuments | 50% (2%) | 59% (4%) | 66% (10%) | ≥ 23% (random 1%) |
-| France (spot-check), 21 sites, 24 tumuli | Historic monuments (points of unstated precision) | 62% (2%) | 62% (4%) | 71% (19%) | — |
+| Scotland, 158 sites, 188 cairns and barrows | Scheduled monuments | 61% (3%) | 76% (7%) | 85% (17%) | ≥ 32% (random 2%) |
+| Wales, 270 sites, 323 barrows and cairns | Scheduled monuments | 59% (2%) | 68% (4%) | 75% (10%) | ≥ 27% (random 1%) |
+| France (spot-check), 21 sites, 24 tumuli | Historic monuments (points of unstated precision) | 58% (2%) | 58% (5%) | 67% (19%) | — |
 
 The French spot-check is small and its key places some tumuli 30–40 m off and includes ploughed-out ones ([details](docs/VALIDATION.md#french-tumuli-spot-check)). The last column is a floor on precision: the share of top candidates lying on any registered barrow or cairn monument. Unregistered mounds count against it. The fresh US sites were scored with release 0.4.0.
 
@@ -203,18 +203,18 @@ The French spot-check is small and its key places some tumuli 30–40 m off and 
 
 | Held-out test sites (14 sites, 80 mounds) | Found | Chance |
 |---|---|---|
-| Top 10 candidates per km² | 33/80 = 41% | 2% |
-| Top 25 candidates per km² | 51/80 = 64% (95% CI 46–81%) | 5% |
-| Default output (429 candidates, ~47 per km²) | 57/80 = 71% | 10% |
+| Top 10 candidates per km² | 30/80 = 38% | 2% |
+| Top 25 candidates per km² | 49/80 = 61% (95% CI 46–76%) | 5% |
+| Default output (429 candidates, ~47 per km²) | 56/80 = 70% | 10% |
 | Original LRM detector, default output | 11/80 = 14% | 3% |
 
 **Fresh held-out sites** ([details](docs/VALIDATION.md#fresh-held-out-sites)): every other mound mapped in OpenStreetMap with 3DEP coverage (86 sites, 97 mounds, mostly single named mounds), scored once with release 0.4.0 before anyone looked at them. The top 25 candidates per km² find 71 of 97 (73%, chance 6%) and the default output 75 of 97 (77%, chance 10%). Most misses are effigy mounds.
 
-On the tuning sites the default output finds 62 of 97 (64%, chance 11%). The test sites have now been scored thirteen times, each time after a change was settled on the tuning sites ([details](docs/VALIDATION.md#tuning-and-testing)). Results vary a lot by site: 13 of 15 mapped mounds at Moundville, but 4 of 11 at Casper Bluff.
+On the tuning sites the default output finds 63 of 97 (65%, chance 11%). The test sites have now been scored fourteen times, each time after a change was settled on the tuning sites ([details](docs/VALIDATION.md#tuning-and-testing)). Results vary a lot by site: 11 of 15 mapped mounds at Moundville, but 4 of 11 at Casper Bluff.
 
 **Dutch barrows** ([details](docs/VALIDATION.md#dutch-barrows)): a second, independent check in another country, on other LiDAR (AHN), against the national register of protected monuments instead of OpenStreetMap. On the held-out half (55 sites, 77 single-barrow monuments), the current detector finds 63 (82%, chance 6%) in its top 25 candidates per km² and 74 (96%, chance 21%) in its default output, which is dense on heath and dune ground (about 108 candidates per km²). Because barrows outside the register count against it, precision has only a floor: at 10 candidates per km², 42% of candidates on the tuning sites and 38% on the test sites lie on a registered barrow monument, against 3% for random ones.
 
-**Scottish cairns and barrows** ([details](docs/VALIDATION.md#scottish-cairns-and-barrows)): a third check, on upland and moorland ground, against Historic Environment Scotland's scheduled monuments on the open Scottish LiDAR. On the held-out half (158 sites, 188 single cairns and barrows) the detector finds 133 (71%, chance 7%) in its top 25 candidates per km² and 149 (79%, chance 17%) in its default output; the original LRM detector found 76 (40%). At 10 candidates per km², at least 30% of candidates lie on a scheduled cairn, barrow or mound, against 2% for random ones.
+**Scottish cairns and barrows** ([details](docs/VALIDATION.md#scottish-cairns-and-barrows)): a third check, on upland and moorland ground, against Historic Environment Scotland's scheduled monuments on the open Scottish LiDAR. On the held-out half (158 sites, 188 single cairns and barrows) the detector finds 142 (76%, chance 7%) in its top 25 candidates per km² and 159 (85%, chance 17%) in its default output; the original LRM detector found 76 (40%). At 10 candidates per km², at least 32% of candidates lie on a scheduled cairn, barrow or mound, against 2% for random ones.
 
 **Mounds on slopes** ([details](docs/VALIDATION.md#mounds-on-slopes)): few mapped mounds sit on slopes, so synthetic mounds 8–16 m across were planted into the real DTMs of the tuning sites. Share found in the default output:
 

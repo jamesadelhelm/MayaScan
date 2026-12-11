@@ -97,7 +97,7 @@ The Streamlit app shows a **Settings check** badge based on parameter-output che
 | `--edge-buffer-m` | 10 m | Ignore summits this close to the tile edge. |
 | `--no-sparse-fill` | off | Leave DTM cells with no ground point within 1.4 cells empty, as before 0.4, instead of filling them where the ground is sparse. Gridding is then about twice as fast. |
 
-Review candidates from the top of the ranking. On the benchmark, the top 10 per km² held 40% of mapped mounds and the default output 63–71%.
+Review candidates from the top of the ranking. On the benchmark, the top 10 per km² held 38–40% of mapped mounds and the default output 65–70%.
 
 ### Where to start with the LRM detector
 

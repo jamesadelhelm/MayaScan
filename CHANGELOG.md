@@ -15,6 +15,7 @@ Data
 Detector
 - Dome candidates higher than half their radius (flanks over about 38°) are dropped: earth does not stand that steep, and such fits come from boulders, stumps, posts and data-gap edges. No change on the US test sites; planted round mounds on slopes +4 of 190 at 25 candidates per km² on the tuning sites.
 - DTM rasters given as input have gaps of up to 50 m² inside their data filled with the nearest value, as MayaScan's own gridding fills cells that sparse ground leaves empty. AHN leaves such gaps under trees, which often grow on barrows. Dutch test sites: 63 of 77 barrows in the top 25 candidates per km² (was 59 of 76; chance 6%).
+- Candidates are placed at their highest point instead of their footprint's centroid. On a hill or ridge end carrying a cairn or barrow, the footprint is the hill's and its centroid lay 20–30 m down the slope from the monument. Held-out test sites, top 25 candidates per km²: Welsh 219 of 323 (was 189; chance 4%), Scottish 142 of 188 (was 133; chance 7%), Dutch unchanged, US 49 of 80 (was 51; chance 5%: OpenStreetMap markers at the middle of two large platform mounds, still covered by their candidates' footprints).
 
 Benchmarks
 - A Dutch barrow benchmark (`benchmarks/nl_barrows.py`): 175 single-barrow national monuments from the Cultural Heritage Agency's register, on AHN's DTM, in 110 sites split into tuning and test. Release 0.4.0 on the test half: 58 of 76 barrows in the top 25 candidates per km² (chance 6%), 72 of 76 in the default output (chance 17%).
