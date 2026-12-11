@@ -165,6 +165,7 @@ Each of these was tried on the tuning sites and dropped:
 | Re-rank each site from labels on its top 20 candidates (logistic regression on 10 measured features, simulated reviewer using the mapped mounds) | −2 to −3 mounds in the next 20–40 candidates | Unmapped mounds become wrong labels; at most sites every mapped mound is already in the top 20. Worth revisiting with a reviewer's own labels. |
 | Larger dome radii (adding 15, or 15 and 20 m) for broad low mounds such as two at Albany, about 40 m across | 58% either way; default output 62 → 60 of 97 with 15 and 20 m | A wider fit window needs more room inside the data, so less ground is covered, and planted round mounds at the default output fall from 203 to 188–192. |
 | Grid the DTM with the mean or inverse-distance average of ground points instead of their minimum | 55% (both) | More candidates pass on the smoother surface (501–517 instead of 380 at the default output, which finds 64 instead of 62 of 97); the top of the list gets worse. The pits on Albany's rough mound top are in the ground points themselves, so no gridding removes them. |
+| Fill gaps in the data with a smooth (harmonic) surface instead of the nearest value, so a gap cannot make a summit or a plateau (tried on the Dutch tuning sites, where AHN leaves gaps under buildings, water and dense trees, and where false positives sit near gaps a little more often than barrows do) | Dutch tuning sites: same recall at every budget; 1,478 instead of 1,473 candidates | No measurable effect: summits are already kept 2 cells away from gaps, and false positives near gaps are real small relief, not fill artifacts. |
 
 ### Ranking by footprint regularity
 
@@ -247,6 +248,15 @@ Release 0.4.0, as tagged, scored once on both halves before any change was made 
 | Original LRM detector, test sites | 36/76 = 47% (chance 2%) | 47/76 = 62% (chance 5%) | 51/76 = 67% (chance 6%) | 53/76 = 70% (chance 7%), 452 candidates |
 
 The footprint rule gives the same counts. Recall is higher than on the US sites, where many mapped mounds are plowed down or marked off their summits. The default output is dense here (72–86 candidates per km², against about 47 on the US test sites): heath and dune ground carries many low natural knolls, so in such terrain the ranked list matters more than the default cut. The test sites have been scored once with 0.4.0 (two sites first failed to download and were fetched in pieces; both are tuning sites).
+
+**A lower bound on precision.** Real barrows outside the answer key count as false positives, so precision cannot be measured directly. Many of the top false positives on the tuning sites look like barrows in their cutouts, and many sit on monuments with several barrows, which the key leaves out. The benchmark therefore also counts the top candidates that lie within 10 m of any monument whose register description names a barrow, several-barrow monuments included (424 polygons). This share is a floor: barrows that are not national monuments, and pits, knolls and other features, still count against it. Random candidates would land on such ground 3% of the time. Release 0.4.0, tuning sites:
+
+| Top candidates on a barrow monument (tuning sites) | Top 10 / km² | Top 25 / km² | Top 50 / km² |
+|---|---|---|---|
+| Prominence (default) | 84/214 = 39% (random 3%) | 132/515 = 26% (random 3%) | 164/1026 = 16% (random 3%) |
+| Original LRM detector | 39/209 = 19% (random 3%) | 81/425 = 19% (random 4%) | 98/575 = 17% (random 4%) |
+
+At 10 candidates per km², at least 2 in 5 of the default detector's candidates are on a protected barrow, 13 times the random rate. The share falls as the budget grows because each site holds only a few registered barrows.
 
 ## Mounds on slopes
 

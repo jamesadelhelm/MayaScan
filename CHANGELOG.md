@@ -6,6 +6,7 @@ Recall figures are from the US mound benchmark's held-out test sites at the defa
 
 Benchmarks
 - A Dutch barrow benchmark (`benchmarks/nl_barrows.py`): 175 single-barrow national monuments from the Cultural Heritage Agency's register, on AHN's DTM, in 110 sites split into tuning and test. Release 0.4.0 on the test half: 58 of 76 barrows in the top 25 candidates per km² (chance 6%), 72 of 76 in the default output (chance 17%).
+- The Dutch benchmark also reports a lower bound on precision: the share of top candidates on any registered barrow monument, several-barrow monuments included. Release 0.4.0 on the tuning sites: 39% at 10 candidates per km², against 3% for random candidates.
 - A third, fresh held-out split in `us_mounds.py` (`--split fresh`): every other OSM-mapped mound with 3DEP coverage, 87 sites, mostly single mounds. Scored once with release 0.4.0: the top 25 candidates per km² find 71 of 97 mounds (chance 6%) and the default output 75 of 97 (chance 10%). `build_us_mounds_truth.py --add-to` documents how it was built.
 
 Review
