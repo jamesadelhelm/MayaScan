@@ -169,7 +169,7 @@ class FindMoundsInDtm(_FindMounds):
 
     def shortHelpString(self):
         return tr(
-            "Finds raised features (mounds, platforms) in a bare-earth elevation raster and ranks them by height. "
+            "Finds raised features (mounds, platforms) in a bare-earth elevation raster and ranks them by height and likeness of being a mound. "
             "The raster must be a file (GeoTIFF, VRT, Imagine, ASCII grid); it is resampled to 1 m. "
             "Adds terrain views (local relief, hillshades, sky-view factor, openness) and the candidates, styled, "
             "to the project. Candidates are terrain anomalies for a person to review, not confirmed sites.")

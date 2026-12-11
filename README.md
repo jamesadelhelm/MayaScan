@@ -48,7 +48,7 @@ LiDAR is revealing earthworks under forest and farmland, from Maya platforms in 
 | 4. Measure prominence | Find how far the ground drops from each summit before it joins higher ground; ridges and bluff spurs score near zero | [`mounds.py`](mayascan/mounds.py) |
 | 5. Fit domes | Fit a dome plus a curved surface around every point; keep domes that stand out cleanly from slopes and ridges | [`mounds.py`](mayascan/mounds.py) |
 | 5b. Fit ridges | Fit a straight ridge piece the same way in 8 orientations; keep crests that end within 70 m as linear candidates | [`mounds.py`](mayascan/mounds.py) |
-| 6. Outline and rank | Trace each footprint at half its height, measure its shape, and rank by height, moving humps on roads and levees down | [`mounds.py`](mayascan/mounds.py) |
+| 6. Outline and rank | Trace each footprint at half its height, measure its shape, and rank by height × likeness of being a mound, moving humps on roads and levees and steep knolls down | [`mounds.py`](mayascan/mounds.py) |
 | 7. Group | Cluster nearby candidates | [`clustering.py`](mayascan/clustering.py) |
 | 8. Report | Write maps, terrain views, GIS files, and reports for a person to review | [`exports.py`](mayascan/exports.py), [`html_report.py`](mayascan/html_report.py) |
 
