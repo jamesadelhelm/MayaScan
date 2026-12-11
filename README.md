@@ -10,7 +10,7 @@
 
 LiDAR is revealing earthworks under forest and farmland, from Maya platforms in Central America to mound groups across the United States, but someone still has to look through every square kilometer. MayaScan automates the first pass. Give it a bounding box and it downloads free USGS 3DEP LiDAR, builds a ground model, writes standard visualizations as GeoTIFFs, finds, measures and ranks raised features, and exports everything for QGIS, ArcGIS and the browser.
 
-> **Status: research prototype.** On 14 US mound sites held out while the detector was designed, the default settings find **57 of 80 mapped mounds (71%)**. Random candidates in the same number would find 9%. Round mounds on hillslopes and ridge crests are found too, and linear mounds on slopes in part, but effigy shapes are not recognised as such, and most candidates are not mapped mounds. See [Results](#results).
+> **Status: research prototype.** Held-out sites in three countries, against three independent answer keys: among the top 25 candidates per km², MayaScan finds **64% of 80 mapped US mounds, 82% of 77 Dutch register barrows and 71% of 188 Scottish scheduled cairns**, where random candidates would find 5–7%. Its default output finds 71%, 96% and 79%. Round mounds on hillslopes and ridge crests are found too, and linear mounds on slopes in part, but effigy shapes are not recognised as such, and most candidates are not mapped mounds. See [Results](#results).
 
 ![MayaScan mound outlines over a hillshade at Moundville, Alabama](assets/moundville_detections.png)
 
@@ -26,7 +26,7 @@ LiDAR is revealing earthworks under forest and farmland, from Maya platforms in 
 - **Mound detection by prominence:** every summit is measured by how far the ground drops before it reaches higher ground, so mounds stand out and bluff edges and ridges do not
 - **Mounds on slopes:** a dome fitted above the local slope or ridge finds mounds that are not summits, such as rows of conical mounds on sloping ridge crests; each candidate gets a traced footprint, area and shape
 - **Linear mounds on slopes:** a straight ridge piece fitted the same way finds linear mounds that run along or down a slope, keeping only crests that end within 70 m, so roads and levees are left out
-- **Benchmarked on real sites:** 188 mapped mounds at 27 US sites, with tuning and held-out test sites kept apart
+- **Benchmarked in three countries:** US mounds from OpenStreetMap (27 sites, plus 86 fresh ones), Dutch barrows from the national monument register on AHN, and Scottish cairns from the scheduled monuments on open LiDAR, each with tuning and held-out test sites kept apart
 - **Input quality checks:** point density, DTM coverage, UTM zone boundaries, and height-normalized data that contains no topography
 - **Recall against chance:** every recall is reported next to what the same number of random candidates would score
 - **GIS outputs:** GeoPackage (candidate points and footprints), GeoTIFF, GeoJSON, KML, CSV, and an interactive Leaflet report
@@ -173,6 +173,17 @@ python scripts/build_qgis_plugin.py   # writes dist/mayascan_qgis-<version>.zip
 In QGIS: *Plugins → Manage and Install Plugins → Install from ZIP*. If QGIS cannot find `mayascan` (it does not see your shell's PATH), give its full path under the algorithm's *Advanced parameters* or set `MAYASCAN_EXE`. `which mayascan` (or `where mayascan` on Windows) prints it.
 
 ## Results
+
+Every benchmark scores held-out sites that were not used to design or tune the detector, against a register or map made by others, next to what the same number of random candidates would find:
+
+| Held-out sites | Answer key | Top 10 / km² | Top 25 / km² | Default output | On a known monument, top 10 / km² |
+|---|---|---|---|---|---|
+| US, 14 sites, 80 mounds | OpenStreetMap | 41% (chance 2%) | 64% (5%) | 71% (10%) | — |
+| US fresh, 86 sites, 97 mounds | OpenStreetMap | 66% (3%) | 73% (6%) | 77% (10%) | — |
+| Netherlands, 55 sites, 77 barrows | National monument register | 65% (3%) | 82% (6%) | 96% (21%) | ≥ 38% (random 3%) |
+| Scotland, 158 sites, 188 cairns and barrows | Scheduled monuments | 57% (3%) | 71% (7%) | 79% (17%) | ≥ 30% (random 2%) |
+
+The last column is a floor on precision: the share of top candidates lying on any registered barrow or cairn monument. Unregistered mounds count against it. The fresh US sites were scored with release 0.4.0.
 
 **US mound benchmark** ([details](docs/VALIDATION.md)): 188 mounds mapped in OpenStreetMap at 27 sites in 12 states, split into tuning and held-out test sites before any detector was designed. A mound counts as found if a candidate lies on it (within its radius plus 10 m, or 25 m of a point marker). The chance column is what the same number of randomly placed candidates would find.
 
