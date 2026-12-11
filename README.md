@@ -10,7 +10,7 @@
 
 LiDAR is revealing earthworks under forest and farmland, from Maya platforms in Central America to mound groups across the United States, but someone still has to look through every square kilometer. MayaScan automates the first pass. Give it a bounding box and it downloads free national LiDAR (USGS 3DEP in the United States, AHN in the Netherlands, IGN's LiDAR HD in France, the public-sector LiDAR in Scotland and Wales), builds a ground model, writes standard visualizations as GeoTIFFs, finds, measures and ranks raised features, and exports everything for QGIS, ArcGIS and the browser.
 
-> **Status: research prototype.** Held-out sites in five countries, against five independent answer keys: among the top 25 candidates per km², MayaScan finds **62% of 80 mapped US mounds, 83% of 77 Dutch register barrows, 77% of 188 Scottish and 68% of 323 Welsh scheduled cairns and barrows**, where random candidates would find 4–7%. Its default output finds 70%, 96%, 85% and 75%. On the glaciated, rocky ground of Norway, where most registered burial mounds are under 1 m high, it finds only **19% of 446** in the top 25 per km² (chance 2%) and half in its default output. Round mounds on hillslopes and ridge crests are found too, and linear mounds on slopes in part, but effigy shapes are not recognised as such, and most candidates are not mapped mounds. See [Results](#results).
+> **Status: research prototype.** Held-out sites in five countries, against five independent answer keys: among the top 25 candidates per km², MayaScan finds **62% of 80 mapped US mounds, 83% of 77 Dutch register barrows, 77% of 188 Scottish and 68% of 323 Welsh scheduled cairns and barrows**, where random candidates would find 4–7%. Its default output finds 70%, 96%, 85% and 75%. On the glaciated, rocky ground of Norway, where most registered burial mounds are under 1 m high, it finds only **23% of 446** in the top 25 per km² (chance 2%) and half in its default output. Round mounds on hillslopes and ridge crests are found too, and linear mounds on slopes in part, but effigy shapes are not recognised as such, and most candidates are not mapped mounds. See [Results](#results).
 
 ![MayaScan mound outlines over a hillshade at Moundville, Alabama](assets/moundville_detections.png)
 
@@ -195,9 +195,9 @@ Every benchmark scores held-out sites that were not used to design or tune the d
 | US fresh, 86 sites, 97 mounds | OpenStreetMap | 66% (3%) | 73% (6%) | 77% (10%) | — |
 | Netherlands, 55 sites, 77 barrows | National monument register | 66% (3%) | 83% (6%) | 96% (21%) | ≥ 41% (random 3%) |
 | Scotland, 158 sites, 188 cairns and barrows | Scheduled monuments | 62% (3%) | 77% (7%) | 85% (17%) | ≥ 33% (random 2%) |
-| Wales, 270 sites, 323 barrows and cairns | Scheduled monuments | 59% (2%) | 68% (4%) | 75% (10%) | ≥ 27% (random 1%) |
+| Wales, 270 sites, 323 barrows and cairns | Scheduled monuments | 60% (2%) | 68% (4%) | 75% (10%) | ≥ 28% (random 1%) |
 | France (spot-check), 21 sites, 24 tumuli | Historic monuments (points of unstated precision) | 50% (2%) | 62% (5%) | 67% (19%) | — |
-| Norway, 122 sites, 446 burial mounds and cairns | Riksantikvaren's register | 13% (1%) | 19% (2%) | 52% (12%) | ≥ 9% (random 1%) |
+| Norway, 122 sites, 446 burial mounds and cairns | Riksantikvaren's register | 15% (1%) | 23% (2%) | 52% (12%) | ≥ 11% (random 1%) |
 
 The French spot-check is small and its key places some tumuli 30–40 m off and includes ploughed-out ones ([details](docs/VALIDATION.md#french-tumuli-spot-check)). The last column is a floor on precision: the share of top candidates lying on any registered barrow or cairn monument. Unregistered mounds count against it. The fresh US sites were scored with release 0.4.0. Norway is the hardest case: its burial mounds are mostly under 1 m high on glaciated, rocky ground, where bedrock knolls outrank them; the default output finds half of them, and 82% of those 2 m or higher ([details](docs/VALIDATION.md#norwegian-burial-mounds)).
 
