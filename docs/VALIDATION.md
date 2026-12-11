@@ -300,6 +300,20 @@ Held-out test sites (11th scoring):
 
 At full density the fill has a cost on the test sites that the tuning sites barely showed: 9% more candidates and one or two fewer mapped mounds at 10 and 50 per km². Most of it is at two wooded bluff sites, Casper Bluff (49 → 64 candidates) and the central Pinson Mounds (45 → 62), whose native ground has sparse patches under forest. Gaps used to keep the detector out of those patches; now it looks there, and some of what it finds outranks a mapped mound. Planted mounds on the test sites barely move (round 255 → 256 of 364–365 at the default output, 138 → 134 at the top 25 per km²; linear 225 → 222 of 341–342). Fewer top candidates sit on mapped roads, rails and buildings (24 of 459 at 50 per km² against 27 of 448). The fill was kept because without it, data with half a ground point per m² loses about a third of its mounds at the default output, and data with one loses a tenth; `--no-sparse-fill` gives the previous DTM. It doubles the time PDAL takes to grid (Cahokia, 4.8 km²: 6 s → 13 s).
 
+## DEM products as input
+
+MayaScan also reads DTM rasters, and many people download the USGS 3DEP 1 m DEM instead of point clouds. To see what that costs, the DEM was fetched for every tuning site from the 3DEPElevation image service, bilinearly resampled onto the 1 m grid of the benchmark's own DTM, and run with default settings. Nothing was tuned for it:
+
+| Input (tuning sites) | Mapped, 10 / 25 / 50 per km² (of 97) | Default output | Candidates by kind (summit / dome / linear) |
+|---|---|---|---|
+| MayaScan's DTM from the ground points (lowest point per cell) | 40 / 58 / 66 (chance 3 / 6 / 11%) | 62/97 (chance 11%), 389 candidates | 340 / 30 / 19 |
+| USGS 3DEP 1 m DEM | 40 / 51 / 53 (chance 3 / 6 / 11%) | 64/97 (chance 15%), 658 candidates | 510 / 113 / 35 |
+| The same DEM with MayaScan's voids (buildings, water, cliff faces) cut out | 38 / 53 / 59 (chance 3 / 6 / 11%) | 64/97 (chance 13%), 495 candidates | |
+
+The DEM finds the same mounds at the top of the list but reports 70% more candidates, so the mounds further down rank lower. About half of the difference comes from voids: the DEM is interpolated across buildings, water and cliff faces, where a DTM made from points has no data and nothing is reported, and the edges of those patches read as summits and domes. The rest comes from the surface itself: it sits 4–29 cm above the lowest-point DTM (median by site), may come from a different acquisition, and is smoother, which lets more low bumps through, as gridding with the mean of the points did ([What did not work](#what-did-not-work)). Marking cells too smooth to be measured (interpolated) as voids removed almost nothing (658 → 656 candidates), and a floor under the fit residual would not help either: the fits' residuals on the DEM are only about 20% smaller.
+
+So for ranking, point clouds are better input than the DEM made from them. A DEM still finds most mapped mounds at the default output; review it further down the list, or with a higher `--mound-min-prominence`.
+
 ## Point classes
 
 The benchmark downloads USGS-classified ground points only. A delivered LAZ file usually holds every class: ground, vegetation, buildings, water, noise. Until December 2026 MayaScan gridded a local file from the lowest of all its points unless `--try-smrf` was given. To measure what that did, the tuning sites were downloaded with every class except noise and gridded three ways (default settings otherwise):
