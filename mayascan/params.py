@@ -10,6 +10,7 @@ DETECTORS = ("prominence", "lrm")
 @dataclass
 class Params:
     dtm_resolution_m: float = 1.0
+    dtm_sparse_fill: bool = True  # fill cells sparse ground leaves empty (pointcloud.fill_sparse_cells); False: --no-sparse-fill
 
     # SMRF ground-classification parameters (used only when --try-smrf is set).
     # Defaults match PDAL recommendations for low-relief tropical terrain.

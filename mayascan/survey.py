@@ -332,6 +332,7 @@ def _process_tile(
             laz_path=laz, out_dtm_tif=dtm_path, tmp_dir=tile_dir / "_tmp", resolution_m=params.dtm_resolution_m,
             try_smrf=try_smrf, smrf_scalar=params.smrf_scalar, smrf_slope=params.smrf_slope,
             smrf_threshold=params.smrf_threshold, smrf_window=params.smrf_window, bounds=tile.extent,
+            sparse_fill=params.dtm_sparse_fill,
         )
         if tile_dir.resolve() in laz.resolve().parents:  # a crop made for this tile, not a cached download
             laz.unlink(missing_ok=True)

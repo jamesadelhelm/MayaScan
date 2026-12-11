@@ -599,6 +599,7 @@ def run_pipeline(
                 smrf_slope=params.smrf_slope,
                 smrf_threshold=params.smrf_threshold,
                 smrf_window=params.smrf_window,
+                sparse_fill=params.dtm_sparse_fill,
             )
     if converted is not None:
         converted.unlink(missing_ok=True)

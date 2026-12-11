@@ -132,6 +132,38 @@ def snapped_bounds(laz_path: Path, resolution_m: float) -> Optional[Tuple[float,
             (math.floor(x1 / r) + 2) * r, (math.floor(y1 / r) + 2) * r)
 
 
+# Sparse ground (old LiDAR near one point per m², or ground under dense canopy) leaves cells
+# with no point within √2 cells. Unfilled, they chain into networks that cut the data into
+# pieces and keep summits out. Such cells take the lowest point within SPARSE_RADIUS_CELLS
+# instead, but only where the ground is sparse, measured over the cells that have points:
+# in dense data an empty cell marks a cliff face, a building or water, and stays empty.
+SPARSE_RADIUS_CELLS = 2.26        # lowest point within this radius, about 8 points at the threshold
+SPARSE_POINTS_PER_CELL = 0.8      # ground counts as sparse below this many points per cell
+SPARSE_SIGMA_M = 5.0              # scale over which the local point density is measured
+
+
+def fill_sparse_cells(dtm: np.ndarray, wide_min: np.ndarray, wide_count: np.ndarray, res_m: float) -> int:
+    """Fill, in place, empty cells of ``dtm`` (NaN) in sparse ground from ``wide_min``.
+
+    ``wide_min`` and ``wide_count`` are the lowest point and the point count within
+    SPARSE_RADIUS_CELLS of each cell (NaN and 0 where there is none). Returns the number of
+    cells filled.
+    """
+    from scipy import ndimage as ndi
+
+    empty = ~np.isfinite(dtm) & np.isfinite(wide_min)
+    if not empty.any():
+        return 0
+    count = np.nan_to_num(wide_count.astype(np.float64), nan=0.0)
+    sigma = SPARSE_SIGMA_M / res_m
+    # Mean count over cells that have points: a void does not dilute the density beside it.
+    mean_count = ndi.gaussian_filter(count, sigma) / np.maximum(ndi.gaussian_filter((count > 0).astype(np.float64), sigma), 1e-9)
+    per_cell = mean_count / (np.pi * SPARSE_RADIUS_CELLS ** 2)
+    fill = empty & (per_cell < SPARSE_POINTS_PER_CELL)
+    dtm[fill] = wide_min[fill]
+    return int(fill.sum())
+
+
 def build_dtm_from_laz(
     laz_path: Path,
     out_dtm_tif: Path,
@@ -143,6 +175,7 @@ def build_dtm_from_laz(
     smrf_threshold: float = 0.5,
     smrf_window: float = 16.0,
     bounds: Optional[Tuple[float, float, float, float]] = None,
+    sparse_fill: bool = True,
 ) -> None:
     """
     Robust PDAL approach:
@@ -154,6 +187,8 @@ def build_dtm_from_laz(
     neighbouring tiles line up cell for cell. Without it the file's extent is
     snapped outward to whole cells, so every DTM of the same area shares one grid
     whatever the exact coordinates of its outermost points.
+    With ``sparse_fill``, empty cells where the ground is sparse take the lowest
+    point within a wider radius (see fill_sparse_cells).
     """
     if not laz_path.exists():
         raise FileNotFoundError(
@@ -196,6 +231,12 @@ def build_dtm_from_laz(
     if try_smrf:
         pipeline.append({"type": "filters.range", "limits": "Classification[2:2]"})
 
+    grid_bounds = (
+        {}
+        if bounds is None
+        # PDAL places cells from min to max inclusive; stop one cell short.
+        else {"bounds": f"([{bounds[0]},{bounds[2] - resolution_m}],[{bounds[1]},{bounds[3] - resolution_m}])"}
+    )
     pipeline.append(
         {
             "type": "writers.gdal",
@@ -211,12 +252,7 @@ def build_dtm_from_laz(
             "dimension": "Z",
             "data_type": "float32",
             "nodata": -9999.0,
-            **(
-                {}
-                if bounds is None
-                # PDAL places cells from min to max inclusive; stop one cell short.
-                else {"bounds": f"([{bounds[0]},{bounds[2] - resolution_m}],[{bounds[1]},{bounds[3] - resolution_m}])"}
-            ),
+            **grid_bounds,
             "gdaldriver": "GTiff",
             "gdalopts": [
                 "TILED=YES",
@@ -229,6 +265,25 @@ def build_dtm_from_laz(
         }
     )
 
+    # The same points again, for the cells sparse ground leaves empty (see fill_sparse_cells).
+    wide_tif = tmp_dir / "dtm_wide.tif"
+    if sparse_fill:
+        pipeline.append(
+            {
+                "type": "writers.gdal",
+                "filename": str(wide_tif),
+                "resolution": float(resolution_m),
+                "radius": float(resolution_m) * SPARSE_RADIUS_CELLS,
+                "output_type": "min,count",
+                "dimension": "Z",
+                "data_type": "float32",
+                "nodata": -9999.0,
+                **grid_bounds,
+                "gdaldriver": "GTiff",
+                "gdalopts": ["TILED=YES", "COMPRESS=DEFLATE", "BIGTIFF=IF_SAFER"],
+            }
+        )
+
     dtm_json = {"pipeline": pipeline}
     dtm_path = tmp_dir / "pdal_dtm.json"
     dtm_path.write_text(json.dumps(dtm_json, indent=2), encoding="utf-8")
@@ -237,6 +292,28 @@ def build_dtm_from_laz(
 
     if not out_dtm_tif.exists():
         raise RuntimeError(f"DTM did not get written (expected {out_dtm_tif})")
+    if sparse_fill:
+        _fill_sparse_dtm(out_dtm_tif, wide_tif, resolution_m)
+
+
+def _fill_sparse_dtm(dtm_tif: Path, wide_tif: Path, resolution_m: float) -> None:
+    """Apply fill_sparse_cells to a written DTM; the file is rewritten only if a cell is filled."""
+    import rasterio
+
+    with rasterio.open(dtm_tif) as src, rasterio.open(wide_tif) as wide:
+        nodata = src.nodata
+        dtm = src.read(1).astype(np.float32)
+        dtm[dtm == nodata] = np.nan
+        wide_min, wide_count = wide.read(1).astype(np.float32), wide.read(2).astype(np.float32)
+        wide_min[wide_min == wide.nodata] = np.nan
+        wide_count[wide_count == wide.nodata] = 0
+    filled = fill_sparse_cells(dtm, wide_min, wide_count, resolution_m)
+    wide_tif.unlink(missing_ok=True)
+    if not filled:
+        return
+    LOG.info("Sparse ground: filled %d empty DTM cells from points within %.1f m", filled, SPARSE_RADIUS_CELLS * resolution_m)
+    with rasterio.open(dtm_tif, "r+") as dst:
+        dst.write(np.where(np.isfinite(dtm), dtm, nodata).astype(np.float32), 1)
 
 
 Rect = Tuple[float, float, float, float]

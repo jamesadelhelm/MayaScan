@@ -156,6 +156,12 @@ def build_parser() -> argparse.ArgumentParser:
 
     ap.add_argument("--resolution-m", type=arg_positive_float, default=None, help="DTM raster resolution in meters (default 1.0)")
     ap.add_argument("--try-smrf", action="store_true", help="Try PDAL SMRF ground classification before DTM")
+    ap.add_argument(
+        "--no-sparse-fill", action="store_true",
+        help="Leave DTM cells with no point within 1.4 cells empty. By default, where ground points are sparse "
+        "(under about 0.8 per cell, as in older LiDAR or under dense canopy), such cells take the lowest point "
+        "within 2.3 cells, so gaps do not cut the data into pieces",
+    )
     ap.add_argument("--smrf-scalar", type=arg_positive_float, default=None, help="SMRF scalar parameter — sensitivity to outliers (default 1.25)")
     ap.add_argument("--smrf-slope", type=arg_positive_float, default=None, help="SMRF slope tolerance in m/m (default 0.15)")
     ap.add_argument("--smrf-threshold", type=arg_positive_float, default=None, help="SMRF initial height threshold in meters (default 0.5)")
@@ -330,6 +336,8 @@ def params_from_args(args: argparse.Namespace) -> Params:
         params.mound_shape_ranking = True
     if args.rank_by_height:
         params.mound_ridge_demotion = False
+    if args.no_sparse_fill:
+        params.dtm_sparse_fill = False
     return params
 
 

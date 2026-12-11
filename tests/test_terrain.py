@@ -70,3 +70,29 @@ def test_coverage_counts_finite_pixels():
     dtm = np.ones((10, 10))
     dtm[:2] = np.nan
     assert check_dtm_coverage(dtm) == (80, 100, 0.8)
+
+
+def test_sparse_ground_gaps_are_filled_but_voids_in_dense_ground_are_not():
+    from mayascan.pointcloud import SPARSE_RADIUS_CELLS, fill_sparse_cells
+
+    rng = np.random.default_rng(0)
+    shape = (80, 80)
+    wide_min = np.full(shape, 10.0, np.float32)
+    scattered = rng.random(shape) < 0.1
+    per_cell = np.pi * SPARSE_RADIUS_CELLS ** 2  # count within the wide radius at one point per cell
+
+    sparse = np.where(scattered, np.nan, 10.0).astype(np.float32)
+    assert fill_sparse_cells(sparse, wide_min, np.full(shape, 0.5 * per_cell, np.float32), 1.0) == scattered.sum()
+    assert np.isfinite(sparse).all()
+
+    dense = np.where(scattered, np.nan, 10.0).astype(np.float32)
+    assert fill_sparse_cells(dense, wide_min, np.full(shape, 3 * per_cell, np.float32), 1.0) == 0
+
+    # A building in dense ground: no points inside, so the wide count there is low, but the
+    # density is measured over the cells with points and the building stays empty.
+    void = np.zeros(shape, bool)
+    void[30:45, 30:45] = True
+    building = np.where(void, np.nan, 10.0).astype(np.float32)
+    count = np.where(void, 0.0, 3 * per_cell).astype(np.float32)
+    assert fill_sparse_cells(building, wide_min, count, 1.0) == 0
+    assert np.isnan(building[void]).all()

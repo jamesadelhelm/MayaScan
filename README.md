@@ -172,25 +172,27 @@ In QGIS: *Plugins → Manage and Install Plugins → Install from ZIP*. If QGIS 
 
 | Held-out test sites (14 sites, 80 mounds) | Found | Chance |
 |---|---|---|
-| Top 10 candidates per km² | 34/80 = 42% | 2% |
+| Top 10 candidates per km² | 33/80 = 41% | 2% |
 | Top 25 candidates per km² | 51/80 = 64% (95% CI 46–81%) | 5% |
-| Default output (395 candidates, ~43 per km²) | 57/80 = 71% | 9% |
-| Original LRM detector, default output | 12/80 = 15% | 3% |
+| Default output (429 candidates, ~47 per km²) | 57/80 = 71% | 10% |
+| Original LRM detector, default output | 11/80 = 14% | 3% |
 
-On the tuning sites the default output finds 62 of 97 (64%, chance 11%). The test sites have now been scored ten times, each time after a change was settled on the tuning sites ([details](docs/VALIDATION.md#tuning-and-testing)). Results vary a lot by site: 13 of 15 mapped mounds at Moundville, but 4 of 11 at Casper Bluff.
+On the tuning sites the default output finds 62 of 97 (64%, chance 11%). The test sites have now been scored eleven times, each time after a change was settled on the tuning sites ([details](docs/VALIDATION.md#tuning-and-testing)). Results vary a lot by site: 13 of 15 mapped mounds at Moundville, but 4 of 11 at Casper Bluff.
 
 **Mounds on slopes** ([details](docs/VALIDATION.md#mounds-on-slopes)): few mapped mounds sit on slopes, so synthetic mounds 8–16 m across were planted into the real DTMs of the tuning sites. Share found in the default output:
 
 | Slope | 0–3% | 3–7% | 7–12% | 12–20% | 20–35% |
 |---|---|---|---|---|---|
-| Summits only (previous version) | 83% | 37% | 4% | 5% | 4% |
-| With the dome fit (default) | 94% | 80% | 61% | 56% | 39% |
+| Summits only (previous version) | 83% | 35% | 4% | 5% | 4% |
+| With the dome fit (default) | 94% | 80% | 66% | 54% | 43% |
 
-On the held-out test sites the same comparison gives 45% → 78% on 3–7% slopes, 11% → 68% on 7–12%, 2% → 39% on 12–20% and 3% → 30% on 20–35%. The dome fit adds about 6 candidates per km². Planted linear mounds 28–66 m long gain little from the dome fit, and most on level ground were already found (75 of 84 on the tuning sites). On slopes, the ridge fit raises them from 39 to 102 of 165 on the tuning sites and from 76 to 139 of 235 on the test sites, for 2–3 more candidates per km² and no loss on mapped or round mounds ([details](docs/VALIDATION.md#linear-mounds-on-slopes)).
+On the held-out test sites the same comparison gives 45% → 78% on 3–7% slopes, 11% → 68% on 7–12%, 4% → 43% on 12–20% and 3% → 24% on 20–35%. The dome fit adds 4–6 candidates per km². Planted linear mounds 28–66 m long gain little from the dome fit, and most on level ground were already found (75 of 84 on the tuning sites). On slopes, the ridge fit raises them from 45 to 105 of 167 on the tuning sites and from 75 to 137 of 235 on the test sites, for 3 more candidates per km² and no loss on mapped or round mounds ([details](docs/VALIDATION.md#linear-mounds-on-slopes)).
 
 ![Mound detections at Effigy Mounds National Monument](assets/effigy_detections.png)
 
 *Effigy Mounds National Monument, Iowa, with default settings. Blue: mounds found only by the dome fit, mostly rows of conical mounds along sloping ridge crests that the previous version missed. Orange: candidates found as summits. Green: mounds mapped in OpenStreetMap; none sits on a mound visible in this LiDAR, so the benchmark cannot credit these finds.*
+
+**Sparse point clouds** ([details](docs/VALIDATION.md#sparse-point-clouds)): with the test sites' ground points thinned to 0.5 per m², the default output still finds 53 of 80 mapped mounds (66%, chance 10%), because DTM cells that sparse ground leaves empty are filled from nearby points. Without that fill it found 40 of the 76 still on data.
 
 **Synthetic tile** (15 planted mounds, 8 m radius): 13/15 found with no false positives, against 9/15 for the original detector.
 

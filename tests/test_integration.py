@@ -133,6 +133,26 @@ def test_files_in_feet_give_the_same_candidates_as_metres(tmp_path):
     assert any("Reprojecting" in n for n in meta["conversions"])
 
 
+def test_sparse_ground_gives_a_dtm_without_gaps(tmp_path):
+    """Thinned to about 0.4 points per m², a 1 m DTM has (nearly) only the voids of the full data."""
+    import rasterio
+
+    from mayascan.pointcloud import build_dtm_from_laz
+
+    empty = {}
+    for step in (1, 8):
+        laz = tmp_path / f"every_{step}.laz"
+        spec = tmp_path / "thin.json"
+        spec.write_text(json.dumps({"pipeline": [str(REPO / "data" / "lidar" / "sample.laz"),
+                                                 {"type": "filters.decimation", "step": step}, str(laz)]}))
+        subprocess.run(["pdal", "pipeline", str(spec)], check=True, capture_output=True)
+        build_dtm_from_laz(laz, tmp_path / f"dtm_{step}.tif", tmp_path / "tmp", resolution_m=1.0, try_smrf=False)
+        with rasterio.open(tmp_path / f"dtm_{step}.tif") as src:
+            empty[step] = (src.read(1) == src.nodata).mean()
+    assert empty[8] < empty[1] + 0.005  # unfilled, an eighth of the points leaves several percent more empty
+    assert not (tmp_path / "tmp" / "dtm_wide.tif").exists()
+
+
 def test_a_survey_gives_exactly_the_candidates_of_one_run(tmp_path):
     import csv
 
