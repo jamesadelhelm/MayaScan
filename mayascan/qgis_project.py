@@ -24,10 +24,12 @@ from pyproj import CRS
 
 WGS84 = CRS.from_epsg(4326)
 LABEL_TOP_N = 50  # candidates labelled with their rank
+POINTS_SHOWN_BELOW = 2.0  # ground points per m²: denser ground is left transparent
 
 # (file stem, layer name, visible, style). Order is bottom to top within the group.
 TERRAIN = (
     ("dtm", "Elevation (DTM)", False, "elevation"),
+    ("point_density", "Ground points per m² (thin data in red)", False, "points"),
     ("slope", "Slope (degrees)", False, "slope"),
     ("openness_negative", "Negative openness", False, "grey_inverted"),
     ("openness_positive", "Positive openness", False, "grey"),
@@ -83,6 +85,8 @@ def _stats(path: Path, style: str) -> Tuple[float, float]:
         return -m, m
     if style == "density":
         return 0.0, max(1e-6, float(np.percentile(v, 99.5)))
+    if style == "points":  # fixed: under about 1 point per m² the DTM is thin, over 2 it is not shown
+        return 0.0, POINTS_SHOWN_BELOW
     lo, hi = (float(x) for x in np.percentile(v, [1, 99] if style == "elevation" else [0.5, 99.5]))
     if hi <= lo:
         hi = lo + 1e-6
@@ -169,6 +173,9 @@ def _raster_renderer(pipe: ET.Element, r: _Raster) -> None:
         opacity = "0.55"
     elif r.style == "density":
         stops = [(0.0, "none"), (0.05, "#fee8c8"), (0.5, "#fdbb84"), (1.0, "#e34a33")]
+        opacity = "0.6"
+    elif r.style == "points":  # red where ground points are thin, transparent from POINTS_SHOWN_BELOW up
+        stops = [(0.0, "#b30000"), (0.25, "#e34a33"), (0.5, "#fdbb84"), (0.999, "#fee8c8"), (1.0, "none")]
         opacity = "0.6"
     elif r.style == "slope":
         stops = [(0.0, "#ffffff"), (0.5, "#bdbdbd"), (1.0, "#252525")]

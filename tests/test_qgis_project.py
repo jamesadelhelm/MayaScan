@@ -87,6 +87,21 @@ def test_project_layers_paths_and_crs(tmp_path):
     assert {ml.findtext("id") for ml in qlr.iter("maplayer")} == tree_ids
 
 
+def test_point_density_layer_shows_thin_ground_only(tmp_path):
+    run = _run(tmp_path)
+    _tif(run / "point_density.tif", np.full((200, 200), 3.0))
+    layers = _layers(ET.parse(write_qgis_project(run)).getroot())
+    ml = layers["Ground points per m² (thin data in red)"]
+    assert ml.findtext("datasource") == "./point_density.tif"
+    rr = ml.find("pipe/rasterrenderer")
+    assert (float(rr.get("classificationMin")), float(rr.get("classificationMax"))) == (0.0, 2.0)  # fixed, not stretched
+    items = rr.findall("rastershader/colorrampshader/item")
+    assert items[0].get("alpha") == "255" and items[-1].get("alpha") == "0"  # red when thin, clear from 2 per m²
+    visible = {n.get("name") for n in ET.parse(run / "site_a.qgs").getroot().iter("layer-tree-layer")
+               if n.get("checked") == "Qt::Checked"}
+    assert "Ground points per m² (thin data in red)" not in visible
+
+
 def test_answer_key_layers_and_zip(tmp_path):
     run = _run(tmp_path)
     key = AnswerKey(UTM, 100.0)
