@@ -331,6 +331,32 @@ Under the footprint rule the test sites give 121 / 147 / 159 of 188 (chance 5 / 
 
 The misses on the tuning sites (65 at 25 per km²) are mostly cairns that are found but ranked lower (30–70 per km²): low spread cairns, cairns on slopes, and robbed cairns whose centre was dug out, leaving a ring of stones around a hollow, which the dome does not fit. About a third have no candidate: cairns under forestry ploughing or on broken ground, and a few whose polygon centre lies off the cairn. A template for robbed cairns (a ring around a hollow) was considered and not built: measured against a plane fitted 18–30 m out, only 5 of the 65 missed cairns have a ring profile (centre over 0.15 m below a rim at least 0.2 m high), and 6 of the 135 found ones. The missed cairns stand a median 1 m above that plane at their centre; the detector measures them at a median 0.67 m (2.06 m for those found), and natural knolls of that height outrank them.
 
+## Welsh barrows and cairns
+
+`benchmarks/wales_barrows.py` is a fourth check, on the upland and lowland ground of Wales, with open data only:
+
+- **Answer key:** Cadw's scheduled monuments (Designated Historic Asset GIS Data, The Welsh Historic Environment Service (Cadw), received December 2026, Open Government Licence v3.0) whose site type is a round mound (round barrow, round cairn, platform or kerb cairn, cairn, barrow, chambered round cairn or barrow) and whose name names one: "Parc Castell Round Barrow", "Round Barrow 100m E of Thornbush". Ring cairns, long cairns, cemeteries and plural names ("Mynydd Castlebythe Round Barrows", "Two Cairns on Traeth Mawr") are left out: 643 monuments. Each is scored at its polygon's centroid with the rule for outlines: found if a candidate lies within the polygon's equivalent radius plus 10 m.
+- **Sites:** grouped as in the other benchmarks (within 800 m), boxes padded by 200 m, alternately tuning and test: 540 sites, all with data.
+- **Terrain:** the Welsh Government's 2020–2023 LiDAR DTM (1 m, Open Government Licence), downloaded by MayaScan's own `--bbox` code.
+- **Precision floor:** top candidates within 10 m of any scheduled monument whose site type is a barrow, cairn, mound or motte of any kind (ring cairns, cemeteries and mottes included), against the share of the ground those polygons cover.
+
+Both halves were scored once with the detector as it stood when the benchmark was added (December 2026), before any change was made for it:
+
+| Welsh barrows and cairns | Top 10 / km² | Top 25 / km² | Top 50 / km² | Default output |
+|---|---|---|---|---|
+| Tuning sites (270 sites, 320 monuments, 58.4 km²) | 137/320 = 43% (chance 2%) | 186/320 = 58% (chance 4%) | 216/320 = 68% (chance 8%) | 217/320 = 68% (chance 9%), 3,374 candidates |
+| Test sites (270 sites, 323 monuments, 63.6 km²) | 163/323 = 50% (chance 2%) | 189/323 = 59% (chance 4%) | 208/323 = 64% (chance 8%) | 213/323 = 66% (chance 10%), 3,713 candidates |
+| Original LRM detector, test sites | 102/323 = 32% (chance 2%) | 132/323 = 41% (chance 3%) | 145/323 = 45% (chance 4%) | 145/323 = 45% (chance 5%), 1,656 candidates |
+
+Under the footprint rule the tuning sites give 168 / 214 / 239 of 320 (chance 4 / 6 / 10%) and the test sites 206 / 229 / 245 of 323: many more than under the point rule, which led to the next change.
+
+| Top candidates on a mound monument | Top 10 / km² | Top 25 / km² | Top 50 / km² |
+|---|---|---|---|
+| Tuning sites | 148/672 = 22% (random 1%) | 206/1432 = 14% (random 1%) | 250/2614 = 10% (random 1%) |
+| Test sites | 166/714 = 23% (random 1%) | 202/1506 = 13% (random 1%) | 240/2815 = 9% (random 1%) |
+
+Of the 134 tuning-site monuments missed at 25 per km², 57 have a candidate ranked lower and 77 have none within their radius. The cutouts of the second kind showed many clear round mounds on hilltops: the cairn is the summit of its hill, so the candidate is the hill (prominence 9 m, ranked first), placed at the centroid of the hill's footprint, 20–30 m from the cairn. Measured against a plane fitted 18–30 m out, the missed monuments stand a median 1.05 m above it within 8 m of their centre (found ones: 2.04 m); 13 of 134 show less than 0.2 m.
+
 ## French tumuli (spot-check)
 
 `benchmarks/fr_tumuli.py` checks that detection carries over to France's open LiDAR (IGN LiDAR HD, which `--bbox` downloads in France). It is a spot-check, not a benchmark like the Dutch and Scottish ones, because its answer key is weaker:
