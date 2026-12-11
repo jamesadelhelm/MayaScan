@@ -1,4 +1,4 @@
-"""Processing algorithms: find mounds in a DTM, a point cloud or a US area, then add the styled run."""
+"""Processing algorithms: find mounds in a DTM, a point cloud or a downloaded area, then add the styled run."""
 from __future__ import annotations
 
 import subprocess
@@ -221,12 +221,13 @@ class FindMoundsInUsArea(_FindMounds):
         return "find_mounds_usgs_3dep"
 
     def displayName(self):
-        return tr("Find mounds in a US area (USGS 3DEP)")
+        return tr("Find mounds in an area (USGS 3DEP, AHN, Scotland)")
 
     def shortHelpString(self):
         return tr(
-            "Downloads free USGS 3DEP LiDAR ground points for the extent (United States only), builds a 1 m "
-            "ground model and finds mounds. Areas over 10 km² are processed in overlapping tiles; raise the "
+            "Downloads free LiDAR for the extent and finds mounds: USGS 3DEP ground points in the United States "
+            "(built into a 1 m ground model), the AHN DTM in the Netherlands (CC0) and the Scottish public-sector "
+            "LiDAR DTMs in Scotland (Open Government Licence v3.0, attribution required). Areas over 10 km² are processed in overlapping tiles; raise the "
             "limit to allow them. Downloads are cached.")
 
     def _add_input(self):

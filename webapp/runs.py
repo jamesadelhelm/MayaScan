@@ -236,6 +236,9 @@ def summarize_run_option(run_dir: Path) -> str:
             input_name = f"survey of {Path(meta['input_folder']).name}/"
         elif meta.get("bbox_wgs84"):
             input_name = f"3DEP survey, {meta.get('bbox_area_km2', '?')} km²"
+        elif isinstance(meta.get("source"), dict) and meta["source"].get("source") in ("ahn", "scotland"):
+            name = {"ahn": "AHN", "scotland": "Scottish LiDAR"}[meta["source"]["source"]]
+            input_name = f"{name} survey, {meta.get('envelope_area_km2', '?')} km²"
 
     return f"{name} | {ts} | cands: {candidates} | {input_name}"
 

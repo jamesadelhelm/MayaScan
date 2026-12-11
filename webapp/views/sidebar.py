@@ -53,8 +53,9 @@ def render_sidebar() -> SimpleNamespace:
                 "Bounding box (min_lon, min_lat, max_lon, max_lat)",
                 key="cfg_bbox",
                 help=(
-                    "WGS84 degrees, longitude first. MayaScan finds the USGS 3DEP dataset that covers the box "
-                    "and downloads its ground points. Covers the United States and territories."
+                    "WGS84 degrees, longitude first. In the United States MayaScan finds the USGS 3DEP dataset that "
+                    "covers the box and downloads its ground points; in the Netherlands it downloads the AHN DTM "
+                    "(CC0), and in Scotland the Scottish public-sector LiDAR DTMs (Open Government Licence v3.0)."
                 ),
             )
             bbox_ok = _bbox_feedback(bbox_text)

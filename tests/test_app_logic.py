@@ -43,14 +43,16 @@ def test_run_picker_lists_survey_runs_and_hides_cache_folders(tmp_path):
     from webapp.runs import list_existing_runs, resolve_source_args, summarize_run_option
 
     (tmp_path / ".mayascan_cache").mkdir()
-    folder_run, box_run = tmp_path / "delivery", tmp_path / "big_box"
+    folder_run, box_run, nl_run = tmp_path / "delivery", tmp_path / "big_box", tmp_path / "veluwe"
     for run, extra in ((folder_run, {"input_folder": "/data/belize_tiles"}),
-                       (box_run, {"bbox_wgs84": [-91.2, 43.08, -91.16, 43.12], "bbox_area_km2": 14.5})):
+                       (box_run, {"bbox_wgs84": [-91.2, 43.08, -91.16, 43.12], "bbox_area_km2": 14.5}),
+                       (nl_run, {"source": {"source": "ahn", "licence": "CC0"}, "envelope_area_km2": 12.0})):
         run.mkdir()
         (run / "run_params.json").write_text(json.dumps({"kind": "survey", "candidate_count": 136, **extra}))
-    assert set(list_existing_runs(tmp_path)) == {"delivery", "big_box"}
+    assert set(list_existing_runs(tmp_path)) == {"delivery", "big_box", "veluwe"}
     assert summarize_run_option(folder_run).endswith("cands: 136 | survey of belize_tiles/")
     assert summarize_run_option(box_run).endswith("cands: 136 | 3DEP survey, 14.5 km²")
+    assert summarize_run_option(nl_run).endswith("cands: 136 | AHN survey, 12.0 km²")
 
     from webapp.config import MODE_3DEP, MODE_LOCAL
 

@@ -170,11 +170,11 @@ The key is GeoJSON in WGS84, so it also opens and edits in QGIS, and the run's Q
 streamlit run app.py
 ```
 
-The app opens on the bundled demo tile with the **Mound prominence** preset. Click **Run MayaScan** in the sidebar, or choose **USGS 3DEP area** as the source and enter a bounding box. Boxes up to 50 km² and local folders of LAZ/LAS tiles run as tiled surveys, and their merged results open in the same review screens.
+The app opens on the bundled demo tile with the **Mound prominence** preset. Click **Run MayaScan** in the sidebar, or choose **Area by bounding box** as the source and enter a box in the United States, the Netherlands or Scotland. Boxes up to 50 km² and local folders of LAZ/LAS tiles run as tiled surveys, and their merged results open in the same review screens.
 
 ### In QGIS
 
-The QGIS plugin adds **MayaScan** to the Processing toolbox: *Find mounds in a DTM raster*, *in a point cloud (LAZ/LAS)* and *in a US area (USGS 3DEP)*. It runs the `mayascan` command installed as above, shows its progress, and adds the run to the open project as one styled group (local relief over a 16-direction hillshade, the other terrain views, the ground point density with thin data in red, and the ranked candidates). For a point cloud without a ground class, tick *Classify ground with SMRF*. It works in QGIS 3.28 and later, including QGIS 4.
+The QGIS plugin adds **MayaScan** to the Processing toolbox: *Find mounds in a DTM raster*, *in a point cloud (LAZ/LAS)* and *in an area (USGS 3DEP, AHN, Scotland)*. It runs the `mayascan` command installed as above, shows its progress, and adds the run to the open project as one styled group (local relief over a 16-direction hillshade, the other terrain views, the ground point density with thin data in red, and the ranked candidates). For a point cloud without a ground class, tick *Classify ground with SMRF*. It works in QGIS 3.28 and later, including QGIS 4.
 
 ```bash
 python scripts/build_qgis_plugin.py   # writes dist/mayascan_qgis-<version>.zip
