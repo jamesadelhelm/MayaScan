@@ -97,8 +97,9 @@ def score_formula_readable(run_params_data: dict | None) -> tuple[str, pd.DataFr
             rows.append({
                 "Component": "Likeness",
                 "Exponent": 1.0,
-                "Meaning": "0–1, a logistic model of the candidate's shape (dome or ridge fit, retention, flank slope, "
-                           "regularity, footprint size) fitted on the benchmarks' tuning sites; not a calibrated probability.",
+                "Meaning": "0–1, a learned model of the candidate's shape (dome or ridge fit, retention, flank slope, regularity, "
+                           "footprint size) and the terrain within 30 m, fitted on the benchmarks' tuning sites; "
+                           "not a calibrated probability.",
             })
         if linear:
             rows.append({

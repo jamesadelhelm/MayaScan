@@ -40,6 +40,8 @@ from scipy import ndimage as ndi
 from scipy.signal import fftconvolve
 from shapely.geometry import Point, Polygon
 
+from .likeness import likeness_terms, score_candidates  # noqa: F401  (likeness_terms: re-exported)
+
 REGULARITY_OFFSET = 1.06  # centring scale of Mound.regularity, chosen on the tuning sites
 RETENTION_SMOOTH_M = 2.5  # a bump narrower than about 4 m at half height loses most of its relief at this scale
 RETENTION_BACKGROUND_M = 8.0  # local relief is measured against the DTM smoothed at this scale
@@ -52,21 +54,7 @@ STEEP_GROUND_M = (18.0, 30.0)  # ...less the slope of a plane fitted to the grou
 STEEP_DEMOTE_FROM = 0.4  # steep_demoted() leaves flanks up to this much steeper than the ground alone (about 22°)...
 STEEP_DEMOTE_SCALE = 0.25  # ...and above it divides their height by e per this much more (chosen on tuning sites)
 STEEP_DEMOTE_FLOOR = 0.3  # ...but keeps at least this share of it: tall tumuli and cairns with built, steep faces
-# Mound.likeness: a logistic model of how likely a candidate is to be a registered or mapped mound, from what the
-# detector measures of it. Fitted on the tuning sites of the US, Dutch, Scottish, Welsh and Norwegian benchmarks,
-# each weighted equally (benchmarks/fit_likeness.py); see likeness_terms() for each term.
-LIKENESS_INTERCEPT = -4.1017
-LIKENESS_COEF = {
-    "log_height": 0.7779,
-    "log_area": -0.1706,
-    "log_area_sq": 0.0157,
-    "shape_fit": 1.4768,
-    "retention": 2.3137,
-    "flank_slope": -2.5024,
-    "regularity": 0.6157,
-    "ground_roughness": -0.0179,
-    "through_ridge": 0.1365,
-}
+# Mound.likeness, the learned probability that a candidate is a mound, is computed in likeness.py.
 
 
 def ridge_demoted(height_m: float, through_ridge: float) -> float:
@@ -80,33 +68,6 @@ def steep_demoted(height_m: float, flank_slope: float) -> float:
     below STEEP_DEMOTE_FLOOR of itself, so a tall tumulus or cairn with a built, steep face stays near the top."""
     factor = math.exp(-max(0.0, flank_slope - STEEP_DEMOTE_FROM) / STEEP_DEMOTE_SCALE)
     return height_m * max(STEEP_DEMOTE_FLOOR, factor)
-
-
-def _finite(v: float, default: float = 0.0) -> float:
-    return float(v) if v is not None and math.isfinite(v) else default
-
-
-def likeness_terms(m: "Mound", res_m: float) -> Dict[str, float]:
-    """The measurements Mound.likeness is computed from, transformed as the model was fitted."""
-    log_area = math.log(max(_finite(m.area_m2, 1.0), 1.0))
-    return {
-        "log_height": math.log(max(_finite(m.score_m), 0.05)),  # relief (m)
-        "log_area": log_area,  # footprint at half height (m²): mid-sized footprints are likelier mounds
-        "log_area_sq": log_area * log_area,
-        # how cleanly a mound template fits the top: a dome, or a straight ridge for long mounds
-        "shape_fit": min(max(_finite(m.dome_fit), _finite(m.ridge_fit), 0.0), 20.0) / 10.0,
-        "retention": min(max(_finite(m.retention, 1.0), -1.0), 2.0),  # relief kept when smoothed at 2.5 m
-        "flank_slope": _finite(m.flank_slope),  # steepest flank less the slope of the ground around
-        "regularity": _finite(m.regularity(res_m), 1.0),  # convex footprint, top on its midline
-        "ground_roughness": math.log1p(max(_finite(m.ground_roughness), 0.0)),  # RMS of the ground 18–30 m out
-        "through_ridge": math.log1p(max(_finite(m.through_ridge), 0.0)),
-    }
-
-
-def mound_likeness(m: "Mound", res_m: float) -> float:
-    """How likely the candidate is to be a mound, from 0 to 1, by the logistic model LIKENESS_COEF."""
-    t = LIKENESS_INTERCEPT + sum(LIKENESS_COEF[k] * v for k, v in likeness_terms(m, res_m).items())
-    return 1.0 / (1.0 + math.exp(-min(max(t, -50.0), 50.0)))
 
 
 def rank_height(m: "Mound", ridge_demotion: bool = True, steep_demotion: bool = True, likeness: bool = True) -> float:
@@ -174,7 +135,8 @@ class Mound:
     through_ridge: float = 0.0         # relief of a ridge running unbroken through the mound and out both sides, / its own
     flank_slope: float = 0.0           # steepest slope within STEEP_REACH_M of the top, less the surrounding ground's slope
     ground_roughness: float = 0.0      # RMS (m) of the ground STEEP_GROUND_M away about the plane fitted to it
-    likeness: float = 1.0              # mound_likeness(): how likely it is to be a mound, 0 to 1
+    likeness: float = 1.0              # likeness.py: how likely it is to be a mound, 0 to 1
+    context: Optional[Dict[str, float]] = field(default=None, repr=False)  # likeness.context_features()
     row: float = 0.0                   # footprint centroid
     col: float = 0.0
     area_m2: float = 0.0
@@ -793,8 +755,7 @@ def detect_mounds(dtm: np.ndarray, res_m: float, settings: MoundSettings = Mound
     _measure_retention(z, zs, res_m, found)
     _measure_through_ridge(z, zs, res_m, found, ~outside)
     _measure_flank_slope(z, zs, res_m, found, valid)
-    for m in found:
-        m.likeness = mound_likeness(m, res_m)
+    score_candidates(found, dtm, res_m, [rank_height(m, likeness=False) for m in found])
     if settings.min_retention > 0:
         found = [m for m in found if m.retention >= settings.min_retention]
     found.sort(key=lambda m: m.score_m, reverse=True)

@@ -139,9 +139,10 @@ def write_report_md(
             md.append("  about 0.1–0.3 for earth and stone mounds, higher for bedrock knolls, boulders and cut edges.")
             ridge += " × max(0.3, exp(−max(0, flank-slope − 0.4) / 0.25))"
         if params.mound_likeness_ranking:
-            md.append("- Likeness = how likely the candidate is to be a mound, 0 to 1, from a logistic model of its height, footprint,")
-            md.append("  dome or ridge fit, retention, flank slope, regularity, ground roughness and through-ridge, fitted on the")
-            md.append("  benchmarks' tuning sites. It orders candidates; it is not a calibrated probability.")
+            md.append("- Likeness = how likely the candidate is to be a mound, 0 to 1, from gradient-boosted trees over its")
+            md.append("  measurements (height, footprint, dome or ridge fit, retention, flank slope, regularity, through-ridge) and")
+            md.append("  the terrain within 30 m of its top, fitted on the benchmarks' tuning sites. It orders candidates; it is")
+            md.append("  not a calibrated probability.")
             ridge += " × likeness"
         if params.mound_shape_ranking:
             md.append(f"- Score = height{ridge} × regularity; it orders the list. Effigy mounds with limbs rank lower.")

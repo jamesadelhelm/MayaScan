@@ -119,8 +119,9 @@ def write_html_report(
         if params.mound_likeness_ranking:
             rank_note += (
                 " The height is also multiplied by each candidate's <i>likeness</i> of being a mound (0&ndash;1), from a"
-                " model of its shape (dome or ridge fit, retention, flank slope, regularity, footprint size) fitted on"
-                " the benchmarks' tuning sites; it orders the list and is not a calibrated probability."
+                " learned model of its shape (dome or ridge fit, retention, flank slope, regularity, footprint size) and"
+                " the terrain within 30&nbsp;m, fitted on the benchmarks' tuning sites; it orders the list and is not a"
+                " calibrated probability."
             )
         if params.mound_linear_fit > 0:
             rank_note += (

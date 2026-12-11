@@ -29,7 +29,7 @@ MayaScan finds and ranks candidate mounds and earthworks in airborne LiDAR (poin
 - OSM truth is incomplete (Cahokia maps about 30 of its mounds), so "false positives" include real unmapped mounds. Look at the cutouts before trusting a precision number.
 - Never use the public Belize tiles as a demo or benchmark: they are height-normalized and hold no terrain.
 - Record rejected ideas and why in VALIDATION.md so they are not retried blindly.
-- The ranking's likeness model (`LIKENESS_COEF` in `mounds.py`) is fitted on the tuning sites by `benchmarks/fit_likeness.py`. After changing anything it measures, delete `~/.cache/mayascan/likeness/` and refit.
+- The ranking's likeness model (`mayascan/likeness.py`, trees in `mayascan/likeness_model.json`) is fitted on the tuning sites by `benchmarks/fit_likeness.py`. After changing anything it reads (the detector's measurements or `context_features`), delete `~/.cache/mayascan/likeness/` and refit.
 
 ## Done means
 Code, tests, docs and CHANGELOG updated; CI green on Python 3.10–3.14, integration and Docker; numbers in README/VALIDATION match what the code now does; the change is landed and its branch deleted.

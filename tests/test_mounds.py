@@ -410,7 +410,8 @@ def test_steep_demotion_keeps_a_floor_for_tall_built_faces():
 
 
 def test_likeness_prefers_a_barrow_to_a_steep_knoll_of_the_same_height():
-    from mayascan.mounds import LIKENESS_COEF, likeness_terms, rank_height
+    from mayascan.likeness import model
+    from mayascan.mounds import rank_height
 
     y, x = grid()
     barrow = dome(y, x, 60, 100, 1.5, 9.0)
@@ -419,6 +420,8 @@ def test_likeness_prefers_a_barrow_to_a_steep_knoll_of_the_same_height():
     found = detect_mounds(barrow + knoll + noise(0.01), 1.0)
     (m_barrow,) = near(found, 60, 100, tol=4)
     (m_knoll,) = near(found, 140, 100, tol=4)
-    assert set(likeness_terms(m_barrow, 1.0)) == set(LIKENESS_COEF)
+    assert m_barrow.context is not None and set(model().features) <= set(m_barrow.context) | {
+        "log_height", "log_area", "log_area_sq", "shape_fit", "retention", "flank_slope", "regularity",
+        "ground_roughness", "through_ridge", "log_rank_height", "dome_fit", "is_summit", "is_dome", "is_linear"}
     assert 0.0 < m_knoll.likeness < m_barrow.likeness < 1.0
     assert rank_height(m_barrow) == pytest.approx(rank_height(m_barrow, likeness=False) * m_barrow.likeness)
