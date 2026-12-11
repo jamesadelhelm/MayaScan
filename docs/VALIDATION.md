@@ -40,7 +40,7 @@ The sites were split in two before any detector was designed:
 - **Tuning sites** (13 sites, 97 mounds) were used to compare designs.
 - **Test sites** (14 sites, 80 mounds) were scored to check the result.
 
-The test sites have been scored eleven times:
+The test sites have been scored twelve times:
 1. After the first version of the detector, which took its candidates from peaks of multi-scale convexity. It found 42% at 25 candidates/km².
 2. After a change found by inspecting a tuning site (Effigy Mounds): using every summit as a candidate, so that a large landform no longer hides the small mounds near it.
 3. Once more after one test site (Ashland, KY) became usable. Its first download came back empty, and a bug fix made MayaScan fall back to the next dataset.
@@ -51,6 +51,7 @@ The test sites have been scored eleven times:
 8. Once more after two fixes that were not tuning: `through_ridge` read past the edge of the data, so a survey tile and one large raster disagreed on one candidate; and the planted-mound benchmark counted a linear mound as found only near its centre, not anywhere along its crest. The first changed the top 50 candidates per km² at two test sites (checked by comparing candidate lists, without the answer key) but no recall; the second changed only linear-mound counts.
 9. After the ridge fit for linear mounds was settled on the tuning sites ([details](#linear-mounds-on-slopes)); this was the 10th scoring.
 10. After DTM gridding began filling the empty cells that sparse ground leaves, settled on the tuning sites thinned to 1 and 0.5 points per m² ([details](#sparse-point-clouds)). Every DTM changed, so every result below was measured again in this 11th scoring, at full density and thinned to 0.5 points per m².
+11. After dome candidates steeper than earth stands (height over half the radius) were dropped ([details](#steep-domes)); this was the 12th scoring. Nothing changed on the test sites (the same 429 candidates at the default output), so the tables below stand.
 
 No setting was chosen by looking at test-site results.
 
@@ -75,7 +76,7 @@ Default settings. USGS 3DEP ground points, 1 m DTM.
 
 | Detector | Top 10 / km² | Top 25 / km² | Top 50 / km² | Default output | 95% CI at 25 / km² |
 |---|---|---|---|---|---|
-| Prominence + dome + ridge fit (default) | 40/97 = 41% (chance 3%) | 58/97 = 60% (chance 6%) | 66/97 = 68% (chance 11%) | 62/97 = 64% (chance 11%), 389 candidates | 45%–74% |
+| Prominence + dome + ridge fit (default) | 40/97 = 41% (chance 3%) | 58/97 = 60% (chance 6%) | 66/97 = 68% (chance 11%) | 62/97 = 64% (chance 11%), 386 candidates | 45%–74% |
 | Same, DTM without the sparse-ground fill (`--no-sparse-fill`) | 40/97 = 41% (chance 3%) | 58/97 = 60% (chance 6%) | 67/97 = 69% (chance 11%) | 62/97 = 64% (chance 11%), 380 candidates | 45%–74% |
 | Without the ridge fit (`--mound-linear-fit 0`) | 40/97 = 41% (chance 3%) | 58/97 = 60% (chance 6%) | 67/97 = 69% (chance 11%) | 61/97 = 63% (chance 10%), 370 candidates | 45%–74% |
 | Ranked by height (`--rank-by-height`) | 39/97 = 40% (chance 3%) | 58/97 = 60% (chance 6%) | 65/97 = 67% (chance 11%) | 62/97 = 64% (chance 11%), 389 candidates | 45%–74% |
@@ -245,18 +246,37 @@ Release 0.4.0, as tagged, scored once on both halves before any change was made 
 |---|---|---|---|---|
 | Tuning sites (55 sites, 97 barrows, 20.5 km²) | 59/97 = 61% (chance 4%) | 84/97 = 87% (chance 8%) | 87/97 = 90% (chance 14%) | 91/97 = 94% (chance 19%), 1,473 candidates |
 | Test sites (55 sites, 76 barrows, 13.5 km²) | 47/76 = 62% (chance 3%) | 58/76 = 76% (chance 6%) | 69/76 = 91% (chance 11%) | 72/76 = 95% (chance 17%), 1,164 candidates |
+| Tuning sites, with steep domes dropped (current) | 59/97 = 61% (chance 4%) | 83/97 = 86% (chance 8%) | 87/97 = 90% (chance 14%) | 91/97 = 94% (chance 19%), 1,472 candidates |
+| Test sites, with steep domes dropped (current) | 47/76 = 62% (chance 3%) | 59/76 = 78% (chance 6%) | 69/76 = 91% (chance 11%) | 72/76 = 95% (chance 17%), 1,162 candidates |
 | Original LRM detector, test sites | 36/76 = 47% (chance 2%) | 47/76 = 62% (chance 5%) | 51/76 = 67% (chance 6%) | 53/76 = 70% (chance 7%), 452 candidates |
 
-The footprint rule gives the same counts. Recall is higher than on the US sites, where many mapped mounds are plowed down or marked off their summits. The default output is dense here (72–86 candidates per km², against about 47 on the US test sites): heath and dune ground carries many low natural knolls, so in such terrain the ranked list matters more than the default cut. The test sites have been scored once with 0.4.0 (two sites first failed to download and were fetched in pieces; both are tuning sites).
+The footprint rule gives the same counts. Recall is higher than on the US sites, where many mapped mounds are plowed down or marked off their summits. The default output is dense here (72–86 candidates per km², against about 47 on the US test sites): heath and dune ground carries many low natural knolls, so in such terrain the ranked list matters more than the default cut. The test sites have been scored twice: with 0.4.0 (two sites first failed to download and were fetched in pieces; both are tuning sites), and after steep domes were dropped ([details](#steep-domes)).
 
-**A lower bound on precision.** Real barrows outside the answer key count as false positives, so precision cannot be measured directly. Many of the top false positives on the tuning sites look like barrows in their cutouts, and many sit on monuments with several barrows, which the key leaves out. The benchmark therefore also counts the top candidates that lie within 10 m of any monument whose register description names a barrow, several-barrow monuments included (424 polygons). This share is a floor: barrows that are not national monuments, and pits, knolls and other features, still count against it. Random candidates would land on such ground 3% of the time. Release 0.4.0, tuning sites:
+**A lower bound on precision.** Real barrows outside the answer key count as false positives, so precision cannot be measured directly. Many of the top false positives on the tuning sites look like barrows in their cutouts, and many sit on monuments with several barrows, which the key leaves out. The benchmark therefore also counts the top candidates that lie within 10 m of any monument whose register description names a barrow, several-barrow monuments included (424 polygons). This share is a floor: barrows that are not national monuments, and pits, knolls and other features, still count against it. Random candidates would land on such ground 3% of the time. Release 0.4.0 and the current detector:
 
-| Top candidates on a barrow monument (tuning sites) | Top 10 / km² | Top 25 / km² | Top 50 / km² |
+| Top candidates on a barrow monument (tuning sites unless noted) | Top 10 / km² | Top 25 / km² | Top 50 / km² |
 |---|---|---|---|
 | Prominence (default) | 84/214 = 39% (random 3%) | 132/515 = 26% (random 3%) | 164/1026 = 16% (random 3%) |
 | Original LRM detector | 39/209 = 19% (random 3%) | 81/425 = 19% (random 4%) | 98/575 = 17% (random 4%) |
+| Prominence, steep domes dropped (current) | 84/214 = 39% (random 3%) | 131/515 = 25% (random 3%) | 163/1026 = 16% (random 3%) |
+| Same, test sites | 55/144 = 38% (random 3%) | 82/343 = 24% (random 3%) | 104/678 = 15% (random 3%) |
 
 At 10 candidates per km², at least 2 in 5 of the default detector's candidates are on a protected barrow, 13 times the random rate. The share falls as the budget grows because each site holds only a few registered barrows.
+
+### Steep domes
+
+A dome fitted to a 2 m spike 3 m across can fit as well as one fitted to a mound, but earth does not stand at the 50° that implies. Such fits come from boulders, stumps, posts and the edges of gaps in the data. Since this change, a dome higher than half its radius (flanks steeper than about 38°) is not a candidate. A steep real mound, 1.2 m high and 4 m in radius, still is. Summits are unaffected.
+
+| Benchmark (default ranking) | Before | After |
+|---|---|---|
+| US tuning sites | 58/97 at 25 / km², 62/97 at the default output, 389 candidates | same recall, 386 candidates |
+| US test sites (12th scoring) | 51/80, 57/80, 429 candidates | identical |
+| Planted round mounds on 3–35% slopes, tuning sites, top 25 / km² | 54 of 190 | 58 of 190 |
+| Planted mounds, test sites | | identical |
+| Dutch tuning sites, top 25 / km² | 84/97 | 83/97 |
+| Dutch test sites, top 25 / km² | 58/76 | 59/76 |
+
+The Dutch tuning barrow that drops out was counted by luck: a 2.2 m spike 4 m in radius, 34 m from the centre of a large protected area (2,260 m²) and still within the counting radius. The barrow itself ranks just past its site's budget.
 
 ## Mounds on slopes
 

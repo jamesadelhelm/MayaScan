@@ -4,6 +4,9 @@ Recall figures are from the US mound benchmark's held-out test sites at the defa
 
 ## Unreleased
 
+Detector
+- Dome candidates higher than half their radius (flanks over about 38°) are dropped: earth does not stand that steep, and such fits come from boulders, stumps, posts and data-gap edges. No change on the US test sites; planted round mounds on slopes +4 of 190 at 25 candidates per km² on the tuning sites.
+
 Benchmarks
 - A Dutch barrow benchmark (`benchmarks/nl_barrows.py`): 175 single-barrow national monuments from the Cultural Heritage Agency's register, on AHN's DTM, in 110 sites split into tuning and test. Release 0.4.0 on the test half: 58 of 76 barrows in the top 25 candidates per km² (chance 6%), 72 of 76 in the default output (chance 17%).
 - The Dutch benchmark also reports a lower bound on precision: the share of top candidates on any registered barrow monument, several-barrow monuments included. Release 0.4.0 on the tuning sites: 39% at 10 candidates per km², against 3% for random candidates.
