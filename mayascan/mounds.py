@@ -62,6 +62,7 @@ def rank_height(m: "Mound", ridge_demotion: bool = True) -> float:
 DEFAULT_DOME_RADII_M: Tuple[float, ...] = (3.0, 4.0, 6.0, 8.0, 11.0)
 _DOME_MARGIN = 2.5        # the fit window reaches this many dome radii from its center
 _MIN_DOME_M = 0.15        # dome heights below this are never reported
+_MAX_DOME_STEEPNESS = 0.5  # dome height / radius: steeper flanks (over about 38°) are boulders, stumps or void edges, not earth
 _BLOCK_ROWS = 768         # rows per block when fitting large rasters
 
 # Linear mounds: a straight ridge piece (cos² across, level along) fitted on a quadratic surface.
@@ -806,7 +807,8 @@ def _accept_domes(z, res_m, settings, valid, height, fit, radius, summits: List[
     usable[:margin] = usable[-margin:] = False
     usable[:, :margin] = usable[:, -margin:] = False
     min_h = max(settings.min_prominence_m, _MIN_DOME_M)
-    peaks = (height == ndi.maximum_filter(height, size=7)) & (height >= min_h) & (fit >= settings.min_dome_fit) & usable
+    peaks = ((height == ndi.maximum_filter(height, size=7)) & (height >= min_h) & (fit >= settings.min_dome_fit) & usable
+             & (height <= _MAX_DOME_STEEPNESS * radius))
     merge_px = settings.dome_merge_m / res_m
     where = np.array([(m.peak_row, m.peak_col) for m in summits], float).reshape(-1, 2)
     new: List[Mound] = []

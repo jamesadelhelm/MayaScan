@@ -115,6 +115,16 @@ def test_mound_on_a_steep_hillslope_is_found_by_the_dome_fit():
     assert detect_mounds(dtm, 1.0, MoundSettings(min_dome_fit=0)) == []
 
 
+
+def test_a_spike_too_steep_for_earth_is_not_a_dome():
+    """A 2 m bump 3 m across on a slope (a boulder, stump or void edge) fits a dome well, but no mound is that steep."""
+    y, x = grid()
+    slope = 100 + 0.12 * x + noise()
+    found = near(detect_mounds((slope + dome(y, x, 100, 100, 2.0, 3.0)).astype(np.float32), 1.0), 100, 100)
+    assert not [m for m in found if m.source == "dome"]
+    found = near(detect_mounds((slope + dome(y, x, 100, 100, 1.2, 4.0)).astype(np.float32), 1.0), 100, 100)
+    assert [m.source for m in found] == ["dome"]  # a steep real mound: 1.2 m high, 4 m radius
+
 def test_mound_row_on_a_sloping_ridge_crest():
     """Conical mounds strung along a ridge that descends to the east, as at Effigy Mounds."""
     y, x = grid()
