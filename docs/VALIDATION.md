@@ -167,6 +167,7 @@ Each of these was tried on the tuning sites and dropped:
 | Larger dome radii (adding 15, or 15 and 20 m) for broad low mounds such as two at Albany, about 40 m across | 58% either way; default output 62 → 60 of 97 with 15 and 20 m | A wider fit window needs more room inside the data, so less ground is covered, and planted round mounds at the default output fall from 203 to 188–192. |
 | Grid the DTM with the mean or inverse-distance average of ground points instead of their minimum | 55% (both) | More candidates pass on the smoother surface (501–517 instead of 380 at the default output, which finds 64 instead of 62 of 97); the top of the list gets worse. The pits on Albany's rough mound top are in the ground points themselves, so no gridding removes them. |
 | Fill gaps in the data with a smooth (harmonic) surface instead of the nearest value, so a gap cannot make a summit or a plateau (tried on the Dutch tuning sites, where AHN leaves gaps under buildings, water and dense trees, and where false positives sit near gaps a little more often than barrows do) | Dutch tuning sites: same recall at every budget; 1,478 instead of 1,473 candidates | No measurable effect: summits are already kept 2 cells away from gaps, and false positives near gaps are real small relief, not fill artifacts. |
+| Treat gaps up to 50 m² as data inside the detector, for every DTM | 58 → 55 (US); planted round mounds on slopes 58 → 47 of 190 | On DTMs gridded from points, the remaining small gaps are sheds, garages and pond edges; candidates appear at their edges. Applied to raster input only instead ([Small gaps in raster DTMs](#small-gaps-in-raster-dtms)). |
 
 ### Ranking by footprint regularity
 
@@ -246,11 +247,14 @@ Release 0.4.0, as tagged, scored once on both halves before any change was made 
 |---|---|---|---|---|
 | Tuning sites (55 sites, 97 barrows, 20.5 km²) | 59/97 = 61% (chance 4%) | 84/97 = 87% (chance 8%) | 87/97 = 90% (chance 14%) | 91/97 = 94% (chance 19%), 1,473 candidates |
 | Test sites (55 sites, 76 barrows, 13.5 km²) | 47/76 = 62% (chance 3%) | 58/76 = 76% (chance 6%) | 69/76 = 91% (chance 11%) | 72/76 = 95% (chance 17%), 1,164 candidates |
-| Tuning sites, with steep domes dropped (current) | 59/97 = 61% (chance 4%) | 83/97 = 86% (chance 8%) | 87/97 = 90% (chance 14%) | 91/97 = 94% (chance 19%), 1,472 candidates |
-| Test sites, with steep domes dropped (current) | 47/76 = 62% (chance 3%) | 59/76 = 78% (chance 6%) | 69/76 = 91% (chance 11%) | 72/76 = 95% (chance 17%), 1,162 candidates |
+| Tuning sites, steep domes dropped | 59/97 = 61% (chance 4%) | 83/97 = 86% (chance 8%) | 87/97 = 90% (chance 14%) | 91/97 = 94% (chance 19%), 1,472 candidates |
+| Test sites, steep domes dropped | 47/76 = 62% (chance 3%) | 59/76 = 78% (chance 6%) | 69/76 = 91% (chance 11%) | 72/76 = 95% (chance 17%), 1,162 candidates |
+| Tuning sites, small gaps filled (current) | 70/98 = 71% (chance 4%) | 87/98 = 89% (chance 8%) | 92/98 = 94% (chance 14%) | 97/98 = 99% (chance 23%), 1,969 candidates |
+| Test sites, small gaps filled (current) | 50/77 = 65% (chance 3%) | 63/77 = 82% (chance 6%) | 70/77 = 91% (chance 11%) | 74/77 = 96% (chance 21%), 1,486 candidates |
+| Original LRM detector, test sites, small gaps filled | 36/77 = 47% (chance 3%) | 49/77 = 64% (chance 5%) | 53/77 = 69% (chance 7%) | 55/77 = 71% (chance 7%), 458 candidates |
 | Original LRM detector, test sites | 36/76 = 47% (chance 2%) | 47/76 = 62% (chance 5%) | 51/76 = 67% (chance 6%) | 53/76 = 70% (chance 7%), 452 candidates |
 
-The footprint rule gives the same counts. Recall is higher than on the US sites, where many mapped mounds are plowed down or marked off their summits. The default output is dense here (72–86 candidates per km², against about 47 on the US test sites): heath and dune ground carries many low natural knolls, so in such terrain the ranked list matters more than the default cut. The test sites have been scored twice: with 0.4.0 (two sites first failed to download and were fetched in pieces; both are tuning sites), and after steep domes were dropped ([details](#steep-domes)).
+The footprint rule gives the same counts. Recall is higher than on the US sites, where many mapped mounds are plowed down or marked off their summits. The default output is dense here (94–108 candidates per km², against about 47 on the US test sites): heath and dune ground carries many low natural knolls, so in such terrain the ranked list matters more than the default cut. The test sites have been scored three times: with 0.4.0 (two sites first failed to download and were fetched in pieces; both are tuning sites), after steep domes were dropped ([details](#steep-domes)), and after small gaps in raster DTMs were filled ([details](#small-gaps-in-raster-dtms)). Filling gaps put one more barrow centre on data on each half, hence 98 and 77 barrows.
 
 **A lower bound on precision.** Real barrows outside the answer key count as false positives, so precision cannot be measured directly. Many of the top false positives on the tuning sites look like barrows in their cutouts, and many sit on monuments with several barrows, which the key leaves out. The benchmark therefore also counts the top candidates that lie within 10 m of any monument whose register description names a barrow, several-barrow monuments included (424 polygons). This share is a floor: barrows that are not national monuments, and pits, knolls and other features, still count against it. Random candidates would land on such ground 3% of the time. Release 0.4.0 and the current detector:
 
@@ -258,10 +262,29 @@ The footprint rule gives the same counts. Recall is higher than on the US sites,
 |---|---|---|---|
 | Prominence (default) | 84/214 = 39% (random 3%) | 132/515 = 26% (random 3%) | 164/1026 = 16% (random 3%) |
 | Original LRM detector | 39/209 = 19% (random 3%) | 81/425 = 19% (random 4%) | 98/575 = 17% (random 4%) |
-| Prominence, steep domes dropped (current) | 84/214 = 39% (random 3%) | 131/515 = 25% (random 3%) | 163/1026 = 16% (random 3%) |
+| Prominence, steep domes dropped | 84/214 = 39% (random 3%) | 131/515 = 25% (random 3%) | 163/1026 = 16% (random 3%) |
 | Same, test sites | 55/144 = 38% (random 3%) | 82/343 = 24% (random 3%) | 104/678 = 15% (random 3%) |
+| Prominence, small gaps filled (current) | 93/223 = 42% (random 3%) | 140/525 = 27% (random 3%) | 174/1047 = 17% (random 3%) |
+| Same, test sites | 57/151 = 38% (random 3%) | 82/345 = 24% (random 3%) | 103/690 = 15% (random 3%) |
 
 At 10 candidates per km², at least 2 in 5 of the default detector's candidates are on a protected barrow, 13 times the random rate. The share falls as the budget grows because each site holds only a few registered barrows.
+
+### Small gaps in raster DTMs
+
+AHN, like many published DTMs, leaves a cell empty where it has no ground point: under buildings and water, and in small patches under trees, posts and benches. Barrows often carry trees. More than half of the Dutch tuning barrows (57 of 98) had a gap within 12 m, which kept dome and ridge candidates off them, and summits within 2 cells of a gap were dropped. A 3 m barrow with a tree on its top was not a candidate at all.
+
+MayaScan's own gridding already fills cells that sparse ground leaves empty ([Sparse point clouds](#sparse-point-clouds)). A supplied raster has had no such fill, so since this change, gaps of up to 50 m² inside a raster's data take the nearest value when the raster is read. Larger gaps (buildings, water) and gaps reaching the edge of a tile stay empty, so a tiled survey still matches one run. DTMs that MayaScan grids from points do not pass through this step, so the US and planted-mound benchmarks are unchanged by construction; the US tuning sites were rerun and are identical.
+
+| Dutch barrows | Top 10 / km² | Top 25 / km² | Top 50 / km² | Default output | On a barrow monument, top 10 / km² |
+|---|---|---|---|---|---|
+| Tuning, before | 59/97 (chance 4%) | 83/97 (8%) | 87/97 (14%) | 91/97, 1,472 candidates | 84/214 = 39% (random 3%) |
+| Tuning, after | 70/98 (4%) | 87/98 (8%) | 92/98 (14%) | 97/98, 1,969 candidates | 93/223 = 42% (random 3%) |
+| Test, before | 47/76 (3%) | 59/76 (6%) | 69/76 (11%) | 72/76, 1,162 candidates | 55/144 = 38% (random 3%) |
+| Test, after (3rd scoring) | 50/77 (3%) | 63/77 (6%) | 70/77 (11%) | 74/77, 1,486 candidates | 57/151 = 38% (random 3%) |
+
+The default output grows by about a third because more ground is now open to candidates; the ranked list improves at every budget.
+
+The first version applied the same rule inside the detector, to every DTM. On DTMs gridded from points, the gaps that survive the sparse-ground fill are sheds, garages and pond edges in dense ground, and candidates appeared at their edges: the US tuning sites lost 3 mounds at 25 per km² (58 → 55 of 97) and planted round mounds on slopes fell from 58 to 47 of 190 at 25 per km². Filling at raster input keeps the gain where it belongs.
 
 ### Steep domes
 

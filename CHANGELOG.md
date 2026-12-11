@@ -6,6 +6,7 @@ Recall figures are from the US mound benchmark's held-out test sites at the defa
 
 Detector
 - Dome candidates higher than half their radius (flanks over about 38°) are dropped: earth does not stand that steep, and such fits come from boulders, stumps, posts and data-gap edges. No change on the US test sites; planted round mounds on slopes +4 of 190 at 25 candidates per km² on the tuning sites.
+- DTM rasters given as input have gaps of up to 50 m² inside their data filled with the nearest value, as MayaScan's own gridding fills cells that sparse ground leaves empty. AHN leaves such gaps under trees, which often grow on barrows. Dutch test sites: 63 of 77 barrows in the top 25 candidates per km² (was 59 of 76; chance 6%).
 
 Benchmarks
 - A Dutch barrow benchmark (`benchmarks/nl_barrows.py`): 175 single-barrow national monuments from the Cultural Heritage Agency's register, on AHN's DTM, in 110 sites split into tuning and test. Release 0.4.0 on the test half: 58 of 76 barrows in the top 25 candidates per km² (chance 6%), 72 of 76 in the default output (chance 17%).
