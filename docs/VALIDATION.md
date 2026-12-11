@@ -575,7 +575,7 @@ A reviewer's verdicts say what mounds look like on their own ground, which no mo
 | Norwegian (597) | 176 / 238 | 184 / 247 | 176 / 238 |
 | All (1,311) | 686 / 803 | 718 / 818 | 715 / 810 |
 
-With 5 and 20 per km² judged, the top 25 per km² find 702 and 703, and the US sites lose up to 3 of 68 at 50 per km² (C = 0.01 was weaker and cost the Norwegian sites up to 16). The gain is largest where the registered mounds share a look the model fitted elsewhere does not weigh enough (the Welsh cairns), and nothing where they do not stand out from the ground (Norway, top 10 judged). A real reviewer would also call unregistered mounds mounds, which these benchmarks count as false, so the simulation understates what the correction gives on a reviewer's own terms. It changes nothing until a reviewer asks for it, and the precision counts in the Review tab always use the original ranking.
+With 5 and 20 per km² judged, the top 25 per km² find 706 and 712 (50 per km²: 803 both), and the US sites lose up to 5 of 68 at 50 per km² (C = 0.01 was weaker and cost the Norwegian sites up to 16). The gain is largest where the registered mounds share a look the model fitted elsewhere does not weigh enough (the Welsh cairns), and nothing where they do not stand out from the ground (Norway, top 10 judged). A real reviewer would also call unregistered mounds mounds, which these benchmarks count as false, so the simulation understates what the correction gives on a reviewer's own terms. It changes nothing until a reviewer asks for it, and the precision counts in the Review tab always use the original ranking.
 
 ## French tumuli (spot-check)
 
