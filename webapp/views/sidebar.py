@@ -55,7 +55,7 @@ def render_sidebar() -> SimpleNamespace:
                 help=(
                     "WGS84 degrees, longitude first. In the United States MayaScan finds the USGS 3DEP dataset that "
                     "covers the box and downloads its ground points; in the Netherlands it downloads the AHN DTM "
-                    "(CC0), in France IGN's LiDAR HD DTM (Licence Ouverte 2.0), and in Scotland and Wales the public-sector LiDAR DTMs (Open Government Licence v3.0)."
+                    "(CC0), in France IGN's LiDAR HD DTM (Licence Ouverte 2.0), in Scotland and Wales the public-sector LiDAR DTMs (Open Government Licence v3.0), and in Norway Kartverket's 1 m DTM (CC BY 4.0)."
                 ),
             )
             bbox_ok = _bbox_feedback(bbox_text)

@@ -8,9 +8,10 @@ Data
 - `--bbox` works in the Netherlands and Scotland: a box there downloads AHN's 0.5 m DTM (PDOK, CC0) or the Scottish public-sector LiDAR DTMs (Open Government Licence v3.0, newest survey first) and runs on it as a DTM raster, tiled like a 3DEP box when large. `--source auto|3dep|ahn|scotland` (default auto, by the box's location). The source and licence are recorded in `run_params.json`.
 - `--bbox` works in France too (`--source france`): IGN's LiDAR HD 0.5 m DTM from the Géoplateforme, in cached 1 km pieces (Licence Ouverte 2.0). A small spot-check measures detection on it (below).
 - `--bbox` works in Wales too (`--source wales`): the Welsh Government's 2020–2023 LiDAR DTM (1 m), whole 1 km tiles from DataMapWales' catalogue, newest flight of each square (Open Government Licence v3.0).
-- The app's bounding-box source and the QGIS plugin's area tool say so: *Area by bounding box (US, Netherlands, France, Scotland, Wales)* and *Find mounds in an area (USGS 3DEP, AHN, France, Scotland, Wales)*; the app's run list names AHN, French, Scottish and Welsh surveys.
+- `--bbox` works in Norway too (`--source norway`): Kartverket's national 1 m DTM in cached 1 km pieces (CC BY 4.0). Whether a box is in Norway is asked of Kartverket's municipality lookup, since the Nordic latitudes also hold Sweden and Finland.
+- The app's bounding-box source and the QGIS plugin's area tool say so: *Area by bounding box (US, Netherlands, France, Scotland, Wales, Norway)* and *Find mounds in an area (USGS 3DEP, AHN, France, Scotland, Wales, Norway)*; the app's run list names AHN, French, Scottish, Welsh and Norwegian surveys.
 - AHN and IGN pieces and Scottish tile windows download four at a time: 9 AHN pieces took 42 s instead of 162 s.
-- Every HTML report credits its terrain data in its header and on its map (USGS 3DEP, AHN, IGN LiDAR HD or the Scottish LiDAR's Open Government Licence attribution), and `run_params.json` records the licence.
+- Every HTML report credits its terrain data in its header and on its map (USGS 3DEP, AHN, IGN LiDAR HD, Kartverket or the British LiDAR's Open Government Licence attribution), and `run_params.json` records the licence.
 
 Detector
 - Dome candidates higher than half their radius (flanks over about 38°) are dropped: earth does not stand that steep, and such fits come from boulders, stumps, posts and data-gap edges. No change on the US test sites; planted round mounds on slopes +4 of 190 at 25 candidates per km² on the tuning sites.
