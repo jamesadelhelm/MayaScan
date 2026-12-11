@@ -69,7 +69,7 @@ from mayascan.pointcloud import (
 )
 from mayascan.qgis_project import try_write_qgis_project
 from mayascan.reports import update_manifest
-from mayascan.threedep import AreaRequest, BBox, choose_dataset, default_cache_dir, load_index
+from mayascan.threedep import THREEDEP_LICENCE, AreaRequest, BBox, choose_dataset, default_cache_dir, load_index
 from mayascan.views import ViewSettings, write_views
 
 DEFAULT_TILE_M = 2000.0
@@ -490,6 +490,7 @@ def _survey_tiles(
     cutout_top_n: Optional[int],
     jobs: int = 1,
     source_key: Optional[Dict[str, Any]] = None,
+    attribution: Optional[str] = None,
 ) -> Path:
     """Process every tile of a plan (reusing finished tiles of an interrupted run), then write the merged outputs."""
     pdal_ver = pdal_version()
@@ -567,7 +568,7 @@ def _survey_tiles(
     if params.html_report:
         write_html_report(
             out_dir=out_dir, run_name=run_name, input_path=Path(label), candidates=candidates, params=params,
-            pos_thresh=params.mound_min_prominence_m, min_density=0.0,
+            pos_thresh=params.mound_min_prominence_m, min_density=0.0, attribution=attribution,
         )
 
     summary = {
@@ -673,12 +674,14 @@ def run_survey(
         summary_extra={
             "bbox_wgs84": [bbox.min_lon, bbox.min_lat, bbox.max_lon, bbox.max_lat],
             "bbox_area_km2": round(bbox.area_km2, 3),
+            "licence": THREEDEP_LICENCE,
             "tile_m": tile_m,
             "overlap_m": overlap_m,
         },
         cutout_top_n=cutout_top_n,
         jobs=jobs,
         source_key={"kind": "3dep", "dataset": dataset, "primary": primary, "ground_only": ground_only, "smrf": smrf},
+        attribution=THREEDEP_LICENCE,
     )
 
 
@@ -821,6 +824,7 @@ def run_raster_survey(
         },
         cutout_top_n=cutout_top_n,
         jobs=jobs,
+        attribution=(source_note or {}).get("licence"),
         source_key={"kind": "rasters", "res_m": scan.res_m, "crs": scan.crs.to_wkt(),
                     "files": [(str(f.path), f.path.stat().st_size, f.path.stat().st_mtime, f.extent) for f in scan.files]},
     )

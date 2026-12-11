@@ -269,6 +269,9 @@ def download_name(bbox: BBox, dataset: Dataset, ground_only: bool, epsg: int | N
     return f"{dataset.name}__{box_part}__{'ground' if ground_only else 'all'}{crs_part}.laz"
 
 
+THREEDEP_LICENCE = "U.S. Geological Survey 3D Elevation Program (3DEP) LiDAR, public domain"
+
+
 def source_metadata(bbox: BBox, dataset: Dataset, ground_only: bool) -> dict[str, Any]:
     """Provenance written into run_params.json."""
     return {
@@ -280,6 +283,7 @@ def source_metadata(bbox: BBox, dataset: Dataset, ground_only: bool) -> dict[str
         "bbox_area_km2": round(bbox.area_km2, 4),
         "coverage_fraction": round(dataset.coverage, 4),
         "classes": "ground (2)" if ground_only else "all except noise (7, 18)",
+        "licence": THREEDEP_LICENCE,
     }
 
 

@@ -699,6 +699,7 @@ def run_pipeline(
                 pos_thresh=det.pos_thresh,
                 min_density=det.min_density,
                 validation_results=validation_results,
+                attribution=(source or {}).get("licence"),
             )
             LOG.info("Wrote report.html: %s", html_out)
 

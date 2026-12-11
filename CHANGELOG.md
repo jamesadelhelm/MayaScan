@@ -7,6 +7,7 @@ Recall figures are from the US mound benchmark's held-out test sites at the defa
 Data
 - `--bbox` works in the Netherlands and Scotland: a box there downloads AHN's 0.5 m DTM (PDOK, CC0) or the Scottish public-sector LiDAR DTMs (Open Government Licence v3.0, newest survey first) and runs on it as a DTM raster, tiled like a 3DEP box when large. `--source auto|3dep|ahn|scotland` (default auto, by the box's location). The source and licence are recorded in `run_params.json`.
 - The app's bounding-box source and the QGIS plugin's area tool say so: *Area by bounding box (US, Netherlands, Scotland)* and *Find mounds in an area (USGS 3DEP, AHN, Scotland)*; the app's run list names AHN and Scottish surveys.
+- Every HTML report credits its terrain data in its header and on its map (USGS 3DEP, AHN or the Scottish LiDAR's Open Government Licence attribution), and `run_params.json` records the licence.
 
 Detector
 - Dome candidates higher than half their radius (flanks over about 38°) are dropped: earth does not stand that steep, and such fits come from boulders, stumps, posts and data-gap edges. No change on the US test sites; planted round mounds on slopes +4 of 190 at 25 candidates per km² on the tuning sites.

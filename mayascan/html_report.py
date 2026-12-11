@@ -30,7 +30,9 @@ def write_html_report(
     pos_thresh: float,
     min_density: float,
     validation_results: Optional[Dict[str, Any]] = None,
+    attribution: Optional[str] = None,
 ) -> Path:
+    """Write report.html. ``attribution`` credits the terrain data (its licence may require it)."""
     ts = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
 
     if not candidates:
@@ -39,6 +41,8 @@ def write_html_report(
         center_lat = float(np.mean([c.lat for c in candidates]))
         center_lon = float(np.mean([c.lon for c in candidates]))
 
+    terrain_credit = f" &nbsp;|&nbsp; Terrain data: {html.escape(attribution)}" if attribution else ""
+    map_credit = " | Terrain: " + html.escape(attribution).replace("\\", "\\\\").replace("'", "\\'") if attribution else ""
     sorted_c = sorted(candidates, key=lambda c: c.score, reverse=True)
     top = sorted_c[: params.report_top_n]
     n_clusters = len({c.cluster_id for c in candidates if c.cluster_id != -1})
@@ -212,7 +216,7 @@ details.card summary {{ cursor: pointer; font-weight: 600; }}
 
 </head><body><div class='wrap'>
 <h1>MayaScan Report — {html.escape(run_name)}</h1>
-<div class='small'>Timestamp: <b>{ts}</b> &nbsp;|&nbsp; Input: <code>{html.escape(input_path.name)}</code></div>
+<div class='small'>Timestamp: <b>{ts}</b> &nbsp;|&nbsp; Input: <code>{html.escape(input_path.name)}</code>{terrain_credit}</div>
 <div style='background:#fef3c7;border:1px solid #d97706;border-radius:6px;padding:10px 14px;margin:10px 0;font-size:0.82em;color:#78350f'>
   <strong>Triage aid — not confirmed sites.</strong>
   Candidates are terrain anomalies ranked by geomorphic metrics. Scores rank candidates; they are not probabilities.
@@ -362,7 +366,7 @@ const points = {s_points};
 const map = L.map('map').setView([{center_lat:.8f}, {center_lon:.8f}], 14);
 L.tileLayer('https://{{s}}.tile.openstreetmap.org/{{z}}/{{x}}/{{y}}.png', {{
   maxZoom: 19,
-  attribution: '&copy; OpenStreetMap contributors | Coordinates: WGS84 (EPSG:4326)'
+  attribution: '&copy; OpenStreetMap contributors | Coordinates: WGS84 (EPSG:4326){map_credit}'
 }}).addTo(map);
 
 function radiusFromScore(score) {{

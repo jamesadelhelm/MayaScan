@@ -266,3 +266,10 @@ def test_cli_surveys_large_boxes_in_tiles(tmp_path, monkeypatch):
     assert seen == {"single": True}
     with pytest.raises(SystemExit):
         main(["--bbox", "-91.19,43.08,-91.17,43.09", "--name", "s", "--tile-km", "1", "--validate-against", "x.csv"])
+
+
+def test_3dep_provenance_names_its_licence():
+    from mayascan.threedep import THREEDEP_LICENCE, BBox, Dataset, source_metadata
+
+    meta = source_metadata(BBox(-91.19, 43.09, -91.18, 43.10), Dataset("IA_X_2019", "u", 1, 2019, 1.0, 8.0), True)
+    assert meta["licence"] == THREEDEP_LICENCE and "public domain" in THREEDEP_LICENCE

@@ -123,6 +123,8 @@ def test_bbox_in_the_netherlands_runs_on_the_ahn_dtm_and_records_its_licence(tmp
     run = tmp_path / "runs" / "nl"
     record = json.loads((run / "run_params.json").read_text())
     assert record["source"]["source"] == "ahn" and "CC0" in record["source"]["licence"]
+    report = (run / "report.html").read_text()
+    assert "Terrain data: AHN" in report and "Terrain: AHN" in report  # in the header and on the map
     rows = (run / "candidates.csv").read_text().splitlines()
     assert len(rows) >= 2  # the planted mound is found
 
@@ -147,3 +149,14 @@ def test_a_tiled_survey_of_a_download_covers_the_box_not_the_whole_pieces(tmp_pa
     x0, y0, x1, y1 = record["grid"]["bounds"]
     assert rect[0] - 1 <= x0 and y0 >= rect[1] - 1 and x1 <= rect[2] + 1 and y1 <= rect[3] + 1
     assert record["source"]["source"] == "ahn"
+
+
+def test_a_report_credits_terrain_data_even_with_quotes_in_it(tmp_path):
+    from mayascan.html_report import write_html_report
+    from mayascan.params import Params
+
+    out = write_html_report(out_dir=tmp_path, run_name="r", input_path=tmp_path / "x.tif", candidates=[],
+                            params=Params(), pos_thresh=0.3, min_density=0.0, attribution="Survey's data <v3>")
+    text = out.read_text()
+    assert "Terrain data: Survey&#x27;s data &lt;v3&gt;" in text
+    assert "Terrain: Survey&#x27;s data &lt;v3&gt;'" in text  # escaped, so the map's JavaScript string stays whole
