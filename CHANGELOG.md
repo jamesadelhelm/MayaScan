@@ -2,6 +2,8 @@
 
 Recall figures are from the US mound benchmark's held-out test sites at the default output, next to what the same number of random candidates would find. See [docs/VALIDATION.md](docs/VALIDATION.md).
 
+## Unreleased
+
 ## 0.4.0 (2026-12-10)
 
 Project
