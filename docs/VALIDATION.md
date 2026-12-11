@@ -40,7 +40,7 @@ The sites were split in two before any detector was designed:
 - **Tuning sites** (13 sites, 97 mounds) were used to compare designs.
 - **Test sites** (14 sites, 80 mounds) were scored to check the result.
 
-The test sites have been scored eighteen times:
+The test sites have been scored nineteen times:
 1. After the first version of the detector, which took its candidates from peaks of multi-scale convexity. It found 42% at 25 candidates/km².
 2. After a change found by inspecting a tuning site (Effigy Mounds): using every summit as a candidate, so that a large landform no longer hides the small mounds near it.
 3. Once more after one test site (Ashland, KY) became usable. Its first download came back empty, and a bug fix made MayaScan fall back to the next dataset.
@@ -57,6 +57,7 @@ The test sites have been scored eighteen times:
 14. After steep-faced tops were ranked lower, chosen on the tuning sites of all benchmarks (15th scoring), and again after a floor was added to that demotion when the French tumuli showed its cost (16th scoring). Measured before the likeness ranking ([details](#steep-faced-knolls)).
 15. After the ranking began to multiply height by a fitted likeness of being a mound, fitted and checked on the tuning sites of all benchmarks (17th scoring). The default rows below are from it; the other rows were measured before it ([details](#likeness-of-being-a-mound)).
 16. After the likeness became gradient-boosted trees over the detector's measurements and the terrain around each top, with planted mounds added to its training, chosen on the tuning sites of all benchmarks (18th scoring; [details](#learned-likeness)). Measured after the rows below.
+17. After planted Maya-like house mounds and platforms were added to the likeness's training, checked on the tuning sites of all benchmarks (19th scoring; [details](#maya-like-structures-planted)). The default row below is from it.
 
 No setting was chosen by looking at test-site results.
 
@@ -70,7 +71,8 @@ Default settings. USGS 3DEP ground points, 1 m DTM.
 
 | Detector | Top 10 / km² | Top 25 / km² | Top 50 / km² | Default output | 95% CI at 25 / km² |
 |---|---|---|---|---|---|
-| Prominence + dome + ridge fit (default) | 37/80 = 46% (chance 2%) | 52/80 = 65% (chance 5%) | 59/80 = 74% (chance 10%) | 56/80 = 70% (chance 10%), 429 candidates | 54%–80% |
+| Prominence + dome + ridge fit (default) | 36/80 = 45% (chance 2%) | 54/80 = 68% (chance 5%) | 59/80 = 74% (chance 10%) | 56/80 = 70% (chance 10%), 429 candidates | 56%–81% |
+| Same, learned likeness without Maya-like shapes (before the 19th scoring) | 37/80 = 46% (chance 2%) | 52/80 = 65% (chance 5%) | 59/80 = 74% (chance 10%) | 56/80 = 70% (chance 10%), 429 candidates | 54%–80% |
 | Same, logistic likeness (before the 18th scoring) | 33/80 = 41% (chance 2%) | 50/80 = 62% (chance 5%) | 59/80 = 74% (chance 10%) | 56/80 = 70% (chance 10%), 429 candidates | 51%–75% |
 | Same, without the likeness ranking (before the 17th scoring) | 31/80 = 39% (chance 2%) | 50/80 = 62% (chance 5%) | 56/80 = 70% (chance 10%) | 56/80 = 70% (chance 10%), 429 candidates | 47%–78% |
 | Same, steep-faced tops not ranked lower (before the 15th scoring) | 30/80 = 38% (chance 2%) | 49/80 = 61% (chance 5%) | 54/80 = 68% (chance 9%) | 56/80 = 70% (chance 10%), 429 candidates | 46%–76% |
@@ -273,7 +275,8 @@ Release 0.4.0, as tagged, scored once on both halves before any change was made 
 | Tuning sites, placed at the highest point | 70/98 = 71% (chance 4%) | 87/98 = 89% (chance 8%) | 92/98 = 94% (chance 14%) | 98/98 = 100% (chance 23%), 1,969 candidates |
 | Test sites, small gaps filled; the same placed at the highest point | 50/77 = 65% (chance 3%) | 63/77 = 82% (chance 6%) | 70/77 = 91% (chance 11%) | 74/77 = 96% (chance 21%), 1,486 candidates |
 | Test sites, steep-faced tops ranked lower | 51/77 = 66% (chance 3%) | 64/77 = 83% (chance 6%) | 70/77 = 91% (chance 11%) | 74/77 = 96% (chance 21%), 1,486 candidates |
-| Test sites, learned likeness (current; [details](#learned-likeness)) | 67/77 = 87% (chance 3%) | 69/77 = 90% (chance 6%) | 73/77 = 95% (chance 11%) | 74/77 = 96% (chance 21%), 1,486 candidates |
+| Test sites, with Maya-like shapes (current; [details](#maya-like-structures-planted)) | 63/77 = 82% (chance 3%) | 70/77 = 91% (chance 6%) | 73/77 = 95% (chance 11%) | 74/77 = 96% (chance 21%), 1,486 candidates |
+| Test sites, learned likeness ([details](#learned-likeness)) | 67/77 = 87% (chance 3%) | 69/77 = 90% (chance 6%) | 73/77 = 95% (chance 11%) | 74/77 = 96% (chance 21%), 1,486 candidates |
 | Test sites, logistic likeness ([details](#likeness-of-being-a-mound)) | 60/77 = 78% (chance 3%) | 69/77 = 90% (chance 6%) | 73/77 = 95% (chance 11%) | 74/77 = 96% (chance 21%), 1,486 candidates |
 | Original LRM detector, test sites, small gaps filled | 36/77 = 47% (chance 3%) | 49/77 = 64% (chance 5%) | 53/77 = 69% (chance 7%) | 55/77 = 71% (chance 7%), 458 candidates |
 | Original LRM detector, test sites | 36/76 = 47% (chance 2%) | 47/76 = 62% (chance 5%) | 51/76 = 67% (chance 6%) | 53/76 = 70% (chance 7%), 452 candidates |
@@ -344,7 +347,8 @@ Many scheduled cairns are robbed, spread or overgrown, and many stand on slopes 
 | Tuning sites, placed at the highest point | 112/200 = 56% (chance 3%) | 139/200 = 70% (chance 6%) | 159/200 = 80% (chance 11%) | 162/200 = 81% (chance 15%), 3,016 candidates |
 | Test sites, placed at the highest point | 114/188 = 61% (chance 3%) | 142/188 = 76% (chance 7%) | 156/188 = 83% (chance 11%) | 159/188 = 85% (chance 17%), 2,632 candidates |
 | Test sites, steep-faced tops ranked lower | 117/188 = 62% (chance 3%) | 145/188 = 77% (chance 7%) | 157/188 = 84% (chance 11%) | 159/188 = 85% (chance 17%), 2,632 candidates |
-| Test sites, learned likeness (current; [details](#learned-likeness)) | 132/188 = 70% (chance 3%) | 143/188 = 76% (chance 7%) | 159/188 = 85% (chance 11%) | 159/188 = 85% (chance 17%), 2,632 candidates |
+| Test sites, with Maya-like shapes (current; [details](#maya-like-structures-planted)) | 131/188 = 70% (chance 3%) | 147/188 = 78% (chance 7%) | 159/188 = 85% (chance 11%) | 159/188 = 85% (chance 17%), 2,632 candidates |
+| Test sites, learned likeness ([details](#learned-likeness)) | 132/188 = 70% (chance 3%) | 143/188 = 76% (chance 7%) | 159/188 = 85% (chance 11%) | 159/188 = 85% (chance 17%), 2,632 candidates |
 | Test sites, logistic likeness | 116/188 = 62% (chance 3%) | 143/188 = 76% (chance 7%) | 159/188 = 85% (chance 12%) | 159/188 = 85% (chance 17%), 2,632 candidates |
 | Original LRM detector, test sites | 54/188 = 29% (chance 3%) | 76/188 = 40% (chance 5%) | 90/188 = 48% (chance 7%) | 91/188 = 48% (chance 8%), 1,076 candidates |
 
@@ -356,7 +360,8 @@ Under the footprint rule the test sites give 121 / 147 / 159 of 188 (chance 5 / 
 | Test sites | 117/389 = 30% (random 2%) | 156/834 = 19% (random 2%) | 191/1568 = 12% (random 2%) |
 | Tuning sites, placed at the highest point | 118/415 = 28% (random 2%) | 168/902 = 19% (random 2%) | 213/1702 = 13% (random 2%) |
 | Test sites, placed at the highest point | 124/389 = 32% (random 2%) | 164/834 = 20% (random 2%) | 199/1568 = 13% (random 2%) |
-| Test sites, learned likeness (current) | 144/389 = 37% (random 2%) | 166/834 = 20% (random 2%) | 213/1568 = 14% (random 2%) |
+| Test sites, with Maya-like shapes (current) | 141/389 = 36% (random 2%) | 170/834 = 20% (random 2%) | 209/1568 = 13% (random 2%) |
+| Test sites, learned likeness | 144/389 = 37% (random 2%) | 166/834 = 20% (random 2%) | 213/1568 = 14% (random 2%) |
 | Original LRM detector, test sites | 58/344 = 17% (random 2%) | 87/660 = 13% (random 2%) | 110/963 = 11% (random 2%) |
 
 The misses on the tuning sites (65 at 25 per km²) are mostly cairns that are found but ranked lower (30–70 per km²): low spread cairns, cairns on slopes, and robbed cairns whose centre was dug out, leaving a ring of stones around a hollow, which the dome does not fit. About a third have no candidate: cairns under forestry ploughing or on broken ground, and a few whose polygon centre lies off the cairn. A template for robbed cairns (a ring around a hollow) was considered and not built: measured against a plane fitted 18–30 m out, only 5 of the 65 missed cairns have a ring profile (centre over 0.15 m below a rim at least 0.2 m high), and 6 of the 135 found ones. The missed cairns stand a median 1 m above that plane at their centre; the detector measures them at a median 0.67 m (2.06 m for those found), and natural knolls of that height outrank them.
@@ -379,7 +384,8 @@ Both halves were scored once with the detector as it stood when the benchmark wa
 | Tuning sites, placed at the highest point | 153/320 = 48% (chance 2%) | 201/320 = 63% (chance 4%) | 229/320 = 72% (chance 8%) | 230/320 = 72% (chance 9%), 3,374 candidates |
 | Test sites, placed at the highest point | 192/323 = 59% (chance 2%) | 219/323 = 68% (chance 4%) | 236/323 = 73% (chance 8%) | 242/323 = 75% (chance 10%), 3,713 candidates |
 | Test sites, steep-faced tops ranked lower | 195/323 = 60% (chance 2%) | 219/323 = 68% (chance 4%) | 238/323 = 74% (chance 8%) | 242/323 = 75% (chance 10%), 3,713 candidates |
-| Test sites, learned likeness (current; [details](#learned-likeness)) | 208/323 = 64% (chance 2%) | 234/323 = 72% (chance 4%) | 243/323 = 75% (chance 8%) | 242/323 = 75% (chance 10%), 3,713 candidates |
+| Test sites, with Maya-like shapes (current; [details](#maya-like-structures-planted)) | 208/323 = 64% (chance 2%) | 232/323 = 72% (chance 4%) | 241/323 = 75% (chance 8%) | 242/323 = 75% (chance 10%), 3,713 candidates |
+| Test sites, learned likeness ([details](#learned-likeness)) | 208/323 = 64% (chance 2%) | 234/323 = 72% (chance 4%) | 243/323 = 75% (chance 8%) | 242/323 = 75% (chance 10%), 3,713 candidates |
 | Test sites, logistic likeness | 206/323 = 64% (chance 2%) | 231/323 = 72% (chance 4%) | 243/323 = 75% (chance 8%) | 242/323 = 75% (chance 10%), 3,713 candidates |
 | Original LRM detector, test sites | 102/323 = 32% (chance 2%) | 132/323 = 41% (chance 3%) | 145/323 = 45% (chance 4%) | 145/323 = 45% (chance 5%), 1,656 candidates |
 
@@ -392,7 +398,8 @@ Under the footprint rule the tuning sites give 168 / 214 / 239 of 320 (chance 4 
 | Tuning sites, placed at the highest point | 166/672 = 25% (random 1%) | 223/1432 = 16% (random 1%) | 272/2614 = 10% (random 1%) |
 | Test sites, placed at the highest point | 194/714 = 27% (random 1%) | 231/1506 = 15% (random 1%) | 271/2815 = 10% (random 1%) |
 | Test sites, steep-faced tops ranked lower | 198/714 = 28% (random 1%) | 230/1506 = 15% (random 1%) | 271/2815 = 10% (random 1%) |
-| Test sites, learned likeness (current) | 214/714 = 30% (random 1%) | 254/1506 = 17% (random 1%) | 288/2815 = 10% (random 1%) |
+| Test sites, with Maya-like shapes (current) | 214/714 = 30% (random 1%) | 248/1506 = 16% (random 1%) | 284/2815 = 10% (random 1%) |
+| Test sites, learned likeness | 214/714 = 30% (random 1%) | 254/1506 = 17% (random 1%) | 288/2815 = 10% (random 1%) |
 | Test sites, logistic likeness | 211/714 = 30% (random 1%) | 245/1506 = 16% (random 1%) | 279/2815 = 10% (random 1%) |
 
 Of the 134 tuning-site monuments missed at 25 per km², 57 have a candidate ranked lower and 77 have none within their radius. The cutouts of the second kind showed many clear round mounds on hilltops: the cairn is the summit of its hill, so the candidate is the hill (prominence 9 m, ranked first), placed at the centroid of the hill's footprint, 20–30 m from the cairn. Measured against a plane fitted 18–30 m out, the missed monuments stand a median 1.05 m above it within 8 m of their centre (found ones: 2.04 m); 13 of 134 show less than 0.2 m. Placing candidates at their highest point found 15 more of them at 25 per km² ([next section](#candidates-placed-at-their-highest-point)).
@@ -594,8 +601,10 @@ Both halves were scored once with the detector as it stood when the check was ad
 |---|---|---|---|---|
 | Tuning sites (19 sites, 23 tumuli, 3.9 km²) | 9/23 = 39% (chance 2%) | 12/23 = 52% (chance 5%) | 12/23 = 52% (chance 8%) | 15/23 = 65% (chance 25%), 685 candidates |
 | Test sites (21 sites, 24 tumuli, 4.2 km²) | 15/24 = 62% (chance 2%) | 15/24 = 62% (chance 4%) | 16/24 = 67% (chance 8%) | 17/24 = 71% (chance 19%), 515 candidates |
-| Tuning sites, learned likeness (current; [details](#learned-likeness)) | 8/23 = 35% (chance 2%) | 11/23 = 48% (chance 5%) | 14/23 = 61% (chance 8%) | 16/23 = 70% (chance 25%), 685 candidates |
-| Test sites, learned likeness (current; 6th scoring) | 14/24 = 58% (chance 2%) | 15/24 = 62% (chance 5%) | 16/24 = 67% (chance 8%) | 16/24 = 67% (chance 19%), 515 candidates |
+| Tuning sites, learned likeness ([details](#learned-likeness)) | 8/23 = 35% (chance 2%) | 11/23 = 48% (chance 5%) | 14/23 = 61% (chance 8%) | 16/23 = 70% (chance 25%), 685 candidates |
+| Test sites, learned likeness (6th scoring) | 14/24 = 58% (chance 2%) | 15/24 = 62% (chance 5%) | 16/24 = 67% (chance 8%) | 16/24 = 67% (chance 19%), 515 candidates |
+| Tuning sites, with Maya-like shapes (current; [details](#maya-like-structures-planted)) | 8/23 = 35% (chance 2%) | 12/23 = 52% (chance 5%) | 12/23 = 52% (chance 8%) | 16/23 = 70% (chance 25%), 685 candidates |
+| Test sites, with Maya-like shapes (current; 7th scoring) | 14/24 = 58% (chance 2%) | 15/24 = 62% (chance 5%) | 17/24 = 71% (chance 8%) | 16/24 = 67% (chance 19%), 515 candidates |
 
 The samples are small (95% interval at 25 per km² on the test sites: 38–81%). Hillshades of the 20 misses at 25 per km² show what the key measures:
 
@@ -623,7 +632,8 @@ Both halves were scored once with the detector as it stood when the benchmark wa
 | Tuning sites (125 sites, 597 mounds, 64.9 km²) | 65/597 = 11% (chance 1%) | 129/597 = 22% (chance 2%) | 210/597 = 35% (chance 4%) | 341/597 = 57% (chance 9%), 9,160 candidates |
 | Test sites (122 sites, 446 mounds, 51.6 km²) | 56/446 = 13% (chance 1%) | 86/446 = 19% (chance 2%) | 122/446 = 27% (chance 4%) | 234/446 = 52% (chance 12%), 9,203 candidates |
 | Test sites, steep-faced tops ranked lower ([details](#steep-faced-knolls)) | 66/446 = 15% (chance 1%) | 104/446 = 23% (chance 2%) | 133/446 = 30% (chance 4%) | 234/446 = 52% (chance 12%), 9,203 candidates |
-| Test sites, learned likeness (current; [details](#learned-likeness)) | 85/446 = 19% (chance 1%) | 119/446 = 27% (chance 2%) | 158/446 = 35% (chance 4%) | 234/446 = 52% (chance 12%), 9,203 candidates |
+| Test sites, with Maya-like shapes (current; [details](#maya-like-structures-planted)) | 84/446 = 19% (chance 1%) | 116/446 = 26% (chance 2%) | 159/446 = 36% (chance 4%) | 234/446 = 52% (chance 12%), 9,203 candidates |
+| Test sites, learned likeness ([details](#learned-likeness)) | 85/446 = 19% (chance 1%) | 119/446 = 27% (chance 2%) | 158/446 = 35% (chance 4%) | 234/446 = 52% (chance 12%), 9,203 candidates |
 | Test sites, logistic likeness ([details](#likeness-of-being-a-mound)) | 75/446 = 17% (chance 1%) | 110/446 = 25% (chance 2%) | 137/446 = 31% (chance 4%) | 234/446 = 52% (chance 12%), 9,203 candidates |
 | Original LRM detector, test sites | 18/446 = 4% (chance 1%) | 29/446 = 7% (chance 1%) | 36/446 = 8% (chance 1%) | 36/446 = 8% (chance 1%), 998 candidates |
 
@@ -799,6 +809,50 @@ This shows that detection, outlining and georeferencing are consistent on ideali
 An earlier benchmark compared the LRM detector with two mound positions at Effigy Mounds National Monument. It found neither within 25 m, against a 6.6% chance baseline. An earlier version of this project had reported that run as "100% recall" at a 100 m radius, where random points hit 61% of the time; that claim was retracted. The relief signal near bluff edges reaches several meters, swamping 1 m mounds. That finding led to the prominence detector. Both Effigy Mounds sites are now part of the US benchmark, where they remain among the hardest.
 
 ![Bundled demo tile: LRM candidates versus known mounds](../assets/demo_effigy.png)
+
+## Maya-like structures (planted)
+
+The registers above hold round barrows and cairns. Maya house mounds and platforms are mostly rectangular and flat-topped, a shape the registers hardly hold, and nothing measured how the ranking treats them. `benchmarks/maya_planted.py` plants idealized ones into real terrain:
+
+- **House mounds:** 0.2–0.8 m high, 4–12 m long and 4–9 m wide, with edges that slump over 1–2 m.
+- **Platforms:** 1–3 m high, 12–30 m long and 10–25 m wide, with sides 2–4 m wide.
+
+Both are flat-topped rectangles at random orientations, eight of each per DTM, at least 60 m apart, 45 m from the edge of the data and 50 m from mapped mounds. A structure counts as found when a candidate's top lies on it or within 5 m. The terrain is the US benchmark's DTMs, or any 1 m DTM: here also a 1 m DTM of one G-LiHT transect over Yucatán lowland forest (6 plantings, 6.4 km² in all; the transect's location is not published).
+
+With the learned likeness as it was, flat-topped structures were ranked low. Among the top 25 candidates per km² on the US tuning sites were only 35 of 97 platforms, 1–3 m high, though the default output held 84. Probably because a flat top fits a dome poorly, and the registers taught the trees that a mound rises to a peak.
+
+So, as with the small mounds, structures from the same generator were planted into the tuning DTMs of the Dutch, Scottish, Welsh and Norwegian benchmarks (none on US or Maya ground), and the candidate on each was added to the training data as a mound. Together they weigh 0.02 of one benchmark: 0.01, 0.02, 0.05, 0.1 and 0.2 were compared on the tuning sites, and more weight cost the registers (mostly the Dutch and Norwegian) without finding more platforms. **This is circular:** the model is trained on the shapes this benchmark plants, so its rows show that clean, flat-topped structures are no longer pushed down. They do not show how real, eroded Maya structures under forest are ranked. That needs a map of real structures ([below](#why-there-is-no-maya-benchmark)).
+
+Planted structures found among the top 25 candidates per km² (the default output, which ranking does not change, in brackets):
+
+| Terrain | Structure | Learned likeness | With Maya-like shapes |
+|---|---|---|---|
+| US tuning sites (9.1 km²) | house mounds | 19 of 78 (55) | 18 |
+| | platforms | 35 of 97 (84) | 58 |
+| US test sites (9.2 km²) | house mounds | 29 of 85 (51) | 33 |
+| | platforms | 57 of 109 (100) | 81 |
+| G-LiHT transect, Yucatán (6.4 km²) | house mounds | 15 of 48 (39) | 21 |
+| | platforms | 40 of 48 (48) | 48 |
+
+Most house mounds missed at 25 per km² are in the default output but rank below the budget, among the terrain's own bumps of similar height.
+
+On everything else, fitted on four benchmarks and ranking the fifth (top 10 / 25 / 50 per km², tuning sites), the sum is within the noise of the learned likeness: 540 / 682 / 797 against 541 / 686 / 803 of 1,312 (US 41 / 59 / 68, Dutch 86 / 91 / 97, Scottish 127 / 148 / 163, Welsh 183 / 217 / 236, Norwegian 103 / 167 / 233). French tumuli (not in the fit), tuning sites: 8 / 11 / 14 → 8 / 12 / 12 of 23. Planted mounds (tuning sites, top 25 per km²): round 124 → 126 of 277, linear 53 → 52 of 250.
+
+Adopted, and the test sites were scored once (US 19th, Dutch 10th, Scottish 8th, Welsh 6th, Norwegian 5th and French 7th scoring), top 10 / 25 / 50 candidates per km²:
+
+| Benchmark (default output's candidates) | Learned likeness | With Maya-like shapes | Chance |
+|---|---|---|---|
+| US test (429) | 37 / 52 / 59 of 80 | 36 / 54 / 59 | 2 / 5 / 10% |
+| US test, footprint rule | 40 / 55 / 62 of 80 | 37 / 57 / 62 | 3 / 7 / 11% |
+| Dutch test (1,486) | 67 / 69 / 73 of 77 | 63 / 70 / 73 | 3 / 6 / 11% |
+| Scottish test (2,632) | 132 / 143 / 159 of 188 | 131 / 147 / 159 | 3 / 7 / 11% |
+| Welsh test (3,713) | 208 / 234 / 243 of 323 | 208 / 232 / 241 | 2 / 4 / 8% |
+| Norwegian test (9,203) | 85 / 119 / 158 of 446 | 84 / 116 / 159 | 1 / 2 / 4% |
+| French test (515) | 14 / 15 / 16 of 24 | 14 / 15 / 17 | 2 / 5 / 8% |
+| Planted round mounds, test sites, top 25 per km² | 197 of 365 | 196 | — |
+| Planted linear mounds, test sites, top 25 per km² | 93 of 341 | 100 | — |
+
+Over the five mapped benchmarks the top candidates find 522 / 619 / 691 instead of 529 / 617 / 692 of 1,114 mounds: within noise. The largest loss is 4 Dutch barrows at 10 per km², which the Dutch tuning sites, ranked by a model fitted without them, did not show (86 against 86). Top candidates on US roads and buildings: 12 of 229 at 25 per km², as before (random 15%). Precision floors, test sites, at 10 / 25 / 50 per km²: Dutch 52 / 28 / 18%, Scottish 36 / 20 / 13%, Welsh 30 / 16 / 10%, Norwegian 14 / 8 / 6%. It was adopted because a 2 m platform ranked below the budget is a plain fault in a tool meant for Maya survey, and fixing it cost no benchmark more than its noise.
 
 ## Why there is no Maya benchmark
 

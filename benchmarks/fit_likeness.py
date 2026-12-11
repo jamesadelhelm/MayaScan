@@ -15,7 +15,9 @@ their relief when smoothed. Mounds of the planted benchmark (benchmarks/slope_mo
 0.4-1.2 m high and 8-16 m across, or linear) are therefore planted into the tuning DTMs of the Dutch,
 Scottish, Welsh and Norwegian benchmarks, and the candidate found on each is added as a positive,
 together weighing PLANTED_WEIGHT of one benchmark. None are planted on US sites, where the planted
-benchmark measures the result.
+benchmark measures the result. The same is done with the house mounds and platforms of
+benchmarks/maya_planted.py (rectangular and flat-topped, shapes the registers hardly hold), weighing
+MAYA_WEIGHT of one benchmark.
 
 Gradient-boosted trees on those features, each benchmark weighted equally, give the model. To check
 that it carries over to ground it has not seen, it is also fitted five times leaving one benchmark
@@ -43,6 +45,7 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+import maya_planted as mp  # noqa: E402
 import nl_barrows as nl  # noqa: E402
 import no_gravhauger as ng  # noqa: E402
 import scot_cairns as sc  # noqa: E402
@@ -58,8 +61,9 @@ from mayascan.threedep import default_cache_dir  # noqa: E402
 
 BENCHMARKS = ("us", "nl", "scot", "wales", "no")
 BUDGETS = (10, 25, 50)
-CACHE_VERSION = 3  # bump when the recorded features change
+CACHE_VERSION = 4  # bump when the recorded features change
 PLANTED_WEIGHT = 0.1  # all planted positives together weigh this much of one benchmark (chosen on the tuning sites)
+MAYA_WEIGHT = 0.02  # ...and all planted house mounds and platforms this much (chosen on the tuning sites)
 PLANTED_ON = ("nl", "scot", "wales", "no")  # never on US sites, where benchmarks/slope_mounds.py measures them
 TREES = dict(max_iter=300, learning_rate=0.05, max_leaf_nodes=15, l2_regularization=1.0, min_samples_leaf=200,
              early_stopping=False, random_state=0)
@@ -127,6 +131,25 @@ def planted_terms(dtm: np.ndarray, res: float, truth: list[dict], params: Params
     return out
 
 
+def planted_maya_terms(dtm: np.ndarray, res: float, truth: list[dict], params: Params, seed: str) -> list[dict]:
+    """Plant benchmarks/maya_planted.py's house mounds and platforms into a 1 m DTM; the features of the best
+    candidate on each."""
+    if abs(res - 1.0) > 1e-6:
+        return []
+    planted_dtm, planted = mp.plant(dtm, truth, np.random.default_rng(zlib.crc32(seed.encode())))
+    found = _detect(planted_dtm, res, params)
+    if not found:
+        return []
+    rows, cols = np.array([m.peak_row for m in found]), np.array([m.peak_col for m in found])
+    out = []
+    for p in planted:
+        near = np.flatnonzero(mp.on_structure(rows, cols, p))
+        if len(near):
+            m = max((found[i] for i in near), key=lambda m: M.rank_height(m, likeness=False))
+            out.append({"kind": p["kind"], "f": L.feature_row(m, res, M.rank_height(m, likeness=False), m.context)})
+    return out
+
+
 def site_terms(dtm: Path, truth_fn, plant_seed: str | None = None) -> dict | None:
     """Every candidate's features, ranking height without likeness, position and label at one site,
     and with ``plant_seed``, the features of mounds planted into it (planted_terms)."""
@@ -139,6 +162,7 @@ def site_terms(dtm: Path, truth_fn, plant_seed: str | None = None) -> dict | Non
         res = float(terrain.res_m)
         found = _detect(terrain.dtm, res, params)
         planted = planted_terms(terrain.dtm, res, truth, params, plant_seed) if plant_seed else []
+        maya = planted_maya_terms(terrain.dtm, res, truth, params, "maya-" + plant_seed) if plant_seed else []
         valid = np.isfinite(terrain.dtm)
     cands = []
     for m in found:
@@ -146,7 +170,8 @@ def site_terms(dtm: Path, truth_fn, plant_seed: str | None = None) -> dict | Non
         h = M.rank_height(m, likeness=False)
         cands.append({"r": m.peak_row, "c": m.peak_col, "score": h, "label": int(label),
                       "f": L.feature_row(m, res, h, m.context)})
-    return {"km2": float(valid.sum() * res * res / 1e6), "truth": truth, "cands": cands, "planted": planted}
+    return {"km2": float(valid.sum() * res * res / 1e6), "truth": truth, "cands": cands, "planted": planted,
+            "planted_maya": maya}
 
 
 def benchmark_terms(bench: str, cache: Path, out: Path) -> list[dict]:
@@ -190,10 +215,11 @@ def fit(data: dict[str, list[dict]], benches: list[str], names: list[str]):
     for b in benches:
         x, y = matrix(data[b], names)
         xs.append(x), ys.append(y), ws.append(np.full(len(y), 1.0 / max(1, len(y))))
-    planted = [p["f"] for b in benches for s in data[b] for p in s.get("planted", [])]
-    if planted and PLANTED_WEIGHT > 0:
-        xs.append(np.array([[f.get(k, math.nan) for k in names] for f in planted], float))
-        ys.append(np.ones(len(planted))), ws.append(np.full(len(planted), PLANTED_WEIGHT / len(planted)))
+    for key, weight in (("planted", PLANTED_WEIGHT), ("planted_maya", MAYA_WEIGHT)):
+        planted = [p["f"] for b in benches for s in data[b] for p in s.get(key, [])]
+        if planted and weight > 0:
+            xs.append(np.array([[f.get(k, math.nan) for k in names] for f in planted], float))
+            ys.append(np.ones(len(planted))), ws.append(np.full(len(planted), weight / len(planted)))
     w = np.concatenate(ws)
     return HistGradientBoostingClassifier(**TREES).fit(
         np.vstack(xs), np.concatenate(ys), sample_weight=w * len(w) / w.sum())

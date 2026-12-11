@@ -10,7 +10,7 @@
 
 LiDAR is revealing earthworks under forest and farmland, from Maya platforms to mound groups across the United States and barrows across Europe, but someone still has to look through every square kilometre. MayaScan does the first pass. It downloads free national LiDAR for a box (or reads your own), builds a ground model, writes the terrain views archaeologists read, finds and measures raised features, and ranks them so the likeliest mounds come first. Everything opens in QGIS, ArcGIS and the browser, and a review screen records your verdict on each candidate.
 
-> **Status: research prototype, measured on held-out sites in six countries.** Among the top 25 candidates per km², MayaScan finds **62% of 80 mapped US mounds, 90% of 77 Dutch register barrows, 76% of 188 Scottish and 72% of 323 Welsh scheduled cairns and barrows**, where random candidates would find 4–7%. On the glaciated, rocky ground of Norway, where most registered burial mounds are under 1 m high, it finds only **25% of 446** (chance 2%). Most candidates are still not mapped mounds, effigy shapes are not recognised, and Maya sites are unmeasured. See [Results](#results).
+> **Status: research prototype, measured on held-out sites in six countries.** Among the top 25 candidates per km², MayaScan finds **68% of 80 mapped US mounds, 91% of 77 Dutch register barrows, 78% of 188 Scottish and 72% of 323 Welsh scheduled cairns and barrows**, where random candidates would find 4–7%. On the glaciated, rocky ground of Norway, where most registered burial mounds are under 1 m high, it finds only **26% of 446** (chance 2%). Most candidates are still not mapped mounds, effigy shapes are not recognised, and Maya sites are unmeasured. See [Results](#results).
 
 ![MayaScan mound outlines over a hillshade at Moundville, Alabama](assets/moundville_detections.png)
 
@@ -81,13 +81,13 @@ Every benchmark scores held-out sites that were not used to design or tune the d
 
 | Held-out sites | Answer key | Top 10 / km² | Top 25 / km² | Default output | On a known monument, top 10 / km² |
 |---|---|---|---|---|---|
-| US, 14 sites, 80 mounds | OpenStreetMap | 46% (chance 2%) | 65% (5%) | 70% (10%) | — |
+| US, 14 sites, 80 mounds | OpenStreetMap | 45% (chance 2%) | 68% (5%) | 70% (10%) | — |
 | US fresh, 86 sites, 97 mounds | OpenStreetMap | 66% (3%) | 73% (6%) | 77% (10%) | — |
-| Netherlands, 55 sites, 77 barrows | National monument register | 87% (3%) | 90% (6%) | 96% (21%) | ≥ 56% (random 3%) |
-| Scotland, 158 sites, 188 cairns and barrows | Scheduled monuments | 70% (3%) | 76% (7%) | 85% (17%) | ≥ 37% (random 2%) |
+| Netherlands, 55 sites, 77 barrows | National monument register | 82% (3%) | 91% (6%) | 96% (21%) | ≥ 52% (random 3%) |
+| Scotland, 158 sites, 188 cairns and barrows | Scheduled monuments | 70% (3%) | 78% (7%) | 85% (17%) | ≥ 36% (random 2%) |
 | Wales, 270 sites, 323 barrows and cairns | Scheduled monuments | 64% (2%) | 72% (4%) | 75% (10%) | ≥ 30% (random 1%) |
 | France (spot-check), 21 sites, 24 tumuli | Historic monuments (points of unstated precision) | 58% (2%) | 62% (5%) | 67% (19%) | — |
-| Norway, 122 sites, 446 burial mounds and cairns | Riksantikvaren's register | 19% (1%) | 27% (2%) | 52% (12%) | ≥ 14% (random 1%) |
+| Norway, 122 sites, 446 burial mounds and cairns | Riksantikvaren's register | 19% (1%) | 26% (2%) | 52% (12%) | ≥ 14% (random 1%) |
 
 - **The last column** is a floor on precision: the share of top candidates lying on any registered barrow or cairn. Unregistered mounds count against it, and many top "false positives" in the Netherlands look like real unregistered barrows.
 - **The US benchmark** uses mounds mapped in OpenStreetMap at 27 sites in 12 states, split into tuning and test sites before any detector was designed; the default output holds about 47 candidates per km², of which about one in eight is a mapped mound. The fresh sites were scored once, with release 0.4.0.
@@ -106,7 +106,7 @@ Every number, how it was measured, how often the test sites were scored, and the
 - Candidates are terrain anomalies, not confirmed sites. Expert review and field verification are always required.
 - Most candidates are not mounds: natural knolls, levee and road ends, spoil piles, house pads, and mounds nobody has mapped. Mounds ploughed level are invisible to any terrain-based method.
 - Effigy mounds are found, if at all, as pieces; nothing recognises their shape. Linear mounds on steep slopes (over 20%) are mostly missed.
-- Performance on Maya sites is unmeasured: no public Maya LiDAR comes with a georeferenced map of structures ([details](docs/VALIDATION.md#why-there-is-no-maya-benchmark)). The app's answer-key tool is built to create one.
+- Performance on Maya sites is unmeasured: no public Maya LiDAR comes with a georeferenced map of structures ([details](docs/VALIDATION.md#why-there-is-no-maya-benchmark)). The app's answer-key tool is built to create one. Idealized house mounds and platforms planted into a Yucatán G-LiHT transect are found by the default output (81% and 100%), but this measures clean shapes the ranking was trained on, not real eroded ones ([details](docs/VALIDATION.md#maya-like-structures-planted)).
 - The score orders candidates; it is not a probability. `likeness` (0–1) is fitted on noisy labels and is not calibrated.
 - `--bbox` covers the US, the Netherlands, France (where flown), Scotland, Wales and Norway. Not England: its open LiDAR service limits automated requests. Elsewhere, bring your own LAZ/LAS or DTM.
 
@@ -129,7 +129,7 @@ python benchmarks/slope_mounds.py --split tune   # planted mounds by slope class
 | `mayascan/` | The pipeline package and the `mayascan` command |
 | `webapp/`, `app.py` | The Streamlit app |
 | `qgis_plugin/` | The QGIS Processing plugin |
-| `benchmarks/` | US, Dutch, Scottish, Welsh, Norwegian, French and planted-mound benchmarks, and the likeness fit |
+| `benchmarks/` | US, Dutch, Scottish, Welsh, Norwegian, French, planted-mound and planted Maya-structure benchmarks, and the likeness fit |
 | `docs/` | [Usage](docs/USAGE.md), [methods](docs/METHODS.md) and [validation](docs/VALIDATION.md) |
 | `data/lidar/` | The bundled demo tile |
 

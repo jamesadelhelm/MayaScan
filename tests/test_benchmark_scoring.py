@@ -200,3 +200,23 @@ def test_norwegian_mounds_group_on_a_grid_and_a_box_keys_every_visible_mound_in_
     (site,) = ng.sample_sites(mounds)
     assert [m["id"] for m in site["barrows"]] == ["4-1"]  # the invisible mound is not in the key
     assert site["box"] == (4800, -200, 5300, 250)
+
+
+def test_planted_maya_structures_are_flat_topped_spaced_and_matched_on_their_footprint():
+    import maya_planted as mp
+
+    dtm = np.zeros((400, 400), np.float32)
+    dtm[:, :20] = np.nan
+    truth = [{"row": 200.0, "col": 200.0}]
+    out, planted = mp.plant(dtm, truth, np.random.default_rng(0))
+    assert sorted(p["kind"] for p in planted) == ["house"] * mp.PER_KIND + ["platform"] * mp.PER_KIND
+    assert np.isnan(out[:, :20]).all()
+    for i, p in enumerate(planted):
+        assert np.hypot(p["row"] - 200, p["col"] - 200) > mp.AWAY_FROM_TRUTH_M
+        assert all(np.hypot(p["row"] - q["row"], p["col"] - q["col"]) >= mp.SPACING_M for q in planted[:i])
+        r, c = int(p["row"]), int(p["col"])
+        assert out[r, c] == pytest.approx(p["height"], abs=1e-4)  # the top is flat at full height
+        assert mp.on_structure(np.array([p["row"]]), np.array([p["col"]]), p)[0]
+        far = p["long"] / 2 + mp.MATCH_PAD_M + 1
+        assert not mp.on_structure(np.array([p["row"] + far]), np.array([p["col"] + far]), p)[0]
+    assert np.nanmax(out) <= max(p["height"] for p in planted) + 1e-5
