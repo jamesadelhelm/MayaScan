@@ -18,8 +18,15 @@ Steps:
 4. Group mounds within 800 m of each other into sites; keep sites with at least
    three mounds and a USGS 3DEP dataset; pad each site's box by 200 m.
 
+The "fresh" sites were added on 2026-12-10 with --add-to: every site (of any
+number of mounds) with no mound already in the benchmark, named automatically
+and never looked at before they were scored. They are held out like the test
+sites.
+
 Run:
     python benchmarks/build_us_mounds_truth.py --out /tmp/us_mounds_rebuilt.geojson
+    python benchmarks/build_us_mounds_truth.py --add-to benchmarks/us_mounds_truth.geojson \
+        --min-mounds 1 --split fresh --out /tmp/us_mounds_with_fresh.geojson
 
 Data © OpenStreetMap contributors, ODbL 1.0.
 """
@@ -31,6 +38,7 @@ import math
 import re
 import urllib.parse
 import urllib.request
+from datetime import date
 from pathlib import Path
 
 from pyproj import Geod
@@ -53,16 +61,16 @@ area["ISO3166-1"="US"][admin_level=2]->.us;
 out geom tags;
 """
 NOT_ONE_MOUND = re.compile(
-    r"(group|site|park|reserve|preserve|\bmounds\b|district|cemetery|village|town|earthworks|works\b"
+    r"(group|site|park|reserve|preserve|mounds|\barea\b|\bfarm\b|district|cemetery|village|town|earthworks|works\b"
     r"|enclosure|wall|circle\b|square|octagon|fort\b)",
     re.I,
 )
 GEOD = Geod(ellps="WGS84")
 
 
-def fetch_osm() -> list[dict]:
+def fetch_osm(url: str = OVERPASS_URL) -> list[dict]:
     data = urllib.parse.urlencode({"data": QUERY}).encode()
-    req = urllib.request.Request(OVERPASS_URL, data=data, headers={"User-Agent": "mayascan-benchmark"})
+    req = urllib.request.Request(url, data=data, headers={"User-Agent": "mayascan-benchmark"})
     with urllib.request.urlopen(req, timeout=240) as resp:
         return json.load(resp)["elements"]
 
@@ -123,20 +131,37 @@ def site_box(group: list[dict], pad_m: float = 200.0) -> BBox:
     return BBox(min(lons) - pad_lon, min(lats) - pad_lat, max(lons) + pad_lon, max(lats) + pad_lat)
 
 
+def slug(text: str) -> str:
+    return re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")[:40] or "unnamed"
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--out", required=True, type=Path)
+    ap.add_argument("--add-to", type=Path, help="Keep this answer key and add only sites with none of its mounds")
+    ap.add_argument("--split", help="Split for every new site (default: alternate tune and test)")
+    ap.add_argument("--min-mounds", type=int, default=3, help="Fewest mounds in a site (default 3)")
+    ap.add_argument("--overpass", default=OVERPASS_URL, help="Overpass API endpoint")
     args = ap.parse_args()
 
-    mounds = individual_mounds(fetch_osm())
+    mounds = individual_mounds(fetch_osm(args.overpass))
     index = load_index(default_cache_dir())
+    base = json.loads(args.add_to.read_text(encoding="utf-8")) if args.add_to else None
+    known = {f["properties"]["osm_id"] for f in base["features"]} if base else set()
     sites, features = [], []
-    for n, group in enumerate(group_sites(mounds)):
+    for n, group in enumerate(group_sites(mounds, min_mounds=args.min_mounds)):
+        if any(m["id"] in known for m in group):
+            continue
         bbox = site_box(group)
         if not find_datasets(bbox, index):
             continue
-        sid = f"site-{n:02d}"
-        sites.append({"id": sid, "name": sid, "bbox": bbox.as_text(), "split": "tune" if n % 2 == 0 else "test"})
+        if args.split:
+            named = sorted((m["name"] for m in group if m["name"]), key=len)
+            sid = f"{args.split}-{len(sites) + 1:03d}-{slug(named[0] if named else '')}"
+            split = args.split
+        else:
+            sid, split = f"site-{n:02d}", "tune" if n % 2 == 0 else "test"
+        sites.append({"id": sid, "name": sid, "bbox": bbox.as_text(), "split": split})
         for m in group:
             geom = (
                 {"type": "Polygon", "coordinates": [[list(p) for p in m["ring"]]]}
@@ -145,6 +170,13 @@ def main() -> None:
             props = {"site": sid, "osm_id": m["id"], "name": m["name"] or None, "area_m2": m["area_m2"],
                      "label_lon": m["lon"], "label_lat": m["lat"]}
             features.append({"type": "Feature", "geometry": geom, "properties": props})
+    if base:
+        base["description"] += f" Sites with split '{args.split}' were added on {date.today()}."
+        base["sites"] += sites
+        base["features"] += features
+        args.out.write_text(json.dumps(base, indent=1), encoding="utf-8")
+        print(f"added {len(features)} mounds at {len(sites)} sites -> {args.out}")
+        return
     out = {
         "type": "FeatureCollection",
         "name": "us_mounds_truth",

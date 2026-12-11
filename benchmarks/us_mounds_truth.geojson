@@ -1,7 +1,7 @@
 {
  "type": "FeatureCollection",
  "name": "us_mounds_truth",
- "description": "Individually mapped mounds at US mound sites, extracted from OpenStreetMap on 2026-12-08 by benchmarks/build_us_mounds_truth.py. Polygons are mapped outlines; points are hand-placed markers.",
+ "description": "Individually mapped mounds at US mound sites, extracted from OpenStreetMap on 2026-12-08 by benchmarks/build_us_mounds_truth.py. Polygons are mapped outlines; points are hand-placed markers. Sites with split 'fresh' were added on 2026-12-10.",
  "attribution": "\u00a9 OpenStreetMap contributors. Available under the Open Database License (ODbL) 1.0: https://www.openstreetmap.org/copyright",
  "sites": [
   {
@@ -165,6 +165,528 @@
    "name": "Etowah Mounds, Bartow County GA",
    "bbox": "-84.809933,34.122241,-84.804465,34.126967",
    "split": "test"
+  },
+  {
+   "id": "fresh-001-great-mound",
+   "name": "fresh-001-great-mound",
+   "bbox": "-85.624865,40.092580,-85.618192,40.101612",
+   "split": "fresh"
+  },
+  {
+   "id": "fresh-002-mound-31",
+   "name": "fresh-002-mound-31",
+   "bbox": "-88.696390,35.494976,-88.691570,35.501082",
+   "split": "fresh"
+  },
+  {
+   "id": "fresh-003-bird-mound",
+   "name": "fresh-003-bird-mound",
+   "bbox": "-89.412891,43.074313,-89.407711,43.077935",
+   "split": "fresh"
+  },
+  {
+   "id": "fresh-004-unnamed",
+   "name": "fresh-004-unnamed",
+   "bbox": "-83.433029,39.022225,-83.426160,39.026040",
+   "split": "fresh"
+  },
+  {
+   "id": "fresh-005-indian-mound",
+   "name": "fresh-005-indian-mound",
+   "bbox": "-84.315525,30.498904,-84.309359,30.502876",
+   "split": "fresh"
+  },
+  {
+   "id": "fresh-006-9cr2-floyd-s-island-west-mound",
+   "name": "fresh-006-9cr2-floyd-s-island-west-mound",
+   "bbox": "-82.271263,30.853162,-82.262341,30.859247",
+   "split": "fresh"
+  },
+  {
+   "id": "fresh-007-panther-mound",
+   "name": "fresh-007-panther-mound",
+   "bbox": "-89.441409,43.124232,-89.435305,43.128872",
+   "split": "fresh"
+  },
+  {
+   "id": "fresh-008-unnamed",
+   "name": "fresh-008-unnamed",
+   "bbox": "-92.414349,38.732730,-92.409592,38.737076",
+   "split": "fresh"
+  },
+  {
+   "id": "fresh-009-unnamed",
+   "name": "fresh-009-unnamed",
+   "bbox": "-92.365683,38.730831,-92.355431,38.738847",
+   "split": "fresh"
+  },
+  {
+   "id": "fresh-010-brown-s-mound",
+   "name": "fresh-010-brown-s-mound",
+   "bbox": "-82.154594,26.657699,-82.149954,26.662431",
+   "split": "fresh"
+  },
+  {
+   "id": "fresh-011-glass-indian-mound",
+   "name": "fresh-011-glass-indian-mound",
+   "bbox": "-86.937252,35.931207,-86.929075,35.936788",
+   "split": "fresh"
+  },
+  {
+   "id": "fresh-012-unnamed",
+   "name": "fresh-012-unnamed",
+   "bbox": "-91.920436,44.895380,-91.915202,44.899002",
+   "split": "fresh"
+  },
+  {
+   "id": "fresh-013-tippett-mound",
+   "name": "fresh-013-tippett-mound",
+   "bbox": "-82.357036,39.982048,-82.348622,39.989279",
+   "split": "fresh"
+  },
+  {
+   "id": "fresh-014-nanih-waiya",
+   "name": "fresh-014-nanih-waiya",
+   "bbox": "-88.950092,32.919664,-88.945811,32.923258",
+   "split": "fresh"
+  },
+  {
+   "id": "fresh-015-browns-mound",
+   "name": "fresh-015-browns-mound",
+   "bbox": "-89.907402,38.702141,-89.902797,38.705734",
+   "split": "fresh"
+  },
+  {
+   "id": "fresh-016-grave-creek-indian-mound",
+   "name": "fresh-016-grave-creek-indian-mound",
+   "bbox": "-80.746999,39.915048,-80.742314,39.918641",
+   "split": "fresh"
+  },
+  {
+   "id": "fresh-017-miamisburg-mound-state-memorial",
+   "name": "fresh-017-miamisburg-mound-state-memorial",
+   "bbox": "-84.283209,39.625802,-84.278544,39.629395",
+   "split": "fresh"
+  },
+  {
+   "id": "fresh-018-shawnee-indian-mound",
+   "name": "fresh-018-shawnee-indian-mound",
+   "bbox": "-84.244774,39.648263,-84.240107,39.651856",
+   "split": "fresh"
+  },
+  {
+   "id": "fresh-019-emerald-mound",
+   "name": "fresh-019-emerald-mound",
+   "bbox": "-91.249165,31.634202,-91.244944,31.637796",
+   "split": "fresh"
+  },
+  {
+   "id": "fresh-020-turtle-mound",
+   "name": "fresh-020-turtle-mound",
+   "bbox": "-80.829049,28.929024,-80.824944,28.932618",
+   "split": "fresh"
+  },
+  {
+   "id": "fresh-021-waumanona-mound",
+   "name": "fresh-021-waumanona-mound",
+   "bbox": "-87.672216,34.788569,-87.667841,34.792162",
+   "split": "fresh"
+  },
+  {
+   "id": "fresh-022-owens-mound",
+   "name": "fresh-022-owens-mound",
+   "bbox": "-82.447358,40.074208,-82.442662,40.077802",
+   "split": "fresh"
+  },
+  {
+   "id": "fresh-023-indian-mound",
+   "name": "fresh-023-indian-mound",
+   "bbox": "-94.511803,39.116973,-94.507172,39.120567",
+   "split": "fresh"
+  },
+  {
+   "id": "fresh-024-rockwell-mound",
+   "name": "fresh-024-rockwell-mound",
+   "bbox": "-90.066038,40.303210,-90.061327,40.306803",
+   "split": "fresh"
+  },
+  {
+   "id": "fresh-025-line-hill-mound",
+   "name": "fresh-025-line-hill-mound",
+   "bbox": "-84.494677,39.415850,-84.490026,39.419443",
+   "split": "fresh"
+  },
+  {
+   "id": "fresh-026-harkness-mound",
+   "name": "fresh-026-harkness-mound",
+   "bbox": "-82.879128,39.254216,-82.874488,39.257810",
+   "split": "fresh"
+  },
+  {
+   "id": "fresh-027-brunton-mound",
+   "name": "fresh-027-brunton-mound",
+   "bbox": "-88.134294,34.643217,-88.129926,34.646811",
+   "split": "fresh"
+  },
+  {
+   "id": "fresh-028-adena-indian-mound-1000-bc",
+   "name": "fresh-028-adena-indian-mound-1000-bc",
+   "bbox": "-82.856389,40.016477,-82.851697,40.020070",
+   "split": "fresh"
+  },
+  {
+   "id": "fresh-029-panther-integlio-mound",
+   "name": "fresh-029-panther-integlio-mound",
+   "bbox": "-88.857056,42.923386,-88.852148,42.926980",
+   "split": "fresh"
+  },
+  {
+   "id": "fresh-030-adena-mound",
+   "name": "fresh-030-adena-mound",
+   "bbox": "-84.466967,38.156953,-84.462397,38.160546",
+   "split": "fresh"
+  },
+  {
+   "id": "fresh-031-bird-effigy-mound",
+   "name": "fresh-031-bird-effigy-mound",
+   "bbox": "-89.369708,43.100145,-89.364787,43.103738",
+   "split": "fresh"
+  },
+  {
+   "id": "fresh-032-panther-effigy-mound",
+   "name": "fresh-032-panther-effigy-mound",
+   "bbox": "-89.312787,43.054318,-89.307870,43.057911",
+   "split": "fresh"
+  },
+  {
+   "id": "fresh-033-indian-mound",
+   "name": "fresh-033-indian-mound",
+   "bbox": "-87.984596,34.098368,-87.980256,34.101961",
+   "split": "fresh"
+  },
+  {
+   "id": "fresh-034-native-american-burial-mound",
+   "name": "fresh-034-native-american-burial-mound",
+   "bbox": "-83.884961,39.801895,-83.880284,39.805489",
+   "split": "fresh"
+  },
+  {
+   "id": "fresh-035-boyd-mound",
+   "name": "fresh-035-boyd-mound",
+   "bbox": "-90.070314,32.451361,-90.066056,32.454954",
+   "split": "fresh"
+  },
+  {
+   "id": "fresh-036-shell-mound",
+   "name": "fresh-036-shell-mound",
+   "bbox": "-87.889920,34.782288,-87.885545,34.785881",
+   "split": "fresh"
+  },
+  {
+   "id": "fresh-037-shrum-mound",
+   "name": "fresh-037-shrum-mound",
+   "bbox": "-83.082932,39.988199,-83.078242,39.991793",
+   "split": "fresh"
+  },
+  {
+   "id": "fresh-038-adena-mound",
+   "name": "fresh-038-adena-mound",
+   "bbox": "-83.025324,40.154370,-83.020622,40.157963",
+   "split": "fresh"
+  },
+  {
+   "id": "fresh-039-romney-indian-mound",
+   "name": "fresh-039-romney-indian-mound",
+   "bbox": "-78.768172,39.340615,-78.763526,39.344208",
+   "split": "fresh"
+  },
+  {
+   "id": "fresh-040-turtle-effigy-mound",
+   "name": "fresh-040-turtle-effigy-mound",
+   "bbox": "-88.880181,42.956222,-88.875271,42.959815",
+   "split": "fresh"
+  },
+  {
+   "id": "fresh-041-ingomar-mound",
+   "name": "fresh-041-ingomar-mound",
+   "bbox": "-89.051588,34.395627,-89.047233,34.399220",
+   "split": "fresh"
+  },
+  {
+   "id": "fresh-042-south-mound",
+   "name": "fresh-042-south-mound",
+   "bbox": "-106.297241,34.593154,-106.292876,34.596747",
+   "split": "fresh"
+  },
+  {
+   "id": "fresh-043-mound-7",
+   "name": "fresh-043-mound-7",
+   "bbox": "-106.093540,34.258244,-106.089192,34.261837",
+   "split": "fresh"
+  },
+  {
+   "id": "fresh-044-porter-s-mound",
+   "name": "fresh-044-porter-s-mound",
+   "bbox": "-81.869284,40.230316,-81.864577,40.233909",
+   "split": "fresh"
+  },
+  {
+   "id": "fresh-045-bird-man-mound",
+   "name": "fresh-045-bird-man-mound",
+   "bbox": "-89.727576,43.410294,-89.722629,43.413887",
+   "split": "fresh"
+  },
+  {
+   "id": "fresh-046-picnic-point-mound-7",
+   "name": "fresh-046-picnic-point-mound-7",
+   "bbox": "-89.422659,43.084890,-89.417739,43.088483",
+   "split": "fresh"
+  },
+  {
+   "id": "fresh-047-mound-house",
+   "name": "fresh-047-mound-house",
+   "bbox": "-90.586059,39.491646,-90.581403,39.495239",
+   "split": "fresh"
+  },
+  {
+   "id": "fresh-048-naples-mound-8",
+   "name": "fresh-048-naples-mound-8",
+   "bbox": "-90.651214,39.691438,-90.646545,39.695031",
+   "split": "fresh"
+  },
+  {
+   "id": "fresh-049-unnamed",
+   "name": "fresh-049-unnamed",
+   "bbox": "-88.017927,43.016920,-88.013013,43.020513",
+   "split": "fresh"
+  },
+  {
+   "id": "fresh-050-sewee-shell-mound",
+   "name": "fresh-050-sewee-shell-mound",
+   "bbox": "-79.610255,32.994966,-79.605971,32.998560",
+   "split": "fresh"
+  },
+  {
+   "id": "fresh-051-unnamed",
+   "name": "fresh-051-unnamed",
+   "bbox": "-119.763235,36.685131,-119.758754,36.688725",
+   "split": "fresh"
+  },
+  {
+   "id": "fresh-052-9cr44-doe-bay-road-s-precontact-mound",
+   "name": "fresh-052-9cr44-doe-bay-road-s-precontact-mound",
+   "bbox": "-82.143529,30.799473,-82.139345,30.803067",
+   "split": "fresh"
+  },
+  {
+   "id": "fresh-053-rattlesnake-effigy-mound",
+   "name": "fresh-053-rattlesnake-effigy-mound",
+   "bbox": "-92.785012,44.897898,-92.779940,44.901491",
+   "split": "fresh"
+  },
+  {
+   "id": "fresh-054-unnamed",
+   "name": "fresh-054-unnamed",
+   "bbox": "-92.445354,38.830034,-92.440741,38.833627",
+   "split": "fresh"
+  },
+  {
+   "id": "fresh-055-unnamed",
+   "name": "fresh-055-unnamed",
+   "bbox": "-92.413711,38.767368,-92.409102,38.770962",
+   "split": "fresh"
+  },
+  {
+   "id": "fresh-056-unnamed",
+   "name": "fresh-056-unnamed",
+   "bbox": "-92.403512,38.734102,-92.398905,38.737695",
+   "split": "fresh"
+  },
+  {
+   "id": "fresh-057-chickamauga-mound",
+   "name": "fresh-057-chickamauga-mound",
+   "bbox": "-85.262620,35.088750,-85.258228,35.092344",
+   "split": "fresh"
+  },
+  {
+   "id": "fresh-058-sugarloaf-mound",
+   "name": "fresh-058-sugarloaf-mound",
+   "bbox": "-90.233359,38.573095,-90.228763,38.576689",
+   "split": "fresh"
+  },
+  {
+   "id": "fresh-059-unnamed",
+   "name": "fresh-059-unnamed",
+   "bbox": "-92.417106,38.950605,-92.412486,38.954199",
+   "split": "fresh"
+  },
+  {
+   "id": "fresh-060-enon-adena-mound",
+   "name": "fresh-060-enon-adena-mound",
+   "bbox": "-83.934007,39.877790,-83.929324,39.881383",
+   "split": "fresh"
+  },
+  {
+   "id": "fresh-061-criel-mound",
+   "name": "fresh-061-criel-mound",
+   "bbox": "-81.699056,38.367111,-81.694473,38.370704",
+   "split": "fresh"
+  },
+  {
+   "id": "fresh-062-hopwell-mound-23",
+   "name": "fresh-062-hopwell-mound-23",
+   "bbox": "-83.092627,39.358407,-83.087980,39.362000",
+   "split": "fresh"
+  },
+  {
+   "id": "fresh-063-seip-central-mound",
+   "name": "fresh-063-seip-central-mound",
+   "bbox": "-83.222422,39.236108,-83.217783,39.239701",
+   "split": "fresh"
+  },
+  {
+   "id": "fresh-064-reynolds-mound",
+   "name": "fresh-064-reynolds-mound",
+   "bbox": "-81.187275,39.416994,-81.182624,39.420588",
+   "split": "fresh"
+  },
+  {
+   "id": "fresh-065-the-mcmahan-indian-mound",
+   "name": "fresh-065-the-mcmahan-indian-mound",
+   "bbox": "-83.569901,35.862073,-83.565467,35.865666",
+   "split": "fresh"
+  },
+  {
+   "id": "fresh-066-man-mound",
+   "name": "fresh-066-man-mound",
+   "bbox": "-89.674291,43.486734,-89.669339,43.490327",
+   "split": "fresh"
+  },
+  {
+   "id": "fresh-067-sam-chucalo-mound",
+   "name": "fresh-067-sam-chucalo-mound",
+   "bbox": "-90.118257,38.641573,-90.113656,38.645166",
+   "split": "fresh"
+  },
+  {
+   "id": "fresh-068-shannon-mound",
+   "name": "fresh-068-shannon-mound",
+   "bbox": "-83.904966,38.536325,-83.900373,38.539918",
+   "split": "fresh"
+  },
+  {
+   "id": "fresh-069-unnamed",
+   "name": "fresh-069-unnamed",
+   "bbox": "-71.003508,43.013355,-70.998593,43.016948",
+   "split": "fresh"
+  },
+  {
+   "id": "fresh-070-sugar-loaf-indian-mound",
+   "name": "fresh-070-sugar-loaf-indian-mound",
+   "bbox": "-87.508769,38.669003,-87.504167,38.672596",
+   "split": "fresh"
+  },
+  {
+   "id": "fresh-071-eagle-mound",
+   "name": "fresh-071-eagle-mound",
+   "bbox": "-82.433434,40.039218,-82.428741,40.042812",
+   "split": "fresh"
+  },
+  {
+   "id": "fresh-072-jeffers-mound",
+   "name": "fresh-072-jeffers-mound",
+   "bbox": "-83.041757,40.090685,-83.037060,40.094278",
+   "split": "fresh"
+  },
+  {
+   "id": "fresh-073-alameda-shellmound",
+   "name": "fresh-073-alameda-shellmound",
+   "bbox": "-122.236501,37.759165,-122.231956,37.762758",
+   "split": "fresh"
+  },
+  {
+   "id": "fresh-074-infirmary-mound",
+   "name": "fresh-074-infirmary-mound",
+   "bbox": "-82.516797,40.021401,-82.512105,40.024994",
+   "split": "fresh"
+  },
+  {
+   "id": "fresh-075-rock-eagle-effigy-mound",
+   "name": "fresh-075-rock-eagle-effigy-mound",
+   "bbox": "-83.390286,33.415734,-83.385981,33.419327",
+   "split": "fresh"
+  },
+  {
+   "id": "fresh-076-mound",
+   "name": "fresh-076-mound",
+   "bbox": "-83.993295,30.516846,-83.989124,30.520440",
+   "split": "fresh"
+  },
+  {
+   "id": "fresh-077-early-native-american-shell-mound",
+   "name": "fresh-077-early-native-american-shell-mound",
+   "bbox": "-80.085649,26.946604,-80.081618,26.950198",
+   "split": "fresh"
+  },
+  {
+   "id": "fresh-078-cross-mound",
+   "name": "fresh-078-cross-mound",
+   "bbox": "-82.787484,39.560597,-82.782823,39.564190",
+   "split": "fresh"
+  },
+  {
+   "id": "fresh-079-elk-lick-mound",
+   "name": "fresh-079-elk-lick-mound",
+   "bbox": "-84.136011,39.010108,-84.131386,39.013702",
+   "split": "fresh"
+  },
+  {
+   "id": "fresh-080-horseshoe-mound",
+   "name": "fresh-080-horseshoe-mound",
+   "bbox": "-82.980195,38.741209,-82.975588,38.744802",
+   "split": "fresh"
+  },
+  {
+   "id": "fresh-081-edgington-mound",
+   "name": "fresh-081-edgington-mound",
+   "bbox": "-84.193992,38.800912,-84.189381,38.804506",
+   "split": "fresh"
+  },
+  {
+   "id": "fresh-082-observatory-mound",
+   "name": "fresh-082-observatory-mound",
+   "bbox": "-82.452540,40.049342,-82.447846,40.052935",
+   "split": "fresh"
+  },
+  {
+   "id": "fresh-083-chickasawba-mound",
+   "name": "fresh-083-chickasawba-mound",
+   "bbox": "-89.932862,35.930015,-89.928424,35.933609",
+   "split": "fresh"
+  },
+  {
+   "id": "fresh-084-unnamed",
+   "name": "fresh-084-unnamed",
+   "bbox": "-90.560426,35.276253,-90.556025,35.279846",
+   "split": "fresh"
+  },
+  {
+   "id": "fresh-085-kinsey-road-mound",
+   "name": "fresh-085-kinsey-road-mound",
+   "bbox": "-83.915276,39.708274,-83.910605,39.711868",
+   "split": "fresh"
+  },
+  {
+   "id": "fresh-086-shawnee-reservation-mound",
+   "name": "fresh-086-shawnee-reservation-mound",
+   "bbox": "-81.762793,38.376681,-81.758210,38.380275",
+   "split": "fresh"
+  },
+  {
+   "id": "fresh-087-blake-mound",
+   "name": "fresh-087-blake-mound",
+   "bbox": "-90.647764,38.653517,-90.643162,38.657111",
+   "split": "fresh"
   }
  ],
  "features": [
@@ -5362,6 +5884,4314 @@
     "area_m2": 1426.6,
     "label_lon": -84.8077627,
     "label_lat": 34.1240375
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -85.6225163,
+     40.0943764
+    ]
+   },
+   "properties": {
+    "site": "fresh-001-great-mound",
+    "osm_id": "node/4747379474",
+    "name": "Great Mound",
+    "area_m2": null,
+    "label_lon": -85.6225163,
+    "label_lat": 40.0943764
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -85.6205408,
+     40.0998158
+    ]
+   },
+   "properties": {
+    "site": "fresh-001-great-mound",
+    "osm_id": "node/4751188398",
+    "name": "Dalman Mound",
+    "area_m2": null,
+    "label_lon": -85.6205408,
+    "label_lat": 40.0998158
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -88.6937769,
+     35.4992851
+    ]
+   },
+   "properties": {
+    "site": "fresh-002-mound-31",
+    "osm_id": "node/4931137740",
+    "name": "Ozier Mound (5)",
+    "area_m2": null,
+    "label_lon": -88.6937769,
+    "label_lat": 35.4992851
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -88.6941836,
+     35.496773
+    ]
+   },
+   "properties": {
+    "site": "fresh-002-mound-31",
+    "osm_id": "node/4931137742",
+    "name": "Mound 31",
+    "area_m2": null,
+    "label_lon": -88.6941836,
+    "label_lat": 35.496773
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -89.4101711,
+     43.0761388
+    ]
+   },
+   "properties": {
+    "site": "fresh-003-bird-mound",
+    "osm_id": "node/5252813900",
+    "name": "Bird Mound",
+    "area_m2": null,
+    "label_lon": -89.4101711,
+    "label_lat": 43.0761388
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -89.4104313,
+     43.0761093
+    ]
+   },
+   "properties": {
+    "site": "fresh-003-bird-mound",
+    "osm_id": "node/5252813907",
+    "name": "Water Spirit Mound",
+    "area_m2": null,
+    "label_lon": -89.4104313,
+    "label_lat": 43.0761093
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -83.4307168,
+     39.0240217
+    ]
+   },
+   "properties": {
+    "site": "fresh-004-unnamed",
+    "osm_id": "node/6775061450",
+    "name": null,
+    "area_m2": null,
+    "label_lon": -83.4307168,
+    "label_lat": 39.0240217
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -83.4284727,
+     39.0242434
+    ]
+   },
+   "properties": {
+    "site": "fresh-004-unnamed",
+    "osm_id": "node/6775061456",
+    "name": null,
+    "area_m2": null,
+    "label_lon": -83.4284727,
+    "label_lat": 39.0242434
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -84.3114441,
+     30.5010792
+    ]
+   },
+   "properties": {
+    "site": "fresh-005-indian-mound",
+    "osm_id": "node/7588496957",
+    "name": "Indian Mound",
+    "area_m2": null,
+    "label_lon": -84.3114441,
+    "label_lat": 30.5010792
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -84.3134397,
+     30.5007002
+    ]
+   },
+   "properties": {
+    "site": "fresh-005-indian-mound",
+    "osm_id": "node/7588496958",
+    "name": "Indian Mound",
+    "area_m2": null,
+    "label_lon": -84.3134397,
+    "label_lat": 30.5007002
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -82.2644336,
+     30.8574499
+    ]
+   },
+   "properties": {
+    "site": "fresh-006-9cr2-floyd-s-island-west-mound",
+    "osm_id": "node/12401170207",
+    "name": "9CR55: Floyd's Island North Mound",
+    "area_m2": null,
+    "label_lon": -82.2644336,
+    "label_lat": 30.8574499
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -82.2691704,
+     30.8549585
+    ]
+   },
+   "properties": {
+    "site": "fresh-006-9cr2-floyd-s-island-west-mound",
+    "osm_id": "node/12401170209",
+    "name": "9CR2: Floyd's Island West Mound",
+    "area_m2": null,
+    "label_lon": -82.2691704,
+    "label_lat": 30.8549585
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -89.437767,
+     43.1270755
+    ]
+   },
+   "properties": {
+    "site": "fresh-007-panther-mound",
+    "osm_id": "node/12504978273",
+    "name": "Panther Mound",
+    "area_m2": null,
+    "label_lon": -89.437767,
+    "label_lat": 43.1270755
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -89.4389474,
+     43.1260282
+    ]
+   },
+   "properties": {
+    "site": "fresh-007-panther-mound",
+    "osm_id": "node/12504978274",
+    "name": "Conical Mound",
+    "area_m2": null,
+    "label_lon": -89.4389474,
+    "label_lat": 43.1260282
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -92.4120457,
+     38.7345267
+    ]
+   },
+   "properties": {
+    "site": "fresh-008-unnamed",
+    "osm_id": "node/13007408328",
+    "name": null,
+    "area_m2": null,
+    "label_lon": -92.4120457,
+    "label_lat": 38.7345267
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -92.411895,
+     38.7352796
+    ]
+   },
+   "properties": {
+    "site": "fresh-008-unnamed",
+    "osm_id": "node/13007408329",
+    "name": null,
+    "area_m2": null,
+    "label_lon": -92.411895,
+    "label_lat": 38.7352796
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -92.3577344,
+     38.7326281
+    ]
+   },
+   "properties": {
+    "site": "fresh-009-unnamed",
+    "osm_id": "node/13009941770",
+    "name": null,
+    "area_m2": null,
+    "label_lon": -92.3577344,
+    "label_lat": 38.7326281
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -92.3633799,
+     38.7370502
+    ]
+   },
+   "properties": {
+    "site": "fresh-009-unnamed",
+    "osm_id": "node/13009941771",
+    "name": null,
+    "area_m2": null,
+    "label_lon": -92.3633799,
+    "label_lat": 38.7370502
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -82.1525838,
+     26.6606343
+    ]
+   },
+   "properties": {
+    "site": "fresh-010-brown-s-mound",
+    "osm_id": "node/13663188247",
+    "name": "Brown's Mound",
+    "area_m2": null,
+    "label_lon": -82.1525838,
+    "label_lat": 26.6606343
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -82.1519641,
+     26.6594955
+    ]
+   },
+   "properties": {
+    "site": "fresh-010-brown-s-mound",
+    "osm_id": "node/13663188298",
+    "name": "Randell Mound",
+    "area_m2": null,
+    "label_lon": -82.1519641,
+    "label_lat": 26.6594955
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -86.9350771,
+       35.9351525
+      ],
+      [
+       -86.9352214,
+       35.9351311
+      ],
+      [
+       -86.9353332,
+       35.9350307
+      ],
+      [
+       -86.9352864,
+       35.9349105
+      ],
+      [
+       -86.935136,
+       35.9348085
+      ],
+      [
+       -86.9349287,
+       35.9347805
+      ],
+      [
+       -86.9347742,
+       35.9348266
+      ],
+      [
+       -86.9347356,
+       35.9349517
+      ],
+      [
+       -86.9347742,
+       35.9350686
+      ],
+      [
+       -86.9349307,
+       35.9351492
+      ],
+      [
+       -86.9350771,
+       35.9351525
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "site": "fresh-011-glass-indian-mound",
+    "osm_id": "way/930715997",
+    "name": "Glass Indian Mound",
+    "area_m2": 1689.8,
+    "label_lon": -86.93503323170194,
+    "label_lat": 35.9349912
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -86.9311945,
+       35.9331001
+      ],
+      [
+       -86.931347,
+       35.933166
+      ],
+      [
+       -86.9314629,
+       35.9330787
+      ],
+      [
+       -86.9314974,
+       35.9329207
+      ],
+      [
+       -86.9315076,
+       35.9328039
+      ],
+      [
+       -86.9314344,
+       35.9327347
+      ],
+      [
+       -86.9312819,
+       35.9327282
+      ],
+      [
+       -86.9311681,
+       35.9327446
+      ],
+      [
+       -86.9310543,
+       35.9328154
+      ],
+      [
+       -86.9310644,
+       35.9329306
+      ],
+      [
+       -86.9311519,
+       35.9330771
+      ],
+      [
+       -86.9311945,
+       35.9331001
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "site": "fresh-011-glass-indian-mound",
+    "osm_id": "way/930715998",
+    "name": "Glass Indian Mound",
+    "area_m2": 1489.5,
+    "label_lon": -86.93129369691457,
+    "label_lat": 35.93300385
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -91.9178244,
+       44.8971989
+      ],
+      [
+       -91.9178218,
+       44.897167
+      ],
+      [
+       -91.9178496,
+       44.8971529
+      ],
+      [
+       -91.9178893,
+       44.8971398
+      ],
+      [
+       -91.9179449,
+       44.8971463
+      ],
+      [
+       -91.9179794,
+       44.8971576
+      ],
+      [
+       -91.9179767,
+       44.8971857
+      ],
+      [
+       -91.9179357,
+       44.8972026
+      ],
+      [
+       -91.9178867,
+       44.8972148
+      ],
+      [
+       -91.9178555,
+       44.8972115
+      ],
+      [
+       -91.9178244,
+       44.8971989
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "site": "fresh-012-unnamed",
+    "osm_id": "way/1286615907",
+    "name": null,
+    "area_m2": 76.4,
+    "label_lon": -91.91790008023376,
+    "label_lat": 44.89717635
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -91.9177184,
+       44.8972486
+      ],
+      [
+       -91.9176827,
+       44.8972448
+      ],
+      [
+       -91.9176774,
+       44.8972148
+      ],
+      [
+       -91.9176893,
+       44.8971923
+      ],
+      [
+       -91.9177343,
+       44.8971745
+      ],
+      [
+       -91.9177767,
+       44.8971754
+      ],
+      [
+       -91.9177979,
+       44.897196
+      ],
+      [
+       -91.91779,
+       44.8972186
+      ],
+      [
+       -91.9177635,
+       44.8972392
+      ],
+      [
+       -91.9177184,
+       44.8972486
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "site": "fresh-012-unnamed",
+    "osm_id": "way/1286615908",
+    "name": null,
+    "area_m2": 58.8,
+    "label_lon": -91.91773849285742,
+    "label_lat": 44.897205400000004
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -82.3547336,
+       39.9876208
+      ],
+      [
+       -82.3548862,
+       39.9875733
+      ],
+      [
+       -82.3549434,
+       39.9874491
+      ],
+      [
+       -82.3548242,
+       39.9873614
+      ],
+      [
+       -82.3546669,
+       39.9873468
+      ],
+      [
+       -82.3545429,
+       39.9874162
+      ],
+      [
+       -82.3544094,
+       39.9875149
+      ],
+      [
+       -82.3544475,
+       39.9876135
+      ],
+      [
+       -82.3545381,
+       39.9876537
+      ],
+      [
+       -82.3547336,
+       39.9876208
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "site": "fresh-013-tippett-mound",
+    "osm_id": "way/1473378694",
+    "name": "Tippett Mound",
+    "area_m2": 1046.7,
+    "label_lon": -82.35469107399356,
+    "label_lat": 39.987482
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -82.3511624,
+       39.983896
+      ],
+      [
+       -82.3510194,
+       39.9840276
+      ],
+      [
+       -82.3508096,
+       39.9839618
+      ],
+      [
+       -82.3507619,
+       39.9837937
+      ],
+      [
+       -82.3508286,
+       39.9836549
+      ],
+      [
+       -82.3510098,
+       39.983633
+      ],
+      [
+       -82.3511433,
+       39.983728
+      ],
+      [
+       -82.3511624,
+       39.983896
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "site": "fresh-013-tippett-mound",
+    "osm_id": "way/1473383663",
+    "name": "Rutledge Mound",
+    "area_m2": 1107.2,
+    "label_lon": -82.35096649951956,
+    "label_lat": 39.98384485
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -88.9479517,
+     32.9214611
+    ]
+   },
+   "properties": {
+    "site": "fresh-014-nanih-waiya",
+    "osm_id": "node/153343573",
+    "name": "Nanih Waiya",
+    "area_m2": null,
+    "label_lon": -88.9479517,
+    "label_lat": 32.9214611
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -89.9050997,
+     38.7039372
+    ]
+   },
+   "properties": {
+    "site": "fresh-015-browns-mound",
+    "osm_id": "node/354097230",
+    "name": "Browns Mound",
+    "area_m2": null,
+    "label_lon": -89.9050997,
+    "label_lat": 38.7039372
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -80.7446565,
+     39.9168447
+    ]
+   },
+   "properties": {
+    "site": "fresh-016-grave-creek-indian-mound",
+    "osm_id": "node/356517222",
+    "name": "Grave Creek Indian Mound",
+    "area_m2": null,
+    "label_lon": -80.7446565,
+    "label_lat": 39.9168447
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -84.2808765,
+     39.6275988
+    ]
+   },
+   "properties": {
+    "site": "fresh-017-miamisburg-mound-state-memorial",
+    "osm_id": "node/357453204",
+    "name": "Miamisburg Mound State Memorial",
+    "area_m2": null,
+    "label_lon": -84.2808765,
+    "label_lat": 39.6275988
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -84.2424404,
+     39.6500592
+    ]
+   },
+   "properties": {
+    "site": "fresh-018-shawnee-indian-mound",
+    "osm_id": "node/357467811",
+    "name": "Shawnee Indian Mound",
+    "area_m2": null,
+    "label_lon": -84.2424404,
+    "label_lat": 39.6500592
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -91.2470546,
+     31.6359989
+    ]
+   },
+   "properties": {
+    "site": "fresh-019-emerald-mound",
+    "osm_id": "node/357930314",
+    "name": "Emerald Mound",
+    "area_m2": null,
+    "label_lon": -91.2470546,
+    "label_lat": 31.6359989
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -80.8269964,
+     28.930821
+    ]
+   },
+   "properties": {
+    "site": "fresh-020-turtle-mound",
+    "osm_id": "node/358708150",
+    "name": "Turtle Mound",
+    "area_m2": null,
+    "label_lon": -80.8269964,
+    "label_lat": 28.930821
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -87.6700287,
+     34.7903658
+    ]
+   },
+   "properties": {
+    "site": "fresh-021-waumanona-mound",
+    "osm_id": "node/358959109",
+    "name": "Waumanona Mound",
+    "area_m2": null,
+    "label_lon": -87.6700287,
+    "label_lat": 34.7903658
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -82.4450097,
+     40.076005
+    ]
+   },
+   "properties": {
+    "site": "fresh-022-owens-mound",
+    "osm_id": "node/542945849",
+    "name": "Owens Mound",
+    "area_m2": null,
+    "label_lon": -82.4450097,
+    "label_lat": 40.076005
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -94.5094877,
+     39.11877
+    ]
+   },
+   "properties": {
+    "site": "fresh-023-indian-mound",
+    "osm_id": "node/626288231",
+    "name": "Indian Mound",
+    "area_m2": null,
+    "label_lon": -94.5094877,
+    "label_lat": 39.11877
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -90.0636824,
+     40.3050063
+    ]
+   },
+   "properties": {
+    "site": "fresh-024-rockwell-mound",
+    "osm_id": "node/1650080070",
+    "name": "Rockwell Mound",
+    "area_m2": null,
+    "label_lon": -90.0636824,
+    "label_lat": 40.3050063
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -84.4923516,
+     39.4176463
+    ]
+   },
+   "properties": {
+    "site": "fresh-025-line-hill-mound",
+    "osm_id": "node/1663380484",
+    "name": "Line Hill Mound",
+    "area_m2": null,
+    "label_lon": -84.4923516,
+    "label_lat": 39.4176463
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -82.8768081,
+     39.2560131
+    ]
+   },
+   "properties": {
+    "site": "fresh-026-harkness-mound",
+    "osm_id": "node/2258808115",
+    "name": "Harkness Mound",
+    "area_m2": null,
+    "label_lon": -82.8768081,
+    "label_lat": 39.2560131
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -88.1321098,
+     34.645014
+    ]
+   },
+   "properties": {
+    "site": "fresh-027-brunton-mound",
+    "osm_id": "node/2404178428",
+    "name": "Brunton Mound",
+    "area_m2": null,
+    "label_lon": -88.1321098,
+    "label_lat": 34.645014
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -82.854043,
+     40.0182732
+    ]
+   },
+   "properties": {
+    "site": "fresh-028-adena-indian-mound-1000-bc",
+    "osm_id": "node/2640192779",
+    "name": "Adena Indian Mound 1000 BC",
+    "area_m2": null,
+    "label_lon": -82.854043,
+    "label_lat": 40.0182732
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -88.854602,
+     42.9251829
+    ]
+   },
+   "properties": {
+    "site": "fresh-029-panther-integlio-mound",
+    "osm_id": "node/2875585029",
+    "name": "Panther Integlio Mound",
+    "area_m2": null,
+    "label_lon": -88.854602,
+    "label_lat": 42.9251829
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -84.4646819,
+     38.1587496
+    ]
+   },
+   "properties": {
+    "site": "fresh-030-adena-mound",
+    "osm_id": "node/3198790996",
+    "name": "Adena Mound",
+    "area_m2": null,
+    "label_lon": -84.4646819,
+    "label_lat": 38.1587496
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -89.3672473,
+     43.1019416
+    ]
+   },
+   "properties": {
+    "site": "fresh-031-bird-effigy-mound",
+    "osm_id": "node/3236398656",
+    "name": "Bird Effigy Mound",
+    "area_m2": null,
+    "label_lon": -89.3672473,
+    "label_lat": 43.1019416
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -89.3103284,
+     43.0561142
+    ]
+   },
+   "properties": {
+    "site": "fresh-032-panther-effigy-mound",
+    "osm_id": "node/3236448272",
+    "name": "Panther Effigy Mound",
+    "area_m2": null,
+    "label_lon": -89.3103284,
+    "label_lat": 43.0561142
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -87.982426,
+     34.1001643
+    ]
+   },
+   "properties": {
+    "site": "fresh-033-indian-mound",
+    "osm_id": "node/3431034111",
+    "name": "Indian Mound",
+    "area_m2": null,
+    "label_lon": -87.982426,
+    "label_lat": 34.1001643
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -83.8826224,
+     39.8036919
+    ]
+   },
+   "properties": {
+    "site": "fresh-034-native-american-burial-mound",
+    "osm_id": "node/3818214162",
+    "name": "Native American Burial Mound",
+    "area_m2": null,
+    "label_lon": -83.8826224,
+    "label_lat": 39.8036919
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -90.0681848,
+     32.4531574
+    ]
+   },
+   "properties": {
+    "site": "fresh-035-boyd-mound",
+    "osm_id": "node/4382811757",
+    "name": "Boyd Mound",
+    "area_m2": null,
+    "label_lon": -90.0681848,
+    "label_lat": 32.4531574
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -87.8877328,
+     34.7840848
+    ]
+   },
+   "properties": {
+    "site": "fresh-036-shell-mound",
+    "osm_id": "node/4429204895",
+    "name": "Shell Mound",
+    "area_m2": null,
+    "label_lon": -87.8877328,
+    "label_lat": 34.7840848
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -83.0805873,
+     39.9899959
+    ]
+   },
+   "properties": {
+    "site": "fresh-037-shrum-mound",
+    "osm_id": "node/4638916564",
+    "name": "Shrum Mound",
+    "area_m2": null,
+    "label_lon": -83.0805873,
+    "label_lat": 39.9899959
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -83.022973,
+     40.1561665
+    ]
+   },
+   "properties": {
+    "site": "fresh-038-adena-mound",
+    "osm_id": "node/4640687889",
+    "name": "Adena Mound",
+    "area_m2": null,
+    "label_lon": -83.022973,
+    "label_lat": 40.1561665
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -78.7658493,
+     39.3424112
+    ]
+   },
+   "properties": {
+    "site": "fresh-039-romney-indian-mound",
+    "osm_id": "node/5404818008",
+    "name": "Romney Indian Mound",
+    "area_m2": null,
+    "label_lon": -78.7658493,
+    "label_lat": 39.3424112
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -88.8777262,
+     42.9580187
+    ]
+   },
+   "properties": {
+    "site": "fresh-040-turtle-effigy-mound",
+    "osm_id": "node/5933179451",
+    "name": "Turtle Effigy Mound",
+    "area_m2": null,
+    "label_lon": -88.8777262,
+    "label_lat": 42.9580187
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -89.0494108,
+     34.3974237
+    ]
+   },
+   "properties": {
+    "site": "fresh-041-ingomar-mound",
+    "osm_id": "node/6433225272",
+    "name": "Ingomar Mound",
+    "area_m2": null,
+    "label_lon": -89.0494108,
+    "label_lat": 34.3974237
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -106.2950581,
+     34.5949506
+    ]
+   },
+   "properties": {
+    "site": "fresh-042-south-mound",
+    "osm_id": "node/7503762357",
+    "name": "South Mound",
+    "area_m2": null,
+    "label_lon": -106.2950581,
+    "label_lat": 34.5949506
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -106.0913658,
+     34.2600407
+    ]
+   },
+   "properties": {
+    "site": "fresh-043-mound-7",
+    "osm_id": "node/7503787254",
+    "name": "Mound 7",
+    "area_m2": null,
+    "label_lon": -106.0913658,
+    "label_lat": 34.2600407
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -81.8669302,
+     40.2321128
+    ]
+   },
+   "properties": {
+    "site": "fresh-044-porter-s-mound",
+    "osm_id": "node/7895153126",
+    "name": "Porter's Mound",
+    "area_m2": null,
+    "label_lon": -81.8669302,
+    "label_lat": 40.2321128
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -89.7251023,
+     43.4120903
+    ]
+   },
+   "properties": {
+    "site": "fresh-045-bird-man-mound",
+    "osm_id": "node/8569947214",
+    "name": "Bird Man Mound",
+    "area_m2": null,
+    "label_lon": -89.7251023,
+    "label_lat": 43.4120903
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -89.4201992,
+     43.0866864
+    ]
+   },
+   "properties": {
+    "site": "fresh-046-picnic-point-mound-7",
+    "osm_id": "node/9570960294",
+    "name": "Picnic Point Mound 7",
+    "area_m2": null,
+    "label_lon": -89.4201992,
+    "label_lat": 43.0866864
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -90.5837309,
+     39.4934423
+    ]
+   },
+   "properties": {
+    "site": "fresh-047-mound-house",
+    "osm_id": "node/11221280719",
+    "name": "Mound House",
+    "area_m2": null,
+    "label_lon": -90.5837309,
+    "label_lat": 39.4934423
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -90.6488794,
+     39.6932344
+    ]
+   },
+   "properties": {
+    "site": "fresh-048-naples-mound-8",
+    "osm_id": "node/11221340749",
+    "name": "Naples Mound 8",
+    "area_m2": null,
+    "label_lon": -90.6488794,
+    "label_lat": 39.6932344
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -88.01547,
+     43.0187165
+    ]
+   },
+   "properties": {
+    "site": "fresh-049-unnamed",
+    "osm_id": "node/11235939151",
+    "name": null,
+    "area_m2": null,
+    "label_lon": -88.01547,
+    "label_lat": 43.0187165
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -79.6081131,
+     32.9967629
+    ]
+   },
+   "properties": {
+    "site": "fresh-050-sewee-shell-mound",
+    "osm_id": "node/11754159329",
+    "name": "Sewee Shell Mound",
+    "area_m2": null,
+    "label_lon": -79.6081131,
+    "label_lat": 32.9967629
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -119.7609948,
+     36.686928
+    ]
+   },
+   "properties": {
+    "site": "fresh-051-unnamed",
+    "osm_id": "node/11812477853",
+    "name": null,
+    "area_m2": null,
+    "label_lon": -119.7609948,
+    "label_lat": 36.686928
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -82.141437,
+     30.8012699
+    ]
+   },
+   "properties": {
+    "site": "fresh-052-9cr44-doe-bay-road-s-precontact-mound",
+    "osm_id": "node/12401170218",
+    "name": "9CR44: Doe Bay Road S Precontact Mound",
+    "area_m2": null,
+    "label_lon": -82.141437,
+    "label_lat": 30.8012699
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -92.7824761,
+     44.8996942
+    ]
+   },
+   "properties": {
+    "site": "fresh-053-rattlesnake-effigy-mound",
+    "osm_id": "node/12510957431",
+    "name": "Rattlesnake Effigy Mound",
+    "area_m2": null,
+    "label_lon": -92.7824761,
+    "label_lat": 44.8996942
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -92.4430475,
+     38.8318306
+    ]
+   },
+   "properties": {
+    "site": "fresh-054-unnamed",
+    "osm_id": "node/13007408325",
+    "name": null,
+    "area_m2": null,
+    "label_lon": -92.4430475,
+    "label_lat": 38.8318306
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -92.4114066,
+     38.7691651
+    ]
+   },
+   "properties": {
+    "site": "fresh-055-unnamed",
+    "osm_id": "node/13007408326",
+    "name": null,
+    "area_m2": null,
+    "label_lon": -92.4114066,
+    "label_lat": 38.7691651
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -92.4012085,
+     38.7358982
+    ]
+   },
+   "properties": {
+    "site": "fresh-056-unnamed",
+    "osm_id": "node/13007408327",
+    "name": null,
+    "area_m2": null,
+    "label_lon": -92.4012085,
+    "label_lat": 38.7358982
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -85.260424,
+     35.0905471
+    ]
+   },
+   "properties": {
+    "site": "fresh-057-chickamauga-mound",
+    "osm_id": "node/13918882641",
+    "name": "Chickamauga Mound",
+    "area_m2": null,
+    "label_lon": -85.260424,
+    "label_lat": 35.0905471
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -90.2310613,
+     38.5748921
+    ]
+   },
+   "properties": {
+    "site": "fresh-058-sugarloaf-mound",
+    "osm_id": "node/14110817392",
+    "name": "Sugarloaf Mound",
+    "area_m2": null,
+    "label_lon": -90.2310613,
+    "label_lat": 38.5748921
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -92.414796,
+     38.9524021
+    ]
+   },
+   "properties": {
+    "site": "fresh-059-unnamed",
+    "osm_id": "node/14176149287",
+    "name": null,
+    "area_m2": null,
+    "label_lon": -92.414796,
+    "label_lat": 38.9524021
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -83.9316657,
+     39.8795865
+    ]
+   },
+   "properties": {
+    "site": "fresh-060-enon-adena-mound",
+    "osm_id": "node/14339556043",
+    "name": "Enon Adena Mound",
+    "area_m2": null,
+    "label_lon": -83.9316657,
+    "label_lat": 39.8795865
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -81.6966308,
+       38.3687268
+      ],
+      [
+       -81.6965526,
+       38.3687805
+      ],
+      [
+       -81.6965065,
+       38.3688537
+      ],
+      [
+       -81.6964997,
+       38.3689351
+      ],
+      [
+       -81.6965331,
+       38.3690124
+      ],
+      [
+       -81.6966017,
+       38.3690738
+      ],
+      [
+       -81.6966951,
+       38.3691099
+      ],
+      [
+       -81.6967989,
+       38.3691152
+      ],
+      [
+       -81.6968975,
+       38.369089
+      ],
+      [
+       -81.6969757,
+       38.3690352
+      ],
+      [
+       -81.6970218,
+       38.3689621
+      ],
+      [
+       -81.6970286,
+       38.3688806
+      ],
+      [
+       -81.6969952,
+       38.3688034
+      ],
+      [
+       -81.6969266,
+       38.368742
+      ],
+      [
+       -81.6968332,
+       38.3687059
+      ],
+      [
+       -81.6967294,
+       38.3687006
+      ],
+      [
+       -81.6966308,
+       38.3687268
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "site": "fresh-061-criel-mound",
+    "osm_id": "way/379038095",
+    "name": "Criel Mound",
+    "area_m2": 1656.6,
+    "label_lon": -81.69676415139656,
+    "label_lat": 38.36890785
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -83.0899453,
+       39.3601429
+      ],
+      [
+       -83.0900063,
+       39.3600507
+      ],
+      [
+       -83.090145,
+       39.3599985
+      ],
+      [
+       -83.090257,
+       39.3599743
+      ],
+      [
+       -83.0903825,
+       39.3599701
+      ],
+      [
+       -83.0904958,
+       39.3599931
+      ],
+      [
+       -83.0906088,
+       39.3600449
+      ],
+      [
+       -83.090665,
+       39.3601673
+      ],
+      [
+       -83.0906599,
+       39.360297
+      ],
+      [
+       -83.0905892,
+       39.3603951
+      ],
+      [
+       -83.0904405,
+       39.3604079
+      ],
+      [
+       -83.0903373,
+       39.3603993
+      ],
+      [
+       -83.0902357,
+       39.3603947
+      ],
+      [
+       -83.0901428,
+       39.3603626
+      ],
+      [
+       -83.0900516,
+       39.3603343
+      ],
+      [
+       -83.0899419,
+       39.36024
+      ],
+      [
+       -83.0899453,
+       39.3601429
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "site": "fresh-062-hopwell-mound-23",
+    "osm_id": "way/450136518",
+    "name": "Hopwell Mound 23",
+    "area_m2": 2438.2,
+    "label_lon": -83.09030337173729,
+    "label_lat": 39.36020365
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -83.220232,
+       39.2380688
+      ],
+      [
+       -83.2203742,
+       39.2380293
+      ],
+      [
+       -83.2204922,
+       39.2379794
+      ],
+      [
+       -83.2205458,
+       39.2379285
+      ],
+      [
+       -83.2205579,
+       39.2378382
+      ],
+      [
+       -83.2205525,
+       39.2377935
+      ],
+      [
+       -83.220523,
+       39.237726
+      ],
+      [
+       -83.220456,
+       39.2376792
+      ],
+      [
+       -83.2202937,
+       39.2376657
+      ],
+      [
+       -83.2200724,
+       39.2376834
+      ],
+      [
+       -83.2198659,
+       39.2377135
+      ],
+      [
+       -83.2197331,
+       39.2377592
+      ],
+      [
+       -83.2196795,
+       39.2378112
+      ],
+      [
+       -83.2196513,
+       39.2378807
+      ],
+      [
+       -83.2196661,
+       39.2379607
+      ],
+      [
+       -83.2197278,
+       39.2380314
+      ],
+      [
+       -83.2197827,
+       39.2380781
+      ],
+      [
+       -83.2198806,
+       39.2380978
+      ],
+      [
+       -83.2199718,
+       39.2381093
+      ],
+      [
+       -83.220122,
+       39.2380885
+      ],
+      [
+       -83.220232,
+       39.2380688
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "site": "fresh-063-seip-central-mound",
+    "osm_id": "way/450138505",
+    "name": "Seip Central Mound",
+    "area_m2": 3000.9,
+    "label_lon": -83.22010236202352,
+    "label_lat": 39.2379046
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -81.1854164,
+       39.4187387
+      ],
+      [
+       -81.185067,
+       39.4191422
+      ],
+      [
+       -81.1846553,
+       39.4189536
+      ],
+      [
+       -81.1845427,
+       39.4188355
+      ],
+      [
+       -81.1845132,
+       39.4187464
+      ],
+      [
+       -81.1845212,
+       39.4185682
+      ],
+      [
+       -81.1847224,
+       39.4184978
+      ],
+      [
+       -81.1848163,
+       39.4184874
+      ],
+      [
+       -81.1849155,
+       39.4184998
+      ],
+      [
+       -81.1854164,
+       39.4187387
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "site": "fresh-064-reynolds-mound",
+    "osm_id": "way/456464086",
+    "name": "Reynolds Mound",
+    "area_m2": 3500.8,
+    "label_lon": -81.18494955275712,
+    "label_lat": 39.41879095
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -83.5680042,
+       35.8639425
+      ],
+      [
+       -83.5679237,
+       35.8637925
+      ],
+      [
+       -83.5677816,
+       35.8637512
+      ],
+      [
+       -83.5674758,
+       35.8637969
+      ],
+      [
+       -83.5673873,
+       35.8637969
+      ],
+      [
+       -83.5674248,
+       35.8639751
+      ],
+      [
+       -83.5675938,
+       35.8640121
+      ],
+      [
+       -83.5679023,
+       35.8639795
+      ],
+      [
+       -83.5680042,
+       35.8639425
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "site": "fresh-065-the-mcmahan-indian-mound",
+    "osm_id": "way/519214905",
+    "name": "The McMahan Indian Mound",
+    "area_m2": 1197.9,
+    "label_lon": -83.567683875266,
+    "label_lat": 35.863869699999995
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -89.6717995,
+       43.4886925
+      ],
+      [
+       -89.6718004,
+       43.4887061
+      ],
+      [
+       -89.6717976,
+       43.4887196
+      ],
+      [
+       -89.6717912,
+       43.4887324
+      ],
+      [
+       -89.6717917,
+       43.4887475
+      ],
+      [
+       -89.67178,
+       43.4888018
+      ],
+      [
+       -89.6717797,
+       43.4888147
+      ],
+      [
+       -89.6717886,
+       43.488823
+      ],
+      [
+       -89.6718001,
+       43.4888292
+      ],
+      [
+       -89.6718144,
+       43.488833
+      ],
+      [
+       -89.6718418,
+       43.4888346
+      ],
+      [
+       -89.6718445,
+       43.4888335
+      ],
+      [
+       -89.6718434,
+       43.4888307
+      ],
+      [
+       -89.6718274,
+       43.4888225
+      ],
+      [
+       -89.6718126,
+       43.4888174
+      ],
+      [
+       -89.6718096,
+       43.4888151
+      ],
+      [
+       -89.6718095,
+       43.4888126
+      ],
+      [
+       -89.6718212,
+       43.4887828
+      ],
+      [
+       -89.6718264,
+       43.4887501
+      ],
+      [
+       -89.6718333,
+       43.4887368
+      ],
+      [
+       -89.6718407,
+       43.4886895
+      ],
+      [
+       -89.6718449,
+       43.4886806
+      ],
+      [
+       -89.671853,
+       43.4886718
+      ],
+      [
+       -89.6718653,
+       43.4886348
+      ],
+      [
+       -89.6718658,
+       43.4885743
+      ],
+      [
+       -89.6718886,
+       43.4883947
+      ],
+      [
+       -89.6718942,
+       43.4883806
+      ],
+      [
+       -89.6718994,
+       43.4883945
+      ],
+      [
+       -89.671907,
+       43.4885136
+      ],
+      [
+       -89.6719123,
+       43.4885231
+      ],
+      [
+       -89.6719234,
+       43.4885294
+      ],
+      [
+       -89.6719373,
+       43.488531
+      ],
+      [
+       -89.6719513,
+       43.488527
+      ],
+      [
+       -89.6719604,
+       43.4885184
+      ],
+      [
+       -89.671962,
+       43.4885076
+      ],
+      [
+       -89.67196,
+       43.488487
+      ],
+      [
+       -89.6719536,
+       43.4884682
+      ],
+      [
+       -89.6719416,
+       43.4883452
+      ],
+      [
+       -89.6719367,
+       43.4883387
+      ],
+      [
+       -89.6719285,
+       43.4883343
+      ],
+      [
+       -89.6718753,
+       43.4883128
+      ],
+      [
+       -89.6719194,
+       43.4882781
+      ],
+      [
+       -89.6719302,
+       43.4882668
+      ],
+      [
+       -89.6719336,
+       43.4882533
+      ],
+      [
+       -89.6719311,
+       43.4882435
+      ],
+      [
+       -89.6719246,
+       43.4882348
+      ],
+      [
+       -89.6719076,
+       43.4882333
+      ],
+      [
+       -89.6718909,
+       43.4882358
+      ],
+      [
+       -89.6718729,
+       43.4882443
+      ],
+      [
+       -89.6718611,
+       43.4882575
+      ],
+      [
+       -89.6718519,
+       43.4882463
+      ],
+      [
+       -89.6718393,
+       43.4882372
+      ],
+      [
+       -89.6718207,
+       43.4882297
+      ],
+      [
+       -89.6717999,
+       43.4882265
+      ],
+      [
+       -89.6717842,
+       43.4882297
+      ],
+      [
+       -89.6717729,
+       43.4882382
+      ],
+      [
+       -89.6717691,
+       43.48825
+      ],
+      [
+       -89.6717743,
+       43.4882616
+      ],
+      [
+       -89.6718009,
+       43.4882888
+      ],
+      [
+       -89.6718008,
+       43.4882946
+      ],
+      [
+       -89.671795,
+       43.4883001
+      ],
+      [
+       -89.6717692,
+       43.488304
+      ],
+      [
+       -89.6717544,
+       43.4883097
+      ],
+      [
+       -89.6717401,
+       43.4883208
+      ],
+      [
+       -89.6717321,
+       43.4883349
+      ],
+      [
+       -89.6717178,
+       43.4884167
+      ],
+      [
+       -89.6717155,
+       43.4884854
+      ],
+      [
+       -89.6717204,
+       43.4884992
+      ],
+      [
+       -89.6717278,
+       43.4885043
+      ],
+      [
+       -89.6717379,
+       43.4885058
+      ],
+      [
+       -89.6717482,
+       43.4885028
+      ],
+      [
+       -89.6717543,
+       43.488496
+      ],
+      [
+       -89.6717634,
+       43.4883885
+      ],
+      [
+       -89.6717738,
+       43.4883486
+      ],
+      [
+       -89.6717828,
+       43.4883359
+      ],
+      [
+       -89.6717724,
+       43.488425
+      ],
+      [
+       -89.6717662,
+       43.4884969
+      ],
+      [
+       -89.6717477,
+       43.4885767
+      ],
+      [
+       -89.6717392,
+       43.4886366
+      ],
+      [
+       -89.6717425,
+       43.4886551
+      ],
+      [
+       -89.6717387,
+       43.4886713
+      ],
+      [
+       -89.6717188,
+       43.4887095
+      ],
+      [
+       -89.6716951,
+       43.488737
+      ],
+      [
+       -89.6716771,
+       43.4887686
+      ],
+      [
+       -89.6716728,
+       43.4887886
+      ],
+      [
+       -89.6716676,
+       43.4888027
+      ],
+      [
+       -89.6716642,
+       43.4888062
+      ],
+      [
+       -89.6716782,
+       43.4888153
+      ],
+      [
+       -89.6716941,
+       43.4888227
+      ],
+      [
+       -89.6717116,
+       43.4888283
+      ],
+      [
+       -89.6717302,
+       43.4888317
+      ],
+      [
+       -89.6717328,
+       43.4888307
+      ],
+      [
+       -89.6717324,
+       43.4888285
+      ],
+      [
+       -89.6717146,
+       43.488816
+      ],
+      [
+       -89.6717051,
+       43.4888059
+      ],
+      [
+       -89.6717076,
+       43.4887927
+      ],
+      [
+       -89.6717118,
+       43.4887814
+      ],
+      [
+       -89.6717214,
+       43.4887673
+      ],
+      [
+       -89.6717293,
+       43.4887485
+      ],
+      [
+       -89.6717603,
+       43.4887143
+      ],
+      [
+       -89.6717696,
+       43.4886992
+      ],
+      [
+       -89.6717758,
+       43.4886822
+      ],
+      [
+       -89.6717863,
+       43.4886691
+      ],
+      [
+       -89.6717942,
+       43.4886069
+      ],
+      [
+       -89.6718049,
+       43.4885461
+      ],
+      [
+       -89.6718056,
+       43.4886079
+      ],
+      [
+       -89.6718039,
+       43.4886256
+      ],
+      [
+       -89.6718109,
+       43.4886565
+      ],
+      [
+       -89.6718099,
+       43.4886709
+      ],
+      [
+       -89.6718022,
+       43.4886853
+      ],
+      [
+       -89.6717995,
+       43.4886925
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "site": "fresh-066-man-mound",
+    "osm_id": "way/576275866",
+    "name": "Man Mound",
+    "area_m2": 721.4,
+    "label_lon": -89.67181493925808,
+    "label_lat": 43.4885302
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -90.1156836,
+       38.643223
+      ],
+      [
+       -90.1156918,
+       38.643512
+      ],
+      [
+       -90.1159265,
+       38.6437556
+      ],
+      [
+       -90.1162192,
+       38.6435723
+      ],
+      [
+       -90.1162302,
+       38.6432273
+      ],
+      [
+       -90.1156836,
+       38.643223
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "site": "fresh-067-sam-chucalo-mound",
+    "osm_id": "way/656375140",
+    "name": "Sam Chucalo Mound",
+    "area_m2": 2198.0,
+    "label_lon": -90.1159567111539,
+    "label_lat": 38.64336965
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -83.9026483,
+       38.5382309
+      ],
+      [
+       -83.9027637,
+       38.5382267
+      ],
+      [
+       -83.9028119,
+       38.5381931
+      ],
+      [
+       -83.9028294,
+       38.5381407
+      ],
+      [
+       -83.9028146,
+       38.538084
+      ],
+      [
+       -83.9027744,
+       38.5380483
+      ],
+      [
+       -83.9027114,
+       38.5380368
+      ],
+      [
+       -83.9026215,
+       38.5380337
+      ],
+      [
+       -83.9025571,
+       38.5380525
+      ],
+      [
+       -83.9025169,
+       38.5381029
+      ],
+      [
+       -83.9025102,
+       38.5381532
+      ],
+      [
+       -83.9025196,
+       38.5381931
+      ],
+      [
+       -83.9025545,
+       38.5382225
+      ],
+      [
+       -83.9026027,
+       38.5382309
+      ],
+      [
+       -83.9026483,
+       38.5382309
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "site": "fresh-068-shannon-mound",
+    "osm_id": "way/690048719",
+    "name": "Shannon Mound",
+    "area_m2": 511.5,
+    "label_lon": -83.90266942458581,
+    "label_lat": 38.5381218
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -71.001064,
+       43.0150569
+      ],
+      [
+       -71.0010184,
+       43.0150593
+      ],
+      [
+       -71.0009902,
+       43.0150853
+      ],
+      [
+       -71.0009828,
+       43.0151373
+      ],
+      [
+       -71.0010056,
+       43.0151721
+      ],
+      [
+       -71.0010472,
+       43.0152074
+      ],
+      [
+       -71.0010982,
+       43.0152221
+      ],
+      [
+       -71.0011089,
+       43.0151795
+      ],
+      [
+       -71.0011116,
+       43.0151657
+      ],
+      [
+       -71.0010982,
+       43.015101
+      ],
+      [
+       -71.0011191,
+       43.0150582
+      ],
+      [
+       -71.001064,
+       43.0150569
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "site": "fresh-069-unnamed",
+    "osm_id": "way/693125577",
+    "name": null,
+    "area_m2": 146.5,
+    "label_lon": -71.00105038124501,
+    "label_lat": 43.0151515
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -87.5064122,
+       38.6711736
+      ],
+      [
+       -87.5061171,
+       38.6709432
+      ],
+      [
+       -87.505983,
+       38.6707275
+      ],
+      [
+       -87.5063639,
+       38.6705642
+      ],
+      [
+       -87.506675,
+       38.6705433
+      ],
+      [
+       -87.5068306,
+       38.6706563
+      ],
+      [
+       -87.5069138,
+       38.6707296
+      ],
+      [
+       -87.506903,
+       38.6708699
+      ],
+      [
+       -87.5067743,
+       38.6709642
+      ],
+      [
+       -87.5066053,
+       38.6710458
+      ],
+      [
+       -87.5064122,
+       38.6711736
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "site": "fresh-070-sugar-loaf-indian-mound",
+    "osm_id": "way/728881531",
+    "name": "Sugar Loaf Indian Mound",
+    "area_m2": 3534.7,
+    "label_lon": -87.50646815879693,
+    "label_lat": 38.67079975
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -82.4311144,
+       40.0412113
+      ],
+      [
+       -82.4310768,
+       40.0411668
+      ],
+      [
+       -82.4310247,
+       40.0411409
+      ],
+      [
+       -82.4309726,
+       40.0411441
+      ],
+      [
+       -82.4308953,
+       40.0411629
+      ],
+      [
+       -82.4308297,
+       40.041149
+      ],
+      [
+       -82.43079,
+       40.0411018
+      ],
+      [
+       -82.430795,
+       40.0410363
+      ],
+      [
+       -82.4308512,
+       40.0409917
+      ],
+      [
+       -82.4309136,
+       40.0409318
+      ],
+      [
+       -82.4309095,
+       40.0408072
+      ],
+      [
+       -82.4309403,
+       40.0407613
+      ],
+      [
+       -82.4310205,
+       40.0407535
+      ],
+      [
+       -82.4310914,
+       40.0407699
+      ],
+      [
+       -82.431115,
+       40.040823
+      ],
+      [
+       -82.4310981,
+       40.0408898
+      ],
+      [
+       -82.4311485,
+       40.0408997
+      ],
+      [
+       -82.4312488,
+       40.0408755
+      ],
+      [
+       -82.4313062,
+       40.0408843
+      ],
+      [
+       -82.4313689,
+       40.0409363
+      ],
+      [
+       -82.4313727,
+       40.0409965
+      ],
+      [
+       -82.4313331,
+       40.0410336
+      ],
+      [
+       -82.4312414,
+       40.0410749
+      ],
+      [
+       -82.4312717,
+       40.0411181
+      ],
+      [
+       -82.4313377,
+       40.0411577
+      ],
+      [
+       -82.4313209,
+       40.0412266
+      ],
+      [
+       -82.4312058,
+       40.0412609
+      ],
+      [
+       -82.4311144,
+       40.0412113
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "site": "fresh-071-eagle-mound",
+    "osm_id": "way/772566356",
+    "name": "Eagle Mound",
+    "area_m2": 1623.7,
+    "label_lon": -82.43108733845293,
+    "label_lat": 40.04101505
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -83.0396194,
+       40.0926647
+      ],
+      [
+       -83.0395177,
+       40.0927077
+      ],
+      [
+       -83.0394079,
+       40.09272
+      ],
+      [
+       -83.0393089,
+       40.0927077
+      ],
+      [
+       -83.0391991,
+       40.0926688
+      ],
+      [
+       -83.0391081,
+       40.0925951
+      ],
+      [
+       -83.0390733,
+       40.0925296
+      ],
+      [
+       -83.0390948,
+       40.0924292
+      ],
+      [
+       -83.039167,
+       40.0923494
+      ],
+      [
+       -83.0392768,
+       40.09229
+      ],
+      [
+       -83.039416,
+       40.0922818
+      ],
+      [
+       -83.0395632,
+       40.0923043
+      ],
+      [
+       -83.0396756,
+       40.0923658
+      ],
+      [
+       -83.0397345,
+       40.0924333
+      ],
+      [
+       -83.0397318,
+       40.0925316
+      ],
+      [
+       -83.0396997,
+       40.092589
+      ],
+      [
+       -83.0396515,
+       40.0926361
+      ],
+      [
+       -83.0396194,
+       40.0926647
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "site": "fresh-072-jeffers-mound",
+    "osm_id": "way/777182176",
+    "name": "Jeffers Mound",
+    "area_m2": 2116.6,
+    "label_lon": -83.03940839423646,
+    "label_lat": 40.09248145
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -122.2367044,
+       37.7613462
+      ],
+      [
+       -122.2335223,
+       37.7592991
+      ],
+      [
+       -122.2319694,
+       37.7606961
+      ],
+      [
+       -122.2327331,
+       37.761227
+      ],
+      [
+       -122.2344712,
+       37.7623563
+      ],
+      [
+       -122.2352027,
+       37.7618382
+      ],
+      [
+       -122.2367044,
+       37.7613462
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "site": "fresh-073-alameda-shellmound",
+    "osm_id": "way/886065731",
+    "name": "Alameda Shellmound",
+    "area_m2": 66021.9,
+    "label_lon": -122.23422886677494,
+    "label_lat": 37.76096155
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -82.5146234,
+       40.0230589
+      ],
+      [
+       -82.51468,
+       40.0231099
+      ],
+      [
+       -82.5147121,
+       40.0231722
+      ],
+      [
+       -82.514716,
+       40.023239
+      ],
+      [
+       -82.5146916,
+       40.0233033
+      ],
+      [
+       -82.5146413,
+       40.0233581
+      ],
+      [
+       -82.5145699,
+       40.0233977
+      ],
+      [
+       -82.5144855,
+       40.0234174
+      ],
+      [
+       -82.5143973,
+       40.0234149
+      ],
+      [
+       -82.5143151,
+       40.0233905
+      ],
+      [
+       -82.5142477,
+       40.0233468
+      ],
+      [
+       -82.5142026,
+       40.0232888
+      ],
+      [
+       -82.5141847,
+       40.0232226
+      ],
+      [
+       -82.514196,
+       40.0231556
+      ],
+      [
+       -82.5142351,
+       40.0230951
+      ],
+      [
+       -82.5142973,
+       40.023048
+      ],
+      [
+       -82.514376,
+       40.0230189
+      ],
+      [
+       -82.5144628,
+       40.0230108
+      ],
+      [
+       -82.5145483,
+       40.0230246
+      ],
+      [
+       -82.5146234,
+       40.0230589
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "site": "fresh-074-infirmary-mound",
+    "osm_id": "way/969606383",
+    "name": "Infirmary Mound",
+    "area_m2": 1592.6,
+    "label_lon": -82.51445126070337,
+    "label_lat": 40.0231974
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -83.3883338,
+       33.4174547
+      ],
+      [
+       -83.3883468,
+       33.4175124
+      ],
+      [
+       -83.3883366,
+       33.4175706
+      ],
+      [
+       -83.3883043,
+       33.4176228
+      ],
+      [
+       -83.3882535,
+       33.4176634
+      ],
+      [
+       -83.3881896,
+       33.417688
+      ],
+      [
+       -83.3881195,
+       33.417694
+      ],
+      [
+       -83.388051,
+       33.4176806
+      ],
+      [
+       -83.3879914,
+       33.4176494
+      ],
+      [
+       -83.3879471,
+       33.4176037
+      ],
+      [
+       -83.3879231,
+       33.4175486
+      ],
+      [
+       -83.3879218,
+       33.4174899
+      ],
+      [
+       -83.3879434,
+       33.4174341
+      ],
+      [
+       -83.3879855,
+       33.4173871
+      ],
+      [
+       -83.3880436,
+       33.4173541
+      ],
+      [
+       -83.3881114,
+       33.4173386
+      ],
+      [
+       -83.3881815,
+       33.4173423
+      ],
+      [
+       -83.3882464,
+       33.4173648
+      ],
+      [
+       -83.3882991,
+       33.4174037
+      ],
+      [
+       -83.3883338,
+       33.4174547
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "site": "fresh-075-rock-eagle-effigy-mound",
+    "osm_id": "way/1078926215",
+    "name": "Rock Eagle Effigy Mound",
+    "area_m2": 1212.5,
+    "label_lon": -83.38813316349163,
+    "label_lat": 33.4175305
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -83.9909664,
+       30.5184269
+      ],
+      [
+       -83.9908343,
+       30.5186146
+      ],
+      [
+       -83.9909136,
+       30.5188394
+      ],
+      [
+       -83.9911513,
+       30.5189247
+      ],
+      [
+       -83.9914683,
+       30.5188451
+      ],
+      [
+       -83.9915905,
+       30.5186715
+      ],
+      [
+       -83.9914617,
+       30.5184411
+      ],
+      [
+       -83.9912075,
+       30.5183899
+      ],
+      [
+       -83.9909664,
+       30.5184269
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "site": "fresh-076-mound",
+    "osm_id": "way/1177126787",
+    "name": "Mound",
+    "area_m2": 3149.2,
+    "label_lon": -83.99120946581252,
+    "label_lat": 30.51864305
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -80.0834934,
+       26.9484941
+      ],
+      [
+       -80.0835826,
+       26.9484866
+      ],
+      [
+       -80.0836616,
+       26.948455
+      ],
+      [
+       -80.0837566,
+       26.9484151
+      ],
+      [
+       -80.0837942,
+       26.9483645
+      ],
+      [
+       -80.0837866,
+       26.9483332
+      ],
+      [
+       -80.0837081,
+       26.9483051
+      ],
+      [
+       -80.083618,
+       26.948334
+      ],
+      [
+       -80.0835113,
+       26.9483869
+      ],
+      [
+       -80.0834727,
+       26.9484316
+      ],
+      [
+       -80.0834714,
+       26.9484699
+      ],
+      [
+       -80.0834934,
+       26.9484941
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "site": "fresh-077-early-native-american-shell-mound",
+    "osm_id": "way/1284687976",
+    "name": "Early Native American Shell Mound",
+    "area_m2": 398.1,
+    "label_lon": -80.08363310081572,
+    "label_lat": 26.948400999999997
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -82.7852936,
+       39.5623337
+      ],
+      [
+       -82.7853086,
+       39.5623517
+      ],
+      [
+       -82.7853148,
+       39.5623773
+      ],
+      [
+       -82.7852963,
+       39.562392
+      ],
+      [
+       -82.7852328,
+       39.5624114
+      ],
+      [
+       -82.7852186,
+       39.5624264
+      ],
+      [
+       -82.7852255,
+       39.5624457
+      ],
+      [
+       -82.7852342,
+       39.5624764
+      ],
+      [
+       -82.7852242,
+       39.5624958
+      ],
+      [
+       -82.7851745,
+       39.5625083
+      ],
+      [
+       -82.7851527,
+       39.5625012
+      ],
+      [
+       -82.7851448,
+       39.5624528
+      ],
+      [
+       -82.7851265,
+       39.5624432
+      ],
+      [
+       -82.7851079,
+       39.5624422
+      ],
+      [
+       -82.7850394,
+       39.5624624
+      ],
+      [
+       -82.7850099,
+       39.5624577
+      ],
+      [
+       -82.7849993,
+       39.5624248
+      ],
+      [
+       -82.7849936,
+       39.5624061
+      ],
+      [
+       -82.7850088,
+       39.5623943
+      ],
+      [
+       -82.7850656,
+       39.5623827
+      ],
+      [
+       -82.7850856,
+       39.5623739
+      ],
+      [
+       -82.7850881,
+       39.5623624
+      ],
+      [
+       -82.7850693,
+       39.5623124
+      ],
+      [
+       -82.7850758,
+       39.56229
+      ],
+      [
+       -82.7851175,
+       39.5622789
+      ],
+      [
+       -82.785139,
+       39.5622774
+      ],
+      [
+       -82.7851557,
+       39.5622926
+      ],
+      [
+       -82.7851718,
+       39.5623395
+      ],
+      [
+       -82.7851822,
+       39.5623528
+      ],
+      [
+       -82.7852019,
+       39.5623515
+      ],
+      [
+       -82.7852578,
+       39.5623343
+      ],
+      [
+       -82.7852936,
+       39.5623337
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "site": "fresh-078-cross-mound",
+    "osm_id": "way/1290121745",
+    "name": "Cross Mound",
+    "area_m2": 335.5,
+    "label_lon": -82.7851534834296,
+    "label_lat": 39.562393150000005
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -84.1335481,
+       39.0119191
+      ],
+      [
+       -84.1335588,
+       39.0119584
+      ],
+      [
+       -84.1335859,
+       39.0119925
+      ],
+      [
+       -84.1336262,
+       39.0120175
+      ],
+      [
+       -84.1336751,
+       39.0120304
+      ],
+      [
+       -84.1337267,
+       39.0120297
+      ],
+      [
+       -84.1337714,
+       39.0120171
+      ],
+      [
+       -84.1338088,
+       39.0119942
+      ],
+      [
+       -84.1338351,
+       39.0119635
+      ],
+      [
+       -84.1338477,
+       39.0119278
+      ],
+      [
+       -84.1338454,
+       39.0118909
+      ],
+      [
+       -84.1338283,
+       39.0118564
+      ],
+      [
+       -84.1337983,
+       39.0118278
+      ],
+      [
+       -84.1337582,
+       39.0118079
+      ],
+      [
+       -84.1337121,
+       39.0117987
+      ],
+      [
+       -84.1336647,
+       39.0118012
+      ],
+      [
+       -84.1336171,
+       39.0118168
+      ],
+      [
+       -84.1335791,
+       39.0118439
+      ],
+      [
+       -84.1335552,
+       39.0118794
+      ],
+      [
+       -84.1335481,
+       39.0119191
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "site": "fresh-079-elk-lick-mound",
+    "osm_id": "way/1299792403",
+    "name": "Elk Lick Mound",
+    "area_m2": 520.6,
+    "label_lon": -84.13369845026213,
+    "label_lat": 39.011905
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -82.9779387,
+       38.7428325
+      ],
+      [
+       -82.9779051,
+       38.7427966
+      ],
+      [
+       -82.977855,
+       38.7427944
+      ],
+      [
+       -82.9778219,
+       38.7428298
+      ],
+      [
+       -82.9778405,
+       38.7431714
+      ],
+      [
+       -82.9778122,
+       38.7432022
+      ],
+      [
+       -82.9777679,
+       38.7432238
+      ],
+      [
+       -82.9776857,
+       38.7432245
+      ],
+      [
+       -82.9776379,
+       38.7432038
+      ],
+      [
+       -82.9776096,
+       38.7431707
+      ],
+      [
+       -82.9775981,
+       38.7428367
+      ],
+      [
+       -82.977571,
+       38.7428066
+      ],
+      [
+       -82.9775202,
+       38.7428063
+      ],
+      [
+       -82.9774928,
+       38.7428401
+      ],
+      [
+       -82.9774999,
+       38.7431879
+      ],
+      [
+       -82.9775432,
+       38.7432411
+      ],
+      [
+       -82.9775844,
+       38.743279
+      ],
+      [
+       -82.9776432,
+       38.7433018
+      ],
+      [
+       -82.9778219,
+       38.7433011
+      ],
+      [
+       -82.9778759,
+       38.7432763
+      ],
+      [
+       -82.9779246,
+       38.7432404
+      ],
+      [
+       -82.9779653,
+       38.7431755
+      ],
+      [
+       -82.9779387,
+       38.7428325
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "site": "fresh-080-horseshoe-mound",
+    "osm_id": "way/1299810992",
+    "name": "Horseshoe Mound",
+    "area_m2": 1168.4,
+    "label_lon": -82.97789178496487,
+    "label_lat": 38.7430054
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -84.1915363,
+       38.8027231
+      ],
+      [
+       -84.191547,
+       38.8027625
+      ],
+      [
+       -84.1915741,
+       38.8027967
+      ],
+      [
+       -84.1916144,
+       38.8028218
+      ],
+      [
+       -84.1916633,
+       38.8028347
+      ],
+      [
+       -84.1917149,
+       38.802834
+      ],
+      [
+       -84.1917596,
+       38.8028214
+      ],
+      [
+       -84.191797,
+       38.8027984
+      ],
+      [
+       -84.1918233,
+       38.8027676
+      ],
+      [
+       -84.1918359,
+       38.8027318
+      ],
+      [
+       -84.1918336,
+       38.8026948
+      ],
+      [
+       -84.1918165,
+       38.8026602
+      ],
+      [
+       -84.1917865,
+       38.8026315
+      ],
+      [
+       -84.1917464,
+       38.8026116
+      ],
+      [
+       -84.1917003,
+       38.8026023
+      ],
+      [
+       -84.1916529,
+       38.8026048
+      ],
+      [
+       -84.1916053,
+       38.8026205
+      ],
+      [
+       -84.1915673,
+       38.8026477
+      ],
+      [
+       -84.1915434,
+       38.8026833
+      ],
+      [
+       -84.1915363,
+       38.8027231
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "site": "fresh-081-edgington-mound",
+    "osm_id": "way/1312830198",
+    "name": "Edgington Mound",
+    "area_m2": 523.6,
+    "label_lon": -84.1916866519204,
+    "label_lat": 38.802708949999996
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -82.4499514,
+       40.0510432
+      ],
+      [
+       -82.4499449,
+       40.0510108
+      ],
+      [
+       -82.4499483,
+       40.0509866
+      ],
+      [
+       -82.4500264,
+       40.0509459
+      ],
+      [
+       -82.4500495,
+       40.0509416
+      ],
+      [
+       -82.4500721,
+       40.0509474
+      ],
+      [
+       -82.4501674,
+       40.0510298
+      ],
+      [
+       -82.450178,
+       40.0510336
+      ],
+      [
+       -82.4502483,
+       40.0509941
+      ],
+      [
+       -82.4502729,
+       40.0509965
+      ],
+      [
+       -82.450285,
+       40.0510093
+      ],
+      [
+       -82.4502838,
+       40.0510253
+      ],
+      [
+       -82.4502138,
+       40.0510673
+      ],
+      [
+       -82.4502148,
+       40.0510795
+      ],
+      [
+       -82.4502605,
+       40.0511169
+      ],
+      [
+       -82.4502754,
+       40.0511188
+      ],
+      [
+       -82.4503391,
+       40.0510815
+      ],
+      [
+       -82.4503612,
+       40.0510835
+      ],
+      [
+       -82.4503822,
+       40.0510984
+      ],
+      [
+       -82.4503771,
+       40.0511149
+      ],
+      [
+       -82.4503037,
+       40.0511577
+      ],
+      [
+       -82.4503037,
+       40.0511711
+      ],
+      [
+       -82.4504064,
+       40.0512586
+      ],
+      [
+       -82.45041,
+       40.0512765
+      ],
+      [
+       -82.4503987,
+       40.0512932
+      ],
+      [
+       -82.450309,
+       40.0513354
+      ],
+      [
+       -82.450278,
+       40.0513345
+      ],
+      [
+       -82.4502407,
+       40.0513253
+      ],
+      [
+       -82.4499514,
+       40.0510432
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "site": "fresh-082-observatory-mound",
+    "osm_id": "way/1348406735",
+    "name": "Observatory Mound",
+    "area_m2": 824.1,
+    "label_lon": -82.45019296589469,
+    "label_lat": 40.051138249999994
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -89.9306671,
+       35.9321104
+      ],
+      [
+       -89.930505,
+       35.9320535
+      ],
+      [
+       -89.9303994,
+       35.9319519
+      ],
+      [
+       -89.9303565,
+       35.9318602
+      ],
+      [
+       -89.9303703,
+       35.9317636
+      ],
+      [
+       -89.9304851,
+       35.9316211
+      ],
+      [
+       -89.9306136,
+       35.9315269
+      ],
+      [
+       -89.9307176,
+       35.9315096
+      ],
+      [
+       -89.9308049,
+       35.931569
+      ],
+      [
+       -89.9308875,
+       35.9317251
+      ],
+      [
+       -89.9309456,
+       35.9318676
+      ],
+      [
+       -89.9309165,
+       35.9319952
+      ],
+      [
+       -89.9308232,
+       35.9320696
+      ],
+      [
+       -89.9306671,
+       35.9321104
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "site": "fresh-083-chickasawba-mound",
+    "osm_id": "way/1432598227",
+    "name": "Chickasawba Mound",
+    "area_m2": 2489.0,
+    "label_lon": -89.93064314501754,
+    "label_lat": 35.9318119
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -90.5579918,
+       35.2782584
+      ],
+      [
+       -90.5580744,
+       35.2783129
+      ],
+      [
+       -90.558173,
+       35.2783381
+      ],
+      [
+       -90.5582765,
+       35.2783348
+      ],
+      [
+       -90.5583681,
+       35.2783153
+      ],
+      [
+       -90.5584477,
+       35.2782438
+      ],
+      [
+       -90.5584955,
+       35.2781755
+      ],
+      [
+       -90.5585124,
+       35.2780975
+      ],
+      [
+       -90.5585134,
+       35.2780293
+      ],
+      [
+       -90.5585045,
+       35.2779675
+      ],
+      [
+       -90.5584875,
+       35.277909
+      ],
+      [
+       -90.5584208,
+       35.277844
+      ],
+      [
+       -90.5583223,
+       35.277805
+      ],
+      [
+       -90.5582387,
+       35.2777896
+      ],
+      [
+       -90.558163,
+       35.2778034
+      ],
+      [
+       -90.5580933,
+       35.2778302
+      ],
+      [
+       -90.5580237,
+       35.2778668
+      ],
+      [
+       -90.557952,
+       35.2779561
+      ],
+      [
+       -90.5579351,
+       35.2780691
+      ],
+      [
+       -90.557946,
+       35.278169
+      ],
+      [
+       -90.5579918,
+       35.2782584
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "site": "fresh-084-unnamed",
+    "osm_id": "way/1449284359",
+    "name": null,
+    "area_m2": 2567.9,
+    "label_lon": -90.55822559220292,
+    "label_lat": 35.2780492
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -83.912768,
+       39.7099639
+      ],
+      [
+       -83.9127427,
+       39.7099942
+      ],
+      [
+       -83.9127262,
+       39.7100279
+      ],
+      [
+       -83.9127194,
+       39.7100636
+      ],
+      [
+       -83.9127224,
+       39.7100995
+      ],
+      [
+       -83.9127351,
+       39.7101342
+      ],
+      [
+       -83.9127571,
+       39.710166
+      ],
+      [
+       -83.9127872,
+       39.7101935
+      ],
+      [
+       -83.9128243,
+       39.7102156
+      ],
+      [
+       -83.9128665,
+       39.7102312
+      ],
+      [
+       -83.912912,
+       39.7102395
+      ],
+      [
+       -83.9129577,
+       39.7102405
+      ],
+      [
+       -83.9130027,
+       39.7102341
+      ],
+      [
+       -83.9130451,
+       39.7102208
+      ],
+      [
+       -83.913083,
+       39.7102011
+      ],
+      [
+       -83.9131148,
+       39.7101758
+      ],
+      [
+       -83.9131391,
+       39.710146
+      ],
+      [
+       -83.913155,
+       39.710113
+      ],
+      [
+       -83.9131617,
+       39.7100782
+      ],
+      [
+       -83.913159,
+       39.710043
+      ],
+      [
+       -83.913147,
+       39.7100091
+      ],
+      [
+       -83.9131261,
+       39.7099778
+      ],
+      [
+       -83.9130974,
+       39.7099504
+      ],
+      [
+       -83.9130619,
+       39.7099282
+      ],
+      [
+       -83.9130212,
+       39.709912
+      ],
+      [
+       -83.9129771,
+       39.7099027
+      ],
+      [
+       -83.9129304,
+       39.7099005
+      ],
+      [
+       -83.9128841,
+       39.709906
+      ],
+      [
+       -83.9128403,
+       39.7099188
+      ],
+      [
+       -83.9128011,
+       39.7099384
+      ],
+      [
+       -83.912768,
+       39.7099639
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "site": "fresh-085-kinsey-road-mound",
+    "osm_id": "way/1526202552",
+    "name": "Kinsey Road Mound",
+    "area_m2": 1119.7,
+    "label_lon": -83.91294057504234,
+    "label_lat": 39.7100709
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -81.7603473,
+       38.3785467
+      ],
+      [
+       -81.7603882,
+       38.3785804
+      ],
+      [
+       -81.7604405,
+       38.3786024
+      ],
+      [
+       -81.7604989,
+       38.3786105
+      ],
+      [
+       -81.7605576,
+       38.3786038
+      ],
+      [
+       -81.7606147,
+       38.3785808
+      ],
+      [
+       -81.7606585,
+       38.378544
+      ],
+      [
+       -81.7606839,
+       38.3784978
+      ],
+      [
+       -81.7606879,
+       38.3784476
+      ],
+      [
+       -81.76067,
+       38.3783993
+      ],
+      [
+       -81.7606324,
+       38.3783586
+      ],
+      [
+       -81.7605794,
+       38.3783302
+      ],
+      [
+       -81.7605173,
+       38.3783175
+      ],
+      [
+       -81.7604534,
+       38.378322
+      ],
+      [
+       -81.7603992,
+       38.378341
+      ],
+      [
+       -81.7603554,
+       38.3783723
+      ],
+      [
+       -81.7603262,
+       38.3784128
+      ],
+      [
+       -81.7603147,
+       38.3784584
+      ],
+      [
+       -81.760322,
+       38.3785046
+      ],
+      [
+       -81.7603473,
+       38.3785467
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "site": "fresh-086-shawnee-reservation-mound",
+    "osm_id": "way/1537210353",
+    "name": "Shawnee Reservation Mound",
+    "area_m2": 821.9,
+    "label_lon": -81.76050164124584,
+    "label_lat": 38.378478099999995
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -90.6455714,
+       38.6554474
+      ],
+      [
+       -90.645692,
+       38.6553679
+      ],
+      [
+       -90.6457343,
+       38.6552603
+      ],
+      [
+       -90.6456983,
+       38.6551587
+      ],
+      [
+       -90.6455667,
+       38.6550927
+      ],
+      [
+       -90.6453881,
+       38.6551025
+      ],
+      [
+       -90.6452519,
+       38.65516
+      ],
+      [
+       -90.6452018,
+       38.6552566
+      ],
+      [
+       -90.6452268,
+       38.6553875
+      ],
+      [
+       -90.6453098,
+       38.6554926
+      ],
+      [
+       -90.6454461,
+       38.6555024
+      ],
+      [
+       -90.6455714,
+       38.6554474
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "site": "fresh-087-blake-mound",
+    "osm_id": "way/1556856968",
+    "name": "Blake Mound",
+    "area_m2": 1589.6,
+    "label_lon": -90.6454629658327,
+    "label_lat": 38.6553141
    }
   }
  ]

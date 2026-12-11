@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Real-terrain benchmark: mapped mounds at 27 US sites.
+Real-terrain benchmark: mapped mounds at US sites (27 tune and test sites, 87 fresh).
 
 For each site in benchmarks/us_mounds_truth.geojson, downloads USGS 3DEP ground
 points for the site's box, builds the 1 m DTM the pipeline uses, runs each
@@ -21,7 +21,9 @@ Scoring:
 - The 95% interval for recall at 25 per km² resamples sites.
 
 The "tune" sites were used to design the prominence detector; the "test"
-sites were not looked at until its design was fixed. Mapped mounds that have
+sites were not looked at until its design was fixed. The "fresh" sites (every
+other mound mapped in OpenStreetMap with 3DEP coverage, mostly single mounds)
+were added after release 0.4.0 and first scored with it. Mapped mounds that have
 been plowed flat or are mislocated count as misses for every detector, and
 real mounds that are not mapped count against them as false positives.
 
@@ -362,7 +364,7 @@ def table(results: list[dict], names: list[str], label: str) -> str:
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--split", choices=("tune", "test", "all"), default="all")
+    ap.add_argument("--split", choices=("tune", "test", "fresh", "all"), default="all")
     ap.add_argument("--detectors", default="prominence,lrm")
     ap.add_argument("--cache-dir", type=Path, default=default_cache_dir())
     ap.add_argument("--per-site", action="store_true", help="Also print one row per site")
@@ -383,13 +385,14 @@ def main() -> None:
             continue
         results.append(r)
         found = ", ".join(f"{n} {r[n]['25'][0]}/{r['mounds']}" for n in names)
-        print(f"{s['id']:<28} {s['split']:<4} at 25/km²: {found}", file=sys.stderr, flush=True)
+        print(f"{s['id']:<28} {s['split']:<5} at 25/km²: {found}", file=sys.stderr, flush=True)
 
     print()
-    for split in ("tune", "test"):
+    labels = {"tune": "Tuning sites", "test": "Held-out test sites", "fresh": "Fresh held-out sites"}
+    for split, label in labels.items():
         subset = [r for r in results if r["split"] == split]
         if subset:
-            print(table(subset, names, "Tuning sites" if split == "tune" else "Held-out test sites"))
+            print(table(subset, names, label))
             print()
     if args.per_site:
         print("| Site | Split | Mounds | " + " | ".join(f"{n} @25/km²" for n in names) + " |")
