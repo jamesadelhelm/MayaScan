@@ -13,6 +13,7 @@ from rasterio.transform import xy as pix2map_xy
 
 from mayascan.candidate import Candidate
 from mayascan.gpkg import Layer, write_gpkg
+from mayascan.review import REVIEW_COLUMNS
 
 
 def point_features(candidates: List[Candidate]) -> List[Dict[str, Any]]:
@@ -136,11 +137,17 @@ def write_candidates_gpkg(
     transformer_ll: Transformer,
     out_path: Path,
 ) -> Path:
-    """GeoPackage with a centroid layer and a footprint layer, for QGIS or ArcGIS."""
+    """GeoPackage with a centroid layer and a footprint layer, for QGIS or ArcGIS.
+
+    The centroid layer has empty review columns (see mayascan.review) for a reviewer to fill in.
+    """
+    points = point_features(candidates)
+    for f in points:
+        f["properties"].update({name: None for name, _ in REVIEW_COLUMNS})
     return write_gpkg(
         out_path,
         [
-            Layer("candidates", "Point", point_features(candidates), "MayaScan candidate centroids"),
+            Layer("candidates", "Point", points, "MayaScan candidate centroids"),
             Layer(
                 "candidate_footprints",
                 "Polygon",

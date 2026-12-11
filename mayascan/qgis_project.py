@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import argparse
 import os
+import sqlite3
 import sys
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass, field
@@ -21,6 +22,8 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple
 import numpy as np
 import rasterio
 from pyproj import CRS
+
+from mayascan.review import VERDICT_LABELS, ensure_review_columns
 
 WGS84 = CRS.from_epsg(4326)
 LABEL_TOP_N = 50  # candidates labelled with their rank
@@ -188,6 +191,22 @@ def _raster_renderer(pipe: ET.Element, r: _Raster) -> None:
     _color_ramp_shader(rr, lo, hi, stops)
 
 
+_VERDICT = "lower(replace(\"verdict\", ' ', '_'))"  # as mayascan.review reads it: "Not mound" counts
+_NULL = "{2839923C-8B7D-419E-B84B-CA2FE9B80EC7}"  # how QGIS's value map stores NULL
+
+
+def _verdict_editor(layer: ET.Element) -> None:
+    """A drop-down for the verdict column, so a reviewer can fill it in QGIS's attribute form."""
+    field = _sub(_sub(layer, "fieldConfiguration"), "field", name="verdict", configurationFlags="NoFlag")
+    opts = _sub(_sub(_sub(field, "editWidget", type="ValueMap"), "config"), "Option", type="Map")
+    values = _sub(opts, "Option", type="List", name="map")
+    for name, value in (("(not reviewed)", _NULL), *((label, key) for key, label in VERDICT_LABELS.items())):
+        _sub(_sub(values, "Option", type="Map"), "Option", type="QString", name=name, value=value)
+    aliases = _sub(layer, "aliases")
+    for i, (name, alias) in enumerate((("verdict", "Verdict"), ("verdict_note", "Reviewer's note"))):
+        _sub(aliases, "alias", field=name, index=str(i), name=alias)
+
+
 def _vector_renderer(layer: ET.Element, v: _Vector) -> None:
     if v.style == "candidates":
         # rule based: mounds red, depressions blue; outline marks how they were found
@@ -195,15 +214,21 @@ def _vector_renderer(layer: ET.Element, v: _Vector) -> None:
                     forceraster="0")
         rules = _sub(rend, "rules", key="root")
         syms = _sub(rend, "symbols")
-        for i, (label, expr, fill, size) in enumerate((
-            ("Depression", "\"feature_type\" = 'depression'", "#2c7bb6", "2.2"),
-            (f"Mound, rank 1–{LABEL_TOP_N}", f"\"feature_type\" != 'depression' AND \"cand_id\" <= {LABEL_TOP_N}",
-             "#d7191c", "3.2"),
-            ("Mound", f"\"feature_type\" != 'depression' AND \"cand_id\" > {LABEL_TOP_N}", "#fdae61", "2.4"),
+        todo = f"coalesce({_VERDICT}, '') NOT IN ('mound', 'not_mound', 'unsure') AND "
+        for i, (label, expr, shape, fill, size) in enumerate((
+            ("Depression", todo + "\"feature_type\" = 'depression'", "circle", "#2c7bb6", "2.2"),
+            (f"Mound, rank 1–{LABEL_TOP_N}", todo + f"\"feature_type\" != 'depression' AND \"cand_id\" <= {LABEL_TOP_N}",
+             "circle", "#d7191c", "3.2"),
+            ("Mound", todo + f"\"feature_type\" != 'depression' AND \"cand_id\" > {LABEL_TOP_N}", "circle",
+             "#fdae61", "2.4"),
+            ("Reviewed: mound", f"{_VERDICT} = 'mound'", "star", "#1a9641", "4.2"),
+            ("Reviewed: unsure", f"{_VERDICT} = 'unsure'", "diamond", "#ffff33", "3.2"),
+            ("Reviewed: not a mound", f"{_VERDICT} = 'not_mound'", "cross2", "#636363", "2.4"),
         )):
             _sub(rules, "rule", key=f"r{i}", symbol=str(i), label=label, filter=expr)
             _symbol(syms, "marker", "SimpleMarker", {
-                "name": "circle", "color": fill, "outline_color": "#000000", "outline_width": "0.2",
+                "name": shape, "color": fill, "outline_color": fill if shape == "cross2" else "#000000",
+                "outline_width": "0.5" if shape == "cross2" else "0.2",
                 "outline_width_unit": "MM", "size": size, "size_unit": "MM",
             }, name=str(i))
         order = _sub(rend, "orderby")
@@ -270,6 +295,10 @@ def build_project(run_dir: Path, answer_key: Optional[Path] = None) -> ET.Elemen
                                "Point", True, "structures"))
     gpkg = run_dir / "candidates.gpkg"
     if gpkg.exists():
+        try:
+            ensure_review_columns(gpkg)  # runs from before 0.5: the styling reads the verdict column
+        except (sqlite3.Error, ValueError) as exc:
+            raise ValueError(f"{gpkg} could not be read: {exc}") from exc
         vectors.append(_Vector("./candidates.gpkg|layername=candidate_footprints", gpkg, "Candidate footprints",
                                "Polygon", False, "footprints"))
         vectors.append(_Vector("./candidates.gpkg|layername=candidates", gpkg, "Candidates", "Point", True,
@@ -343,6 +372,8 @@ def build_project(run_dir: Path, answer_key: Optional[Path] = None) -> ET.Elemen
             _srs(ml, lyr.crs)
             _sub(ml, "provider", "ogr", encoding="UTF-8")
             _vector_renderer(ml, lyr)
+            if lyr.style == "candidates":
+                _verdict_editor(ml)
             _sub(ml, "blendMode", "0")
             _sub(ml, "featureBlendMode", "0")
 

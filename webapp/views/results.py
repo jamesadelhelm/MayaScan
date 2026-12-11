@@ -29,6 +29,7 @@ from webapp.views.result_tabs import (
     render_table_tab,
     render_top_candidates_tab,
 )
+from webapp.views.review_tab import render_review_tab
 
 
 def _render_run_quality(*, quality, score_formula_readable_str, score_weights_df, used):
@@ -321,11 +322,14 @@ def _render_run(run_dir: Path, ui: SimpleNamespace) -> None:
         if isinstance(sm, dict):
             stage_metrics_raw = sm
 
-    res_tabs = st.tabs(["🗺️ Map", "🏷️ Top candidates", "📋 Table", "🧾 Report", "🧪 Diagnostics", "📄 Files", "📈 Plots",
-                        "✍️ Answer key"])
+    res_tabs = st.tabs(["🗺️ Map", "✅ Review", "🏷️ Top candidates", "📋 Table", "🧾 Report", "🧪 Diagnostics", "📄 Files",
+                        "📈 Plots", "✍️ Answer key"])
 
     with res_tabs[0]:
         render_map_tab(df=df, filtered_df=filtered_df)
+    with res_tabs[1]:
+        render_review_tab(run_dir, df_loaded)
+    res_tabs = res_tabs[1:]
     with res_tabs[1]:
         render_top_candidates_tab(ui=ui, df=df, filtered_df=filtered_df, img_dir=img_dir, run_dir=run_dir, run_params_data=run_params_data)
     with res_tabs[2]:

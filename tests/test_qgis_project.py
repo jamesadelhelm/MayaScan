@@ -135,3 +135,24 @@ def test_cli_and_failure_is_not_fatal(tmp_path, capsys, caplog):
     with caplog.at_level(logging.WARNING):
         assert try_write_qgis_project(empty, logging.getLogger("t")) is None
     assert "Could not write the QGIS project" in caplog.text
+
+
+def test_candidates_can_be_reviewed_in_qgis(tmp_path):
+    import sqlite3
+
+    from mayascan.review import read_verdicts, set_verdict
+
+    run = _run(tmp_path)  # a GeoPackage without review columns, as runs before 0.5 wrote it
+    cands = _layers(ET.parse(write_qgis_project(run)).getroot())["Candidates"]
+    cols = {r[1] for r in sqlite3.connect(run / "candidates.gpkg").execute('PRAGMA table_info("candidates")')}
+    assert {"verdict", "verdict_note", "reviewed_utc"} <= cols  # added, so the styling's expressions work
+    field = cands.find("fieldConfiguration/field[@name='verdict']")
+    assert field.find("editWidget").get("type") == "ValueMap"
+    values = [o.get("value") for o in field.iter("Option") if o.get("type") == "QString"]
+    assert values[1:] == ["mound", "not_mound", "unsure"]
+    rules = {r.get("label"): r.get("filter") for r in cands.iter("rule")}
+    assert "Reviewed: mound" in rules and "Reviewed: not a mound" in rules
+    assert all("NOT IN ('mound', 'not_mound', 'unsure')" in rules[k] for k in ("Depression", "Mound"))
+    set_verdict(run / "candidates.gpkg", 1, "mound")
+    write_qgis_project(run)  # rebuilding keeps verdicts
+    assert read_verdicts(run / "candidates.gpkg")[1].verdict == "mound"

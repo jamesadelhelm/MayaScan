@@ -8,6 +8,8 @@ from typing import Any, Dict
 import pandas as pd
 import streamlit as st
 
+from mayascan.review import gpkg_path, import_legacy_labels, read_verdicts, set_verdict
+
 
 @st.cache_data(show_spinner=False)
 def _load_candidates_cached(csv_path_str: str, csv_mtime_ns: int) -> pd.DataFrame | None:
@@ -42,7 +44,24 @@ def labels_path_for_run(run_dir: Path) -> Path:
     return run_dir / "candidate_labels.csv"
 
 
+_TO_VERDICT = {"likely": "mound", "unlikely": "not_mound", "unknown": "unsure"}
+_FROM_VERDICT = {v: k for k, v in _TO_VERDICT.items()}
+
+
+def _labels_from_gpkg(run_dir: Path) -> pd.DataFrame:
+    import_legacy_labels(run_dir)
+    rows = [{"cand_id": cid, "label": _FROM_VERDICT[v.verdict], "note": v.note, "updated_utc": v.reviewed_utc,
+             "lat": None, "lon": None, "score": None} for cid, v in sorted(read_verdicts(gpkg_path(run_dir)).items())]
+    return pd.DataFrame(rows, columns=["cand_id", "label", "note", "updated_utc", "lat", "lon", "score"])
+
+
 def load_candidate_labels(run_dir: Path) -> pd.DataFrame:
+    """Labels for a run: the review verdicts in its candidates.gpkg, or candidate_labels.csv for runs without one."""
+    if gpkg_path(run_dir).is_file():
+        try:
+            return _labels_from_gpkg(run_dir)
+        except Exception:
+            pass
     path = labels_path_for_run(run_dir)
     if not path.exists():
         return pd.DataFrame(columns=["cand_id", "label", "note", "updated_utc", "lat", "lon", "score"])
@@ -77,6 +96,11 @@ def upsert_candidate_label(
     if clean_label not in {"likely", "unlikely", "unknown"}:
         clean_label = "unknown"
     clean_note = str(note).strip()
+    gpkg = gpkg_path(run_dir)
+    if gpkg.is_file():  # one store with the Review tab and QGIS
+        import_legacy_labels(run_dir)
+        set_verdict(gpkg, int(cand_id), _TO_VERDICT[clean_label], clean_note)
+        return gpkg
 
     df = load_candidate_labels(run_dir)
     row = {

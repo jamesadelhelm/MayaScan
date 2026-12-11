@@ -129,13 +129,19 @@ Many archives publish LiDAR only as a bare-earth DTM (GeoTIFF, `.vrt`, `.img`, `
 |---|---|
 | `<run>.qgs`: every layer below, styled (local relief over a 16-direction hillshade, top 50 candidates labelled by rank, other views ready to switch on); `<run>.qlr`: the same layers, to drag into a project you already have open | QGIS 3.x or 4.x |
 | `views/*.tif`: hillshade, multi-direction hillshade, slope, sky-view factor, openness | QGIS, ArcGIS |
-| `candidates.gpkg`: candidate points and footprints with every metric | QGIS, ArcGIS |
+| `candidates.gpkg`: candidate points and footprints with every metric, and a `verdict` column for review | QGIS, ArcGIS |
 | `dtm.tif`, `mound_density.tif`, `point_density.tif` (points per m² behind the DTM; where it is low, the terrain there is less certain) | QGIS, ArcGIS |
 | `report.html`: map, ranked candidates, cutouts | A browser |
 | `candidates.kml`, `.geojson`, `.csv` | Google Earth, web maps, spreadsheets |
 | `run_params.json`: settings, thresholds, data source | Reproducing the run |
 
 The QGIS project points to files by relative paths, so open it inside the run folder, or from the run ZIP the app prepares (which also carries the run's answer key). `python -m mayascan.qgis_project runs/RUN` writes one for an older run.
+
+### Reviewing candidates
+
+MayaScan ranks candidates for a person to check. The app's **Review** tab (in Results) goes through them in rank order: each candidate is shown on a 16-direction hillshade, local relief and negative openness, with its height, its area, how it was found, and warnings when a ridge runs on through it (a road or bank, perhaps) or when few ground points lie under it. Click **Mound**, **Not a mound** or **Unsure**, add a note if you like, and the next unreviewed candidate opens.
+
+Verdicts are saved in the run's `candidates.gpkg` (columns `verdict`, `verdict_note`, `reviewed_utc`). The run's QGIS project shows reviewed candidates as stars, diamonds and crosses, and its attribute form has a drop-down for the verdict, so a review can be done or finished in QGIS instead. `python -m mayascan.review runs/RUN` prints how many of the top 10, 25, 50 and 100 candidates were judged mounds: the ranking's precision on your own ground, which no benchmark can give. Rerunning with `--overwrite` replaces the GeoPackage and its verdicts; download them first (CSV, in the tab).
 
 ### Building an answer key
 
