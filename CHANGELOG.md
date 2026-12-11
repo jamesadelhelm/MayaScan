@@ -4,6 +4,9 @@ Recall figures are from the US mound benchmark's held-out test sites at the defa
 
 ## Unreleased
 
+Data
+- `--bbox` works in the Netherlands and Scotland: a box there downloads AHN's 0.5 m DTM (PDOK, CC0) or the Scottish public-sector LiDAR DTMs (Open Government Licence v3.0, newest survey first) and runs on it as a DTM raster, tiled like a 3DEP box when large. `--source auto|3dep|ahn|scotland` (default auto, by the box's location). The source and licence are recorded in `run_params.json`.
+
 Detector
 - Dome candidates higher than half their radius (flanks over about 38°) are dropped: earth does not stand that steep, and such fits come from boulders, stumps, posts and data-gap edges. No change on the US test sites; planted round mounds on slopes +4 of 190 at 25 candidates per km² on the tuning sites.
 - DTM rasters given as input have gaps of up to 50 m² inside their data filled with the nearest value, as MayaScan's own gridding fills cells that sparse ground leaves empty. AHN leaves such gaps under trees, which often grow on barrows. Dutch test sites: 63 of 77 barrows in the top 25 candidates per km² (was 59 of 76; chance 6%).

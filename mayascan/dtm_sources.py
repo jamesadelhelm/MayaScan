@@ -1,0 +1,309 @@
+"""Open national DTMs for a bounding box outside the United States.
+
+``--bbox`` downloads USGS 3DEP point clouds in the United States. In the Netherlands and Scotland the
+national LiDAR is published as bare-earth DTMs, so for a box there MayaScan downloads those instead
+and runs on them as on any DTM raster:
+
+- **ahn**: Actueel Hoogtebestand Nederland (AHN), the 0.5 m DTM from PDOK's coverage service, in 1 km
+  pieces (CC0).
+- **scotland**: the Scottish Remote Sensing Portal's DTMs (0.25-1 m cloud-optimised GeoTIFFs in a
+  public AWS bucket, Open Government Licence v3.0), newest survey first; only the part of each tile
+  inside the box is read.
+
+Downloads are cached under ``<cache>/ahn`` and ``<cache>/scotland``.
+"""
+from __future__ import annotations
+
+import json
+import logging
+import math
+import re
+import time
+import urllib.parse
+import urllib.request
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any, Dict, List, Optional, Sequence, Tuple
+
+from pyproj import Transformer
+
+from mayascan.threedep import BBox
+
+LOG = logging.getLogger("maya_scan")
+USER_AGENT = {"User-Agent": "mayascan"}
+SOURCES = ("3dep", "ahn", "scotland")
+
+AHN_WCS = "https://service.pdok.nl/rws/ahn/wcs/v1_0"
+AHN_EPSG = 28992  # Amersfoort / RD New
+AHN_PIECE_M = 1000  # the service refuses much larger requests
+AHN_LICENCE = "AHN (Actueel Hoogtebestand Nederland) via PDOK, CC0 1.0"
+_NL_LONLAT = (3.2, 50.7, 7.3, 53.7)
+
+SCOTLAND_BUCKET = "https://srsp-open-data.s3.eu-west-2.amazonaws.com/"
+SCOTLAND_EPSG = 27700  # British National Grid
+SCOTLAND_LICENCE = ("Scottish Government LiDAR (Scottish Remote Sensing Portal), "
+                    "contains public sector information licensed under the Open Government Licence v3.0")
+# Survey folders, most preferred first: the newest national programme, then the regional phases
+# from newest to oldest, then local surveys. Phase 2 point clouds have another licence; its DTMs do not.
+SCOTLAND_SURVEYS = (
+    "lidar/national-lidar-programme/", "lidar/phase-6/", "lidar/phase-5/", "lidar/phase-4/", "lidar/phase-3/",
+    "lidar/orkney-islands-council-23/", "lidar/phase-2/", "lidar/phase-1/", "lidar/hes/",
+)
+_SCOTLAND_LONLAT = (-8.7, 54.6, -0.7, 60.9)
+_GRID_LETTERS = "ABCDEFGHJKLMNOPQRSTUVWXYZ"
+_GDAL_ENV = dict(GDAL_DISABLE_READDIR_ON_OPEN="EMPTY_DIR", GDAL_HTTP_USERAGENT=USER_AGENT["User-Agent"],
+                 GDAL_HTTP_MAX_RETRY="4", GDAL_HTTP_RETRY_DELAY="10", CPL_VSIL_CURL_ALLOWED_EXTENSIONS=".tif")
+
+Rect = Tuple[float, float, float, float]
+
+
+@dataclass
+class Fetched:
+    """DTM files covering a box, most preferred first, with the box in their CRS."""
+
+    files: List[Path]
+    epsg: int
+    rect: Rect
+    metadata: Dict[str, Any] = field(default_factory=dict)
+
+
+def _inside(bbox: BBox, lonlat: Rect) -> bool:
+    lon, lat = bbox.center
+    return lonlat[0] <= lon <= lonlat[2] and lonlat[1] <= lat <= lonlat[3]
+
+
+def detect_source(bbox: BBox) -> str:
+    """The source for a box: ahn in the Netherlands, scotland in Scotland, 3dep elsewhere."""
+    if _inside(bbox, _NL_LONLAT):
+        return "ahn"
+    if _inside(bbox, _SCOTLAND_LONLAT):
+        return "scotland"
+    return "3dep"
+
+
+def projected_rect(bbox: BBox, epsg: int, snap_m: float = 1.0) -> Rect:
+    """The box's envelope in a projected CRS, snapped outward to whole multiples of ``snap_m``."""
+    to = Transformer.from_crs("EPSG:4326", f"EPSG:{epsg}", always_xy=True)
+    n = 16
+    lons = [bbox.min_lon + (bbox.max_lon - bbox.min_lon) * i / n for i in range(n + 1)]
+    lats = [bbox.min_lat + (bbox.max_lat - bbox.min_lat) * i / n for i in range(n + 1)]
+    ring = ([(x, bbox.min_lat) for x in lons] + [(x, bbox.max_lat) for x in lons]
+            + [(bbox.min_lon, y) for y in lats] + [(bbox.max_lon, y) for y in lats])
+    xs, ys = to.transform([p[0] for p in ring], [p[1] for p in ring])
+    return (math.floor(min(xs) / snap_m) * snap_m, math.floor(min(ys) / snap_m) * snap_m,
+            math.ceil(max(xs) / snap_m) * snap_m, math.ceil(max(ys) / snap_m) * snap_m)
+
+
+def _get(url: str, data: Optional[bytes] = None, timeout: float = 300.0, tries: int = 4) -> bytes:
+    for attempt in range(tries):
+        try:
+            with urllib.request.urlopen(urllib.request.Request(url, data=data, headers=USER_AGENT), timeout=timeout) as resp:
+                return resp.read()
+        except Exception:
+            if attempt == tries - 1:
+                raise
+            time.sleep(15 * (attempt + 1))
+    raise AssertionError("unreachable")
+
+
+# --- AHN ---------------------------------------------------------------------------------------
+
+def ahn_piece(x0: int, y0: int, x1: int, y1: int) -> bytes:
+    """AHN's 0.5 m DTM for a box in RD New metres, as GeoTIFF bytes."""
+    query = urllib.parse.urlencode({"service": "WCS", "version": "2.0.1", "request": "GetCoverage",
+                                    "CoverageId": "dtm_05m", "format": "image/tiff"})
+    data = _get(f"{AHN_WCS}?{query}&subset=x({x0},{x1})&subset=y({y0},{y1})")
+    if data[:4] not in (b"II*\x00", b"MM\x00*"):
+        raise RuntimeError(f"AHN service returned no GeoTIFF: {data[:200]!r}")
+    return data
+
+
+def _has_data(path: Path) -> bool:
+    import numpy as np
+    import rasterio
+
+    with rasterio.open(path) as src:
+        a = src.read(1, masked=True)
+        return bool(np.isfinite(a.filled(np.nan)).any())
+
+
+def fetch_ahn(bbox: BBox, cache_dir: Path) -> Fetched:
+    """The 1 km AHN pieces covering the box (cached, so overlapping boxes share them)."""
+    rect = projected_rect(bbox, AHN_EPSG)
+    folder = cache_dir / "ahn" / "dtm_05m"
+    folder.mkdir(parents=True, exist_ok=True)
+    files = []
+    x0, y0 = int(rect[0] // AHN_PIECE_M * AHN_PIECE_M), int(rect[1] // AHN_PIECE_M * AHN_PIECE_M)
+    for px in range(x0, int(rect[2]), AHN_PIECE_M):
+        for py in range(y0, int(rect[3]), AHN_PIECE_M):
+            path = folder / f"ahn_dtm05_{px}_{py}.tif"
+            if not path.exists():
+                LOG.info("Downloading AHN %s", path.name)
+                part = path.with_suffix(".part")
+                part.write_bytes(ahn_piece(px, py, px + AHN_PIECE_M, py + AHN_PIECE_M))
+                part.rename(path)
+            if _has_data(path):
+                files.append(path)
+    if not files:
+        raise RuntimeError(f"AHN has no data in {bbox.as_text()}: it covers the Netherlands only.")
+    meta = {"source": "ahn", "service": AHN_WCS, "coverage": "dtm_05m", "pieces": len(files),
+            "bbox": bbox.as_text(), "licence": AHN_LICENCE}
+    return Fetched(files, AHN_EPSG, rect, meta)
+
+
+# --- Scotland ----------------------------------------------------------------------------------
+
+def grid_box(name: str) -> Optional[Tuple[int, int, int, int]]:
+    """Extent of an Ordnance Survey grid tile name: HY20 (10 km), NS17SE (5 km), NG2004 (1 km)."""
+    m = re.match(r"([A-Z]{2})(\d{2}|\d{4})(NE|NW|SE|SW)?_", name.upper())
+    if not m or m.group(1)[0] not in _GRID_LETTERS or m.group(1)[1] not in _GRID_LETTERS:
+        return None
+    sq, digits, quarter = m.groups()
+    i1, i2 = _GRID_LETTERS.index(sq[0]), _GRID_LETTERS.index(sq[1])
+    e = (((i1 - 2) % 5) * 5 + i2 % 5) * 100000
+    n = (19 - (i1 // 5) * 5 - i2 // 5) * 100000
+    half = len(digits) // 2
+    unit = 10 ** (5 - half)
+    e, n, size = e + int(digits[:half]) * unit, n + int(digits[half:]) * unit, unit
+    if quarter:
+        size //= 2
+        e += size if quarter[1] == "E" else 0
+        n += size if quarter[0] == "N" else 0
+    return e, n, e + size, n + size
+
+
+def _list_bucket(prefix: str) -> List[str]:
+    keys: List[str] = []
+    token = None
+    while True:
+        query = {"list-type": "2", "prefix": prefix, **({"continuation-token": token} if token else {})}
+        text = _get(SCOTLAND_BUCKET + "?" + urllib.parse.urlencode(query)).decode()
+        keys += re.findall(r"<Key>([^<]*)</Key>", text)
+        m = re.search(r"<NextContinuationToken>([^<]*)<", text)
+        if not m:
+            return keys
+        token = m.group(1)
+
+
+def scotland_tiles(cache_dir: Path, max_age_s: float = 30 * 86400) -> List[Dict[str, Any]]:
+    """Every DTM tile in the Scottish bucket with its extent and survey rank (0 = most preferred)."""
+    path = cache_dir / "scotland" / "dtm_tiles.json"
+    if not path.exists() or time.time() - path.stat().st_mtime > max_age_s:
+        tiles = []
+        for rank, survey in enumerate(SCOTLAND_SURVEYS):
+            for key in _list_bucket(survey):
+                name = key.rsplit("/", 1)[1]
+                box = grid_box(name)
+                if "/dtm/" in key.lower() and name.lower().endswith(".tif") and box:
+                    tiles.append({"key": key, "box": list(box), "rank": rank})
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(tiles), encoding="utf-8")
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def choose_tiles(rect: Rect, tiles: Sequence[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """Tiles reaching ``rect``, most preferred survey first, until their grid squares cover it.
+
+    A tile may hold less than its grid square, so later surveys still fill what earlier ones lack:
+    every survey's tiles are kept until the squares of the ones kept cover the box.
+    """
+    from shapely.geometry import box
+    from shapely.ops import unary_union
+
+    target = box(*rect)
+    reaching = sorted((t for t in tiles if box(*t["box"]).intersects(target) and not box(*t["box"]).touches(target)),
+                      key=lambda t: (t["rank"], t["key"]))
+    used: List[Dict[str, Any]] = []
+    for rank in sorted({t["rank"] for t in reaching}):
+        used += [t for t in reaching if t["rank"] == rank]
+        if unary_union([box(*t["box"]) for t in used]).contains(target):
+            break
+    return used
+
+
+def read_tile_window(key: str, rect: Rect, out: Path) -> bool:
+    """Write the part of a bucket tile inside ``rect`` to ``out``; False when the tile holds nothing there."""
+    import numpy as np
+    import rasterio
+    from rasterio.errors import WindowError
+    from rasterio.windows import Window, from_bounds
+
+    with rasterio.Env(**_GDAL_ENV), rasterio.open("/vsicurl/" + SCOTLAND_BUCKET + key) as src:
+        b = src.bounds
+        x0, y0, x1, y1 = max(rect[0], b.left), max(rect[1], b.bottom), min(rect[2], b.right), min(rect[3], b.top)
+        if x1 <= x0 or y1 <= y0:
+            return False
+        win = from_bounds(x0, y0, x1, y1, src.transform).round_offsets().round_lengths()
+        try:
+            win = win.intersection(Window(0, 0, src.width, src.height))
+        except WindowError:
+            return False
+        if win.width < 1 or win.height < 1:
+            return False
+        arr = src.read(1, window=win)
+        nodata = src.nodata
+        if not np.isfinite(np.where(arr == nodata, np.nan, arr) if nodata is not None else arr).any():
+            return False
+        profile = src.profile | {"width": arr.shape[1], "height": arr.shape[0], "transform": src.window_transform(win),
+                                 "driver": "GTiff", "compress": "deflate", "tiled": False}
+        profile.pop("blockxsize", None)
+        profile.pop("blockysize", None)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    part = out.with_suffix(".part")
+    with rasterio.open(part, "w", **profile) as dst:
+        dst.write(arr, 1)
+    part.rename(out)
+    return True
+
+
+def fetch_scotland(bbox: BBox, cache_dir: Path) -> Fetched:
+    """The parts of the Scottish DTM tiles inside the box, most preferred survey first."""
+    rect = projected_rect(bbox, SCOTLAND_EPSG, snap_m=10.0)
+    used = choose_tiles(rect, scotland_tiles(cache_dir))
+    folder = cache_dir / "scotland" / "windows"
+    files = []
+    for t in used:
+        name = t["key"].rsplit("/", 1)[1][:-4]
+        out = folder / f"r{t['rank']}_{name}_{int(rect[0])}_{int(rect[1])}_{int(rect[2])}_{int(rect[3])}.tif"
+        empty = out.with_suffix(".empty")
+        if out.exists():
+            files.append(out)
+        elif not empty.exists():
+            LOG.info("Reading %s", t["key"])
+            if read_tile_window(t["key"], rect, out):
+                files.append(out)
+            else:
+                empty.parent.mkdir(parents=True, exist_ok=True)
+                empty.touch()
+    if not files:
+        raise RuntimeError(f"The Scottish LiDAR has no DTM in {bbox.as_text()}.")
+    meta = {"source": "scotland", "bucket": SCOTLAND_BUCKET, "tiles": [t["key"] for t in used],
+            "bbox": bbox.as_text(), "licence": SCOTLAND_LICENCE}
+    return Fetched(files, SCOTLAND_EPSG, rect, meta)
+
+
+def fetch(source: str, bbox: BBox, cache_dir: Path) -> Fetched:
+    if source == "ahn":
+        return fetch_ahn(bbox, cache_dir)
+    if source == "scotland":
+        return fetch_scotland(bbox, cache_dir)
+    raise ValueError(f"No DTM download for source {source!r}")
+
+
+def mosaic(fetched: Fetched, res_m: float, cache_dir: Path) -> Path:
+    """One DTM on MayaScan's grid covering exactly the box, from the fetched pieces (cached)."""
+    from mayascan.dtm_input import scan_rasters, write_dtm
+
+    x0, y0, x1, y1 = (math.floor(fetched.rect[0] / res_m) * res_m, math.floor(fetched.rect[1] / res_m) * res_m,
+                      math.ceil(fetched.rect[2] / res_m) * res_m, math.ceil(fetched.rect[3] / res_m) * res_m)
+    name = fetched.metadata.get("source", "dtm")
+    out = cache_dir / name / "mosaics" / f"{name}_{x0:.0f}_{y0:.0f}_{x1:.0f}_{y1:.0f}_{res_m:g}m.tif"
+    if not out.exists():
+        scan = scan_rasters(fetched.files, res_m)
+        part = out.with_suffix(".part.tif")
+        out.parent.mkdir(parents=True, exist_ok=True)
+        if write_dtm(scan.files, part, scan.crs, scan.res_m, (x0, y0, x1, y1)) == 0:
+            part.unlink()
+            raise RuntimeError(f"No DTM data inside {fetched.metadata.get('bbox')}.")
+        part.rename(out)
+    return out

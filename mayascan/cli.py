@@ -22,6 +22,7 @@ from mayascan.argtypes import (
     sanitize_run_name,
 )
 from mayascan.dtm_input import find_rasters, is_raster, read_raster
+from mayascan.dtm_sources import SOURCES, detect_source
 from mayascan.params import DETECTORS, Params
 from mayascan.pipeline import InputError, run_pipeline
 from mayascan.pointcloud import PDAL_INSTALL_HINT, pdal_available
@@ -102,7 +103,9 @@ def build_parser() -> argparse.ArgumentParser:
             "  mayascan -i tile.laz --name demo\n"
             "  mayascan -i delivery_folder/ --name site_survey\n"
             "  mayascan --bbox -91.188,43.090,-91.179,43.096 --list-datasets\n"
-            "  mayascan --bbox -91.188,43.090,-91.179,43.096 --name effigy"
+            "  mayascan --bbox -91.188,43.090,-91.179,43.096 --name effigy\n"
+            "  mayascan --bbox 5.760,52.040,5.790,52.060 --name veluwe          (AHN, the Netherlands)\n"
+            "  mayascan --bbox -3.640,57.560,-3.600,57.580 --name moray          (Scottish public-sector LiDAR)"
         ),
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
@@ -121,13 +124,21 @@ def build_parser() -> argparse.ArgumentParser:
     source.add_argument(
         "--bbox",
         type=arg_bbox,
-        help="Area to download from USGS 3DEP instead of a file: min_lon,min_lat,max_lon,max_lat (WGS84)",
+        help="Area to download instead of a file: min_lon,min_lat,max_lon,max_lat (WGS84). USGS 3DEP point clouds "
+        "in the United States, the AHN DTM in the Netherlands and the Scottish public-sector LiDAR DTMs in Scotland "
+        "(see --source)",
     )
     ap.add_argument("--name", help="Run name (folder under runs/); required unless --list-datasets")
     ap.add_argument("--runs-dir", default="runs", help="Runs base directory")
     ap.add_argument("--overwrite", action="store_true", help="Allow deleting an existing run folder")
 
-    fetch = ap.add_argument_group("USGS 3DEP download (with --bbox)")
+    fetch = ap.add_argument_group("Downloads (with --bbox)")
+    fetch.add_argument(
+        "--source", choices=("auto",) + SOURCES, default="auto",
+        help="Where --bbox data comes from: auto (by location, the default), 3dep (USGS point clouds, United States), "
+        "ahn (AHN 0.5 m DTM, the Netherlands, CC0) or scotland (Scottish public-sector LiDAR DTMs, Open Government "
+        "Licence v3.0)",
+    )
     fetch.add_argument("--list-datasets", action="store_true", help="List 3DEP datasets covering --bbox and exit")
     fetch.add_argument("--dataset", default=None, help="3DEP dataset name to use (default: best coverage, newest)")
     fetch.add_argument(
@@ -392,6 +403,53 @@ def _attach_bbox_values(argv: list[str]) -> list[str]:
     return out
 
 
+def _run_dtm_download(ap: argparse.ArgumentParser, args: argparse.Namespace, source: str, cache_dir: Path) -> None:
+    """--bbox outside the United States: download the national DTM for the box and run on it."""
+    from mayascan import dtm_sources
+
+    if args.dataset or args.all_classes:
+        ap.error(f"--dataset and --all-classes apply to USGS 3DEP downloads, not to --source {source}.")
+    if args.validate_against and (args.tile_km is not None or args.bbox.area_km2 > TILE_ABOVE_KM2):
+        ap.error("--validate-against is not available for tiled surveys; validate the merged candidates.csv instead.")
+    if args.bbox.area_km2 > args.max_area_km2:
+        ap.error(f"--bbox covers {args.bbox.area_km2:.1f} km², more than --max-area-km2 {args.max_area_km2:g}. "
+                 "Use a smaller box or raise the limit.")
+    try:
+        run_name = sanitize_run_name(args.name)
+    except ValueError as exc:
+        ap.error(str(exc))
+    params = params_from_args(args)
+    if args.resume and args.overwrite:
+        ap.error("--resume keeps the run folder and --overwrite deletes it; use one.")
+    try:
+        fetched = dtm_sources.fetch(source, args.bbox, cache_dir)
+    except Exception as exc:  # no data there, or the service is down
+        ap.error(f"Could not download the {source} DTM: {exc}")
+    print(f"Terrain: {fetched.metadata['licence']}", file=sys.stderr)
+    runs_dir = Path(args.runs_dir).expanduser().resolve()
+    if args.tile_km is not None or args.bbox.area_km2 > TILE_ABOVE_KM2:
+        if params.detector != "prominence":
+            ap.error("Tiled surveys use the prominence detector (--detector prominence).")
+        run_raster_survey(
+            params=params, paths=fetched.files, runs_dir=runs_dir, run_name=run_name, overwrite=args.overwrite,
+            tile_m=1000.0 * (args.tile_km or DEFAULT_TILE_M / 1000.0), cutout_top_n=args.cutout_top_n,
+            jobs=args.jobs or default_jobs(), resume=args.resume, label=f"{source} DTM for {args.bbox.as_text()}",
+            extent=fetched.rect, source_note=fetched.metadata,
+        )
+        return
+    if args.jobs or args.resume:
+        ap.error("--jobs and --resume apply to tiled surveys; add --tile-km to survey this box in tiles.")
+    dtm = dtm_sources.mosaic(fetched, params.dtm_resolution_m, cache_dir)
+    try:
+        run_pipeline(
+            params=params, input_path=dtm, runs_dir=runs_dir, run_name=run_name, overwrite=args.overwrite,
+            validate_against=args.validate_against, match_radius_m=float(args.validate_match_radius_m),
+            cutout_top_n=args.cutout_top_n, source_note=fetched.metadata,
+        )
+    except InputError as exc:
+        ap.error(str(exc))
+
+
 def _raster_inputs(input_path: Path | None) -> list[Path]:
     """The DTM rasters to scan: the input file if it is one, or a folder's rasters when it has no point clouds."""
     if input_path is None:
@@ -425,11 +483,19 @@ def main(argv: list[str] | None = None) -> None:
     if args.list_datasets:
         if args.bbox is None:
             ap.error("--list-datasets needs --bbox")
+        if (detect_source(args.bbox) if args.source == "auto" else args.source) != "3dep":
+            ap.error("--list-datasets lists USGS 3DEP datasets, for boxes in the United States.")
         _print_datasets(args.bbox, cache_dir)
         return
     if not args.name:
         ap.error("--name is required")
     input_path = Path(args.input).expanduser().resolve() if args.input else None
+    source = args.source if args.bbox is None or args.source != "auto" else detect_source(args.bbox)
+    if args.bbox is not None and source != "3dep":
+        _run_dtm_download(ap, args, source, cache_dir)
+        return
+    if args.source not in ("auto", "3dep") and args.bbox is None:
+        ap.error("--source applies with --bbox")
     rasters = _raster_inputs(input_path)
     if args.input_crs is not None and not rasters:
         ap.error("--input-crs applies to DTM rasters; point clouds carry their CRS in the header.")

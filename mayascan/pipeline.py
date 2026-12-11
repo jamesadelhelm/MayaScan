@@ -546,10 +546,12 @@ def run_pipeline(
     cutout_top_n: Optional[int] = None,
     area: Optional[AreaRequest] = None,
     input_crs: Optional[CRS] = None,
+    source_note: Optional[Dict[str, Any]] = None,
 ) -> Path:
     """Run every stage on one point cloud or DTM raster, or on 3DEP data for an area; return the run directory.
 
-    ``input_crs`` is the CRS of a raster that has none in its file.
+    ``input_crs`` is the CRS of a raster that has none in its file. ``source_note`` is added to the
+    run's record of its source (where a downloaded DTM came from, and its licence).
     """
     if (input_path is None) == (area is None):
         raise ValueError("Pass exactly one of input_path or area.")
@@ -592,8 +594,8 @@ def run_pipeline(
             cells = write_dtm(raster.files, dtm_path, raster.crs, raster.res_m, snapped_area(raster.files, raster.res_m))
         if cells == 0:
             raise InputError(f"{input_path.name} has no data (every cell is nodata).")
-        source = {"dtm_raster": str(input_path), "grid_crs": raster.crs.name, "grid_res_m": raster.res_m,
-                  "conversions": raster.notes}
+        source = {**(source_note or {}), "dtm_raster": str(input_path), "grid_crs": raster.crs.name,
+                  "grid_res_m": raster.res_m, "conversions": raster.notes}
     elif area is None:
         converted = _convert_to_metres(input_path, out_dir / "_tmp")
         if converted is not None:

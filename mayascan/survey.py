@@ -764,11 +764,15 @@ def run_raster_survey(
     jobs: int = 1,
     resume: bool = False,
     label: Optional[str] = None,
+    extent: Optional[Rect] = None,
+    source_note: Optional[Dict[str, Any]] = None,
 ) -> Path:
     """Run a tiled survey of DTM rasters (a folder of tiles, or one large raster).
 
     The rasters are warped onto one grid in metres, tile by tile. ``jobs`` and ``resume``
-    work as in :func:`run_survey`; ``input_crs`` is used for rasters without a CRS.
+    work as in :func:`run_survey`; ``input_crs`` is used for rasters without a CRS. ``extent``
+    (in the grid's CRS) limits the survey to part of the rasters; ``source_note`` (where downloaded
+    rasters came from, and their licence) is kept in the survey's record.
     """
     paths = [Path(p).resolve() for p in paths]
     run_dir = (Path(runs_dir) / run_name).resolve()
@@ -783,7 +787,14 @@ def run_raster_survey(
         LOG.info(note)
     if len(scan.notes) > 6:
         LOG.info("(%d unit and CRS notes in all; every file is listed in run_params.json)", len(scan.notes))
-    plan = plan_grid(snapped_area(scan.files, scan.res_m), scan.crs, scan.res_m, tile_m, overlap_m)
+    area = snapped_area(scan.files, scan.res_m)
+    if extent is not None:
+        r = scan.res_m
+        area = (max(area[0], math.floor(extent[0] / r) * r), max(area[1], math.floor(extent[1] / r) * r),
+                min(area[2], math.ceil(extent[2] / r) * r), min(area[3], math.ceil(extent[3] / r) * r))
+        if area[2] <= area[0] or area[3] <= area[1]:
+            raise InputError("The survey extent does not overlap the rasters.")
+    plan = plan_grid(area, scan.crs, scan.res_m, tile_m, overlap_m)
     area_km2 = (plan.area[2] - plan.area[0]) * (plan.area[3] - plan.area[1]) / 1e6
     LOG.info(
         "Survey of %d DTM raster(s) (%.1f km² envelope, %s, %g m cells): %d tiles of %.0f m with %.0f m overlap",
@@ -802,6 +813,7 @@ def run_raster_survey(
                 for f in scan.files
             ],
             "conversions": scan.notes,
+            **({"source": source_note} if source_note else {}),
             "grid_res_m": scan.res_m,
             "envelope_area_km2": round(area_km2, 3),
             "tile_m": tile_m,
