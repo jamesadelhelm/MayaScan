@@ -37,6 +37,9 @@ QGIS
 - Each run's QGIS project has a hidden *Ground points per m²* layer that shows where the DTM rests on thin data (red under about 1 point per m², clear from 2).
 - The plugin's point-cloud tool can classify ground with SMRF, for files without a ground class.
 
+Docs
+- A shorter README for new users: what it does, a quick start, how it works, results and limitations. Every input, output and review workflow is now in `docs/USAGE.md`. New screenshots of the app, the review screen and the HTML report.
+
 ## 0.4.0 (2026-12-10)
 
 Project
