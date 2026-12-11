@@ -104,6 +104,7 @@ def test_cli_values_reach_params():
     assert params.mound_ridge_demotion  # humps on longer ridges rank lower by default
     height = build_parser().parse_args(["-i", "x.laz", "--name", "n", "--rank-by-height"])
     assert not params_from_args(height).mound_ridge_demotion
+    assert not params_from_args(height).mound_steep_demotion
     assert params.dtm_sparse_fill
     dense = build_parser().parse_args(["-i", "x.laz", "--name", "n", "--no-sparse-fill"])
     assert not params_from_args(dense).dtm_sparse_fill

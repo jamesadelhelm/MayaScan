@@ -70,8 +70,8 @@ def write_report_md(
         md.append(f"- ridge fit for linear mounds: {lin}")
         md.append(f"- edge buffer: {params.edge_buffer_m:.1f} m")
         score = "prominence, or accepted dome or linear ridge height, in meters, whichever is larger"
-        if params.mound_ridge_demotion:
-            score += ", lowered for humps on longer ridges (through_ridge > 0.3)"
+        if params.mound_ridge_demotion or params.mound_steep_demotion:
+            score += ", lowered for humps on longer ridges (through_ridge > 0.3) and steep-faced tops (flank_slope > 0.4)"
         if params.mound_linear_fit > 0:
             score += ", × 0.3 for linear candidates"
         if params.mound_shape_ranking:
@@ -132,6 +132,10 @@ def write_report_md(
         md.append("- Through-ridge = how much of a ridge runs on through the candidate past both ends of its footprint,")
         md.append("  as a share of its own local relief: near 0 for mounds, near 1 for humps on roads, levees and banks.")
         ridge = " × exp(−max(0, through-ridge − 0.3) / 0.5)" if params.mound_ridge_demotion else ""
+        if params.mound_steep_demotion:
+            md.append("- Flank slope = the steepest slope within 8 m of the top, minus the slope of the ground 18–30 m away:")
+            md.append("  about 0.1–0.3 for earth and stone mounds, higher for bedrock knolls, boulders and cut edges.")
+            ridge += " × max(0.3, exp(−max(0, flank-slope − 0.4) / 0.25))"
         if params.mound_shape_ranking:
             md.append(f"- Score = height{ridge} × regularity; it orders the list. Effigy mounds with limbs rank lower.")
         else:

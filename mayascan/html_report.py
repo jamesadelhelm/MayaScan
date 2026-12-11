@@ -109,10 +109,12 @@ def write_html_report(
             "<b>Score</b> = height. Each candidate's footprint <i>regularity</i> (0&ndash;1: solidity&sup2; &times; how near"
             " the top sits to its midline) is listed too; <code>--rank-by-shape</code> ranks by height &times; regularity."
         )
-        if params.mound_ridge_demotion:
+        if params.mound_ridge_demotion or params.mound_steep_demotion:
             rank_note += (
                 " Candidates that are humps on a longer ridge (a road or rail embankment, levee or field bank: high"
-                " <i>through_ridge</i>) are ranked lower but still listed; <code>--rank-by-height</code> turns this off."
+                " <i>through_ridge</i>), and tops with a face much steeper than the ground around them (bedrock knolls,"
+                " boulders, cut edges: high <i>flank_slope</i>), are ranked lower but still listed;"
+                " <code>--rank-by-height</code> turns this off."
             )
         if params.mound_linear_fit > 0:
             rank_note += (

@@ -47,6 +47,11 @@ RIDGE_REACH_M = 15.0  # Mound.through_ridge follows the crest this far past the 
 RIDGE_ANGLE_DEG = 6.0  # ...allowing it to bend this much either way
 RIDGE_DEMOTE_FROM = 0.3  # ridge_demoted() leaves candidates with through_ridge up to this alone...
 RIDGE_DEMOTE_SCALE = 0.5  # ...and above it divides their height by e per this much more (chosen on tuning sites)
+STEEP_REACH_M = 8.0  # Mound.flank_slope is the steepest slope this close to the top...
+STEEP_GROUND_M = (18.0, 30.0)  # ...less the slope of a plane fitted to the ground this far out
+STEEP_DEMOTE_FROM = 0.4  # steep_demoted() leaves flanks up to this much steeper than the ground alone (about 22°)...
+STEEP_DEMOTE_SCALE = 0.25  # ...and above it divides their height by e per this much more (chosen on tuning sites)
+STEEP_DEMOTE_FLOOR = 0.3  # ...but keeps at least this share of it: tall tumuli and cairns with built, steep faces
 
 
 def ridge_demoted(height_m: float, through_ridge: float) -> float:
@@ -54,10 +59,21 @@ def ridge_demoted(height_m: float, through_ridge: float) -> float:
     return height_m * math.exp(-max(0.0, through_ridge - RIDGE_DEMOTE_FROM) / RIDGE_DEMOTE_SCALE)
 
 
-def rank_height(m: "Mound", ridge_demotion: bool = True) -> float:
+def steep_demoted(height_m: float, flank_slope: float) -> float:
+    """Height for ranking, lowered when the top has a face far steeper than the ground around it:
+    bedrock knolls, boulders and cut edges stand steeper than any earth mound. The height is never cut
+    below STEEP_DEMOTE_FLOOR of itself, so a tall tumulus or cairn with a built, steep face stays near the top."""
+    factor = math.exp(-max(0.0, flank_slope - STEEP_DEMOTE_FROM) / STEEP_DEMOTE_SCALE)
+    return height_m * max(STEEP_DEMOTE_FLOOR, factor)
+
+
+def rank_height(m: "Mound", ridge_demotion: bool = True, steep_demotion: bool = True) -> float:
     """The height a candidate is ranked by: its relief, lowered for humps on longer ridges (unless
-    ``ridge_demotion`` is off) and for linear candidates, a less certain kind found by the ridge fit."""
+    ``ridge_demotion`` is off) and for tops with faces much steeper than the ground around them (unless
+    ``steep_demotion`` is off), and for linear candidates, a less certain kind found by the ridge fit."""
     h = ridge_demoted(m.score_m, m.through_ridge) if ridge_demotion else m.score_m
+    if steep_demotion:
+        h = steep_demoted(h, m.flank_slope)
     return h * LINEAR_RANK_FACTOR if m.source == "linear" else h
 DEFAULT_DOME_RADII_M: Tuple[float, ...] = (3.0, 4.0, 6.0, 8.0, 11.0)
 _DOME_MARGIN = 2.5        # the fit window reaches this many dome radii from its center
@@ -110,6 +126,7 @@ class Mound:
     crest_length_m: float = 0.0        # ...length of the crest until it falls below LINEAR_END_FRACTION of its height
     retention: float = 1.0             # share of its local relief the top keeps when smoothed at RETENTION_SMOOTH_M
     through_ridge: float = 0.0         # relief of a ridge running unbroken through the mound and out both sides, / its own
+    flank_slope: float = 0.0           # steepest slope within STEEP_REACH_M of the top, less the surrounding ground's slope
     row: float = 0.0                   # footprint centroid
     col: float = 0.0
     area_m2: float = 0.0
@@ -724,10 +741,43 @@ def detect_mounds(dtm: np.ndarray, res_m: float, settings: MoundSettings = Mound
         found += _accept_linear(z, res_m, settings, valid, ~outside, found)
     _measure_retention(z, zs, res_m, found)
     _measure_through_ridge(z, zs, res_m, found, ~outside)
+    _measure_flank_slope(z, zs, res_m, found, valid)
     if settings.min_retention > 0:
         found = [m for m in found if m.retention >= settings.min_retention]
     found.sort(key=lambda m: m.score_m, reverse=True)
     return found
+
+
+def _measure_flank_slope(z: np.ndarray, zs: np.ndarray, res_m: float, mounds: List[Mound], valid: np.ndarray) -> None:
+    """Record how much steeper than the surrounding ground each mound's top gets.
+
+    The steepest slope of the smoothed DTM within STEEP_REACH_M of the top, less the slope of a plane
+    fitted to the valid ground STEEP_GROUND_M away. A barrow or cairn, even on a hillside, rises
+    gently from its ground; a bedrock knoll, a boulder or a cut edge has a face far steeper.
+    """
+    if not mounds:
+        return
+    gy, gx = np.gradient(zs, res_m)
+    slope = np.hypot(gx, gy)
+    reach = int(math.ceil(STEEP_REACH_M / res_m))
+    outer = int(math.ceil(STEEP_GROUND_M[1] / res_m))
+    h, w = z.shape
+    for m in mounds:
+        r, c = m.peak_row, m.peak_col
+        rows, cols = _window(z.shape, r, c, reach)
+        yy, xx = np.mgrid[rows, cols]
+        near = np.hypot(yy - r, xx - c) * res_m <= STEEP_REACH_M
+        steepest = float(slope[rows, cols][near].max())
+        rows, cols = _window(z.shape, r, c, outer)
+        yy, xx = np.mgrid[rows, cols]
+        d = np.hypot(yy - r, xx - c) * res_m
+        ring = (d >= STEEP_GROUND_M[0]) & (d <= STEEP_GROUND_M[1]) & valid[rows, cols]
+        ground = 0.0
+        if ring.sum() >= 10:
+            A = np.stack([np.ones(ring.sum()), (xx[ring] - c) * res_m, (yy[ring] - r) * res_m], 1)
+            coef, *_ = np.linalg.lstsq(A, z[rows, cols][ring].astype(np.float64), rcond=None)
+            ground = float(math.hypot(coef[1], coef[2]))
+        m.flank_slope = max(0.0, steepest - ground)
 
 
 def _measure_retention(z: np.ndarray, zs: np.ndarray, res_m: float, mounds: List[Mound]) -> None:

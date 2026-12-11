@@ -236,7 +236,8 @@ def build_parser() -> argparse.ArgumentParser:
         "--rank-by-height", action="store_true",
         help="Rank mound candidates by height alone. By default a candidate that is a hump on a longer ridge "
         "(a road or rail embankment, levee or field bank, where the crest runs on past both ends of its footprint) "
-        "ranks lower; it is still reported",
+        "ranks lower, and so does a top with a face much steeper than the ground around it (a bedrock knoll, "
+        "boulder or cut edge); both are still reported",
     )
     detect.add_argument(
         "--rank-by-shape", action="store_true",
@@ -369,6 +370,7 @@ def params_from_args(args: argparse.Namespace) -> Params:
         params.mound_shape_ranking = True
     if args.rank_by_height:
         params.mound_ridge_demotion = False
+        params.mound_steep_demotion = False
     if args.no_sparse_fill:
         params.dtm_sparse_fill = False
     return params

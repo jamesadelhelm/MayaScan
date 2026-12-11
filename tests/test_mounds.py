@@ -381,3 +381,29 @@ def test_ridge_fit_gives_the_same_answer_on_any_number_of_threads():
         M.set_threads(None)
     for a, b in zip(one, four):
         assert np.array_equal(a, b, equal_nan=True)
+
+
+def test_a_steep_faced_knoll_ranks_below_a_lower_barrow_even_on_a_hillside():
+    from mayascan.mounds import rank_height
+
+    y, x = grid()
+    hill = 0.3 * x  # a 30% hillside
+    barrow = dome(y, x, 60, 100, 1.5, 9.0)
+    d = np.hypot(y - 140, x - 100)
+    knoll = 3.0 / (1 + np.exp((d - 6.0) / 0.4))  # a bedrock knob twice as high, with near-vertical sides
+    found = detect_mounds(hill + barrow + knoll + noise(0.01), 1.0)
+    (m_barrow,) = near(found, 60, 100, tol=4)
+    (m_knoll,) = near(found, 140, 100, tol=4)
+    assert m_barrow.flank_slope < 0.4 < m_knoll.flank_slope
+    assert rank_height(m_barrow) == rank_height(m_barrow, steep_demotion=False)  # the barrow is left alone
+    assert m_knoll.score_m > m_barrow.score_m and rank_height(m_knoll) < rank_height(m_barrow)
+    assert rank_height(m_knoll, False, False) == m_knoll.score_m  # --rank-by-height: height alone
+
+
+def test_steep_demotion_keeps_a_floor_for_tall_built_faces():
+    from mayascan.mounds import STEEP_DEMOTE_FLOOR, steep_demoted
+
+    assert steep_demoted(1.0, 0.3) == 1.0  # flanks like an earth mound's: left alone
+    assert 0.3 < steep_demoted(1.0, 0.6) < 1.0
+    # a 5 m tumulus with a near-vertical revetment ranks as a 1.5 m mound, still near the top of the list
+    assert steep_demoted(5.0, 1.5) == 5.0 * STEEP_DEMOTE_FLOOR == 1.5
