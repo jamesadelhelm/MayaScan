@@ -16,6 +16,8 @@ In short: on 14 US mound sites that were held out while the detector was designe
 3. Group the remaining mounds into sites.
 4. Keep sites with at least three mounds and USGS 3DEP coverage.
 
+A third split, the **fresh** sites, was added after release 0.4.0: every other mound in OpenStreetMap's tags with 3DEP coverage, in groups of any size (87 sites, 100 mounds, mostly single named mounds). See [Fresh held-out sites](#fresh-held-out-sites).
+
 OpenStreetMap is not a survey, which limits the scores in three ways:
 - About 80% of the mounds are hand-placed points, and some sit 20–30 m from the mound they mark.
 - Some mapped mounds have been plowed flat, built over or placed beside the mound. On the tuning sites, 29 of 97 mapped mounds have no summit with even 5 cm of prominence within their match radius.
@@ -51,6 +53,8 @@ The test sites have been scored eleven times:
 10. After DTM gridding began filling the empty cells that sparse ground leaves, settled on the tuning sites thinned to 1 and 0.5 points per m² ([details](#sparse-point-clouds)). Every DTM changed, so every result below was measured again in this 11th scoring, at full density and thinned to 0.5 points per m².
 
 No setting was chosen by looking at test-site results.
+
+The fresh sites have been scored once, with release 0.4.0 as it was tagged, before anyone looked at them ([details](#fresh-held-out-sites)). They are held out like the test sites.
 
 ### Results
 
@@ -117,6 +121,21 @@ On mapped mounds the dome fit changes little: most were mapped on level ground, 
 | Marietta Earthworks, Washington County OH | test | 2 | 2 | 0 | 2 (14) |
 | Effigy Mounds NM (north), Allamakee County IA | tune | 3 | 2 | 0 | 2 (8) |
 | Etowah Mounds, Bartow County GA | test | 3 | 3 | 0 | 3 (14) |
+
+### Fresh held-out sites
+
+The test sites have been scored eleven times, so a little of the detector's design may fit them by accident. After release 0.4.0 the benchmark gained a third split that nothing had been tuned or checked on. [`build_us_mounds_truth.py --add-to`](../benchmarks/build_us_mounds_truth.py) took every mound in the same OpenStreetMap query that was not already in the benchmark, grouped them as before but kept groups of any size, and kept those with 3DEP coverage: 87 sites, 100 mounds. Site names were assigned automatically, and nothing about these sites was looked at before this scoring. One site has no ground points in 3DEP, and two mounds lie on nodata or within 30 m of the box edge, which leaves 86 sites and 97 mounds.
+
+Most of these are single named mounds (Grave Creek, Miamisburg, Seip, Criel, Nanih Waiya, Emerald, Man Mound), so they are larger and better known on average than the mounds in groups. The boxes are small (14.9 km² in all), so the budgets are a few candidates per site.
+
+| Detector (release 0.4.0) | Top 10 / km² | Top 25 / km² | Top 50 / km² | Default output | 95% CI at 25 / km² |
+|---|---|---|---|---|---|
+| prominence (default) | 64/97 = 66% (chance 3%) | 71/97 = 73% (chance 6%) | 76/97 = 78% (chance 10%) | 75/97 = 77% (chance 10%), 723 candidates | 64%–83% |
+| lrm | 8/97 = 8% (chance 2%) | 11/97 = 11% (chance 3%) | 13/97 = 13% (chance 3%) | 13/97 = 13% (chance 3%), 221 candidates | 5%–18% |
+
+With the footprint rule, the top 10 / 25 / 50 candidates per km² find 70 / 77 / 80% (chance 4 / 7 / 12%). Of the top candidates at 56 sites with OpenStreetMap data, 1 / 3 / 7% sit on a mapped road, railway or building, against 10–11% for random placement.
+
+These rates are close to the test sites' (41 / 64 / 71% at 10 / 25 / 50 per km², 71% at the default output), a little higher at 10 per km², as expected for larger mounds in small boxes. Of the 22 mounds the default output misses, seven are effigies or other figure mounds (Bird, Water Spirit, Bird Man, Man Mound, Rattlesnake, Panther Effigy and Cross Mound), an eighth is the Panther Intaglio, which is dug into the ground rather than heaped up, and a ninth is at a site with one panther effigy and one conical mound; one is Emerald Mound, a platform about 235 m long whose marker sits far from its summit. Effigies are the largest class of misses here as on the tuning sites.
 
 ### Where it fails
 

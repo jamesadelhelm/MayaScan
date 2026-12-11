@@ -183,6 +183,8 @@ In QGIS: *Plugins → Manage and Install Plugins → Install from ZIP*. If QGIS 
 | Default output (429 candidates, ~47 per km²) | 57/80 = 71% | 10% |
 | Original LRM detector, default output | 11/80 = 14% | 3% |
 
+**Fresh held-out sites** ([details](docs/VALIDATION.md#fresh-held-out-sites)): every other mound mapped in OpenStreetMap with 3DEP coverage (86 sites, 97 mounds, mostly single named mounds), scored once with release 0.4.0 before anyone looked at them. The top 25 candidates per km² find 71 of 97 (73%, chance 6%) and the default output 75 of 97 (77%, chance 10%). Most misses are effigy mounds.
+
 On the tuning sites the default output finds 62 of 97 (64%, chance 11%). The test sites have now been scored eleven times, each time after a change was settled on the tuning sites ([details](docs/VALIDATION.md#tuning-and-testing)). Results vary a lot by site: 13 of 15 mapped mounds at Moundville, but 4 of 11 at Casper Bluff.
 
 **Mounds on slopes** ([details](docs/VALIDATION.md#mounds-on-slopes)): few mapped mounds sit on slopes, so synthetic mounds 8–16 m across were planted into the real DTMs of the tuning sites. Share found in the default output:

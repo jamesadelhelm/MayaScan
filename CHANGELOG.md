@@ -4,6 +4,9 @@ Recall figures are from the US mound benchmark's held-out test sites at the defa
 
 ## Unreleased
 
+Benchmarks
+- A third, fresh held-out split in `us_mounds.py` (`--split fresh`): every other OSM-mapped mound with 3DEP coverage, 87 sites, mostly single mounds. Scored once with release 0.4.0: the top 25 candidates per km² find 71 of 97 mounds (chance 6%) and the default output 75 of 97 (chance 10%). `build_us_mounds_truth.py --add-to` documents how it was built.
+
 Review
 - A **Review** tab in the app goes through a run's candidates in rank order on hillshade, local relief and negative openness, and records *mound*, *not a mound* or *unsure* with a note. Verdicts are kept in the run's `candidates.gpkg` (new `verdict`, `verdict_note` and `reviewed_utc` columns), where the run's QGIS project shows them with their own symbols and offers a drop-down to set them. `python -m mayascan.review RUN` counts mounds among the top 10 / 25 / 50 / 100 candidates. Labels from the app's earlier labelling form are carried over, and that form now writes the same verdicts.
 
