@@ -419,10 +419,10 @@ The threshold and scale were chosen on the tuning sites of the US, Dutch, Scotti
 | US (97 mounds) | 39 / 59 / 67 | 41 / 59 / 67 | 41 / 59 / 67 |
 | Dutch (98 barrows) | 70 / 87 / 92 | 76 / 88 / 93 | 76 / 88 / 93 |
 | Scottish (200) | 112 / 139 / 159 | 115 / 143 / 160 | 118 / 145 / 161 |
-| Welsh (320) | 153 / 201 / 229 | 161 / 202 / 230 | WALES_T |
-| Norwegian (597) | 65 / 129 / 210 | 83 / 148 / 205 | NO_T |
+| Welsh (320) | 153 / 201 / 229 | 161 / 202 / 230 | 160 / 202 / 230 |
+| Norwegian (597) | 65 / 129 / 210 | 83 / 148 / 205 | 83 / 149 / 207 |
 
-Default outputs were unchanged (only the order changes). Planted mounds on slopes (tuning sites, top 25 per km²) lost one round mound of 277; linear mounds were unchanged.
+Default outputs were unchanged (only the order changes). Planted mounds on slopes (tuning sites, top 25 per km², with or without the floor) lost one round mound of 277; linear mounds were unchanged.
 
 **The floor.** The test sites were then scored with this version (US 15th, Dutch 6th, Scottish 4th and French 3rd scoring): US 31 / 50 / 56 of 80, Dutch 51 / 64 / 70 of 77, Scottish 117 / 145 / 157 of 188, all gains; but the French tumuli fell, 9 / 13 / 13 → 7 / 12 / 12 of 23 on the tuning sites and 14 / 14 / 16 → 11 / 14 / 15 of 24 on the test sites. Two were tumuli 4.3 and 5.5 m high with near-vertical built faces (flank slope 1.45 and 0.90), each the top candidate at its site, pushed to 34th and 11th. A tall monument with a revetment or a restored stone face is real and should stay near the top, so the demotion was given a floor of 30% of the height (the harness on the tuning sites: as good or better than without it at every budget, 478 / 643 / 758 against 476 / 640 / 755 of 1,312 over the five benchmarks). The scorings below are with the floor (US 16th, Dutch 7th, Scottish 5th, Welsh 3rd, Norwegian 2nd and French 4th scoring); the unfloored Welsh and Norwegian test runs were stopped part-way, with no totals read.
 
