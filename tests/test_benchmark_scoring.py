@@ -108,3 +108,38 @@ def test_only_single_barrow_monuments_are_in_the_answer_key():
     assert nl.ONE_BARROW.match("Grafheuvel met 10 meterzone")
     assert not nl.ONE_BARROW.match("Terrein waarin 3 grafheuvels")
     assert not nl.ONE_BARROW.match("Grafheuvels en urnenveld")
+
+
+def test_ordnance_survey_tile_names_give_their_extent():
+    import scot_cairns as sc
+
+    assert sc.grid_box("NS17SE_50CM_DTM_PHASE3.tif") == (215000, 670000, 220000, 675000)
+    assert sc.grid_box("HY20_1M_DTM_PHASE1.tif") == (320000, 1000000, 330000, 1010000)
+    assert sc.grid_box("NG2004_50cm_DTM_ScotlandNationalLiDAR.tif") == (120000, 804000, 121000, 805000)
+    assert sc.grid_box("readme.tif") is None
+
+
+def test_scottish_key_takes_single_cairns_and_barrows_only():
+    import scot_cairns as sc
+
+    for title in ("Glack, cairn 245m WNW of", "Hillhead,long cairn 320m SW of Upper Craighill",
+                  "Skelpick Lodge,chambered cairn 400m ENE of", "Carnoch, kerb-cairn 210m ENE of", "Kinalty,barrow 800m ESE of"):
+        assert sc.is_one_mound(title), title
+    for title in ("Black Hill,fort & cairn", "Birkhill, cairns 650m ESE of", "Isle View,ring cairn 125m SW of",
+                  "Lagg, square barrow and cropmarks 250m NNW of", "Bogton, cairn, field system and trackway 250m NE of",
+                  "Gallow Hill,cairns SW,S and SE of", "Winding Cairn", "Fordel, barrow & ring-ditches 550m WSW of"):
+        assert not sc.is_one_mound(title), title
+
+
+def test_dbf_reader_reads_text_and_number_fields():
+    import struct
+
+    import scot_cairns as sc
+
+    fields = [(b"DES_REF", b"C", 8), (b"X", b"N", 10)]
+    header_len, record_len = 32 + 32 * len(fields) + 1, 1 + sum(f[2] for f in fields)
+    data = struct.pack("<B3BIHH20x", 3, 26, 12, 11, 2, header_len, record_len)
+    for name, kind, size in fields:
+        data += name.ljust(11, b"\0") + kind + b"\0" * 4 + bytes([size, 0]) + b"\0" * 14
+    data += b"\r" + b" " + b"SM5921  " + b"  344559.4" + b"*" + b"SM1     " + b"         1"
+    assert sc.read_dbf(data) == [{"DES_REF": "SM5921", "X": "344559.4"}]

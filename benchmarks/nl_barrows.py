@@ -126,7 +126,8 @@ def monument_mask(monuments: list, terrain: pipeline.Terrain) -> np.ndarray:
     return rasterize(((g, 1) for g in shapes), out_shape=(h, w), transform=t, fill=0, dtype="uint8").astype(bool)
 
 
-def group_sites(barrows: list[dict]) -> list[dict]:
+def group_sites(barrows: list[dict], prefix: str = "rm-") -> list[dict]:
+    """Barrows within LINK_M of each other form a site: its box, padded by PAD_M, alternately tune or test."""
     parent = list(range(len(barrows)))
 
     def root(i: int) -> int:
@@ -146,7 +147,7 @@ def group_sites(barrows: list[dict]) -> list[dict]:
     for n, g in enumerate(sorted(groups.values(), key=lambda g: int(g[0]["num"]))):
         xs, ys = [b["x"] for b in g], [b["y"] for b in g]
         box = (math.floor(min(xs) - PAD_M), math.floor(min(ys) - PAD_M), math.ceil(max(xs) + PAD_M), math.ceil(max(ys) + PAD_M))
-        sites.append({"id": f"rm-{g[0]['num']}", "split": ("tune", "test")[n % 2], "box": box, "barrows": g})
+        sites.append({"id": f"{prefix}{g[0]['num']}", "split": ("tune", "test")[n % 2], "box": box, "barrows": g})
     return sites
 
 
@@ -224,10 +225,10 @@ def truth_in_pixels(barrows: list[dict], terrain: pipeline.Terrain) -> list[dict
     return out
 
 
-def run_site(site: dict, names: list[str], cache: Path, monuments: list | None = None) -> dict:
+def run_site(site: dict, names: list[str], cache: Path, monuments: list | None = None, dtm: Path | None = None) -> dict:
     params = Params(terrain_views=False, html_report=False)
     with tempfile.TemporaryDirectory() as tmp:
-        terrain = pipeline._build_terrain(site_dtm(site, cache), Path(tmp), params)
+        terrain = pipeline._build_terrain(dtm or site_dtm(site, cache), Path(tmp), params)
         crs = CRS.from_user_input(terrain.profile["crs"])
         to_ll = Transformer.from_crs(crs, "EPSG:4326", always_xy=True)
         truth = truth_in_pixels(site["barrows"], terrain)
@@ -253,12 +254,12 @@ def run_site(site: dict, names: list[str], cache: Path, monuments: list | None =
     return result
 
 
-def monument_table(results: list[dict], names: list[str]) -> str:
+def monument_table(results: list[dict], names: list[str],
+                   kind: str = "monument naming a barrow, several-barrow monuments included") -> str:
     """Top candidates on a barrow monument: a lower bound on precision, against random candidates."""
     lines = [
-        f"Top candidates on a barrow monument (within {MONUMENT_PAD_M:g} m of the polygon of any monument naming a "
-        "barrow, several-barrow monuments included): a lower bound on precision, since barrows outside the register "
-        "count as misses. Random is the share of the ground such monuments cover.",
+        f"Top candidates on a monument (within {MONUMENT_PAD_M:g} m of any {kind}): a lower bound on precision, "
+        "since mounds outside the register count as misses. Random is the share of the ground such monuments cover.",
         "",
         "| Detector | Top 10 / km² | Top 25 / km² | Top 50 / km² |",
         "|---|---|---|---|",
