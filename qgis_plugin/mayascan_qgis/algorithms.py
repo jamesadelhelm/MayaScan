@@ -221,14 +221,14 @@ class FindMoundsInUsArea(_FindMounds):
         return "find_mounds_usgs_3dep"
 
     def displayName(self):
-        return tr("Find mounds in an area (USGS 3DEP, AHN, France, Scotland)")
+        return tr("Find mounds in an area (USGS 3DEP, AHN, France, Scotland, Wales)")
 
     def shortHelpString(self):
         return tr(
             "Downloads free LiDAR for the extent and finds mounds: USGS 3DEP ground points in the United States "
             "(built into a 1 m ground model), the AHN DTM in the Netherlands (CC0), IGN's LiDAR HD DTM in France "
-            "(Licence Ouverte 2.0) and the Scottish public-sector "
-            "LiDAR DTMs in Scotland (Open Government Licence v3.0, attribution required). Areas over 10 km² are processed in overlapping tiles; raise the "
+            "(Licence Ouverte 2.0) and the public-sector LiDAR DTMs in Scotland and Wales (Open Government "
+            "Licence v3.0, attribution required). Areas over 10 km² are processed in overlapping tiles; raise the "
             "limit to allow them. Downloads are cached.")
 
     def _add_input(self):

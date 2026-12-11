@@ -8,11 +8,13 @@ and runs on them as on any DTM raster:
   pieces (CC0).
 - **france**: IGN's LiDAR HD 0.5 m DTM (MNT) from the Géoplateforme's raw-data WMS, in 1 km pieces
   (Licence Ouverte 2.0). LiDAR HD covers most of mainland France and Corsica; the rest is being flown.
+- **wales**: the Welsh Government's 2020-2023 LiDAR DTM (1 m, 1 km tiles listed in DataMapWales'
+  tile catalogue, Open Government Licence v3.0).
 - **scotland**: the Scottish Remote Sensing Portal's DTMs (0.25-1 m cloud-optimised GeoTIFFs in a
   public AWS bucket, Open Government Licence v3.0), newest survey first; only the part of each tile
   inside the box is read.
 
-Downloads are cached under ``<cache>/ahn``, ``<cache>/france`` and ``<cache>/scotland``.
+Downloads are cached under ``<cache>/ahn``, ``<cache>/france``, ``<cache>/wales`` and ``<cache>/scotland``.
 """
 from __future__ import annotations
 
@@ -33,7 +35,7 @@ from mayascan.threedep import BBox
 
 LOG = logging.getLogger("maya_scan")
 USER_AGENT = {"User-Agent": "mayascan"}
-SOURCES = ("3dep", "ahn", "france", "scotland")
+SOURCES = ("3dep", "ahn", "france", "scotland", "wales")
 DOWNLOAD_THREADS = 4  # pieces fetched at once: faster, and still light on the public services
 
 AHN_WCS = "https://service.pdok.nl/rws/ahn/wcs/v1_0"
@@ -60,6 +62,13 @@ SCOTLAND_SURVEYS = (
     "lidar/orkney-islands-council-23/", "lidar/phase-2/", "lidar/phase-1/", "lidar/hes/",
 )
 _SCOTLAND_LONLAT = (-8.7, 54.6, -0.7, 60.9)
+
+WALES_WFS = "https://datamap.gov.wales/geoserver/ows"
+WALES_LAYER = "geonode:welsh_government_lidar_tile_catalogue_2020_2023"
+WALES_EPSG = 27700
+WALES_LICENCE = ("Welsh Government LiDAR 2020-2023 (DataMapWales), "
+                 "contains public sector information licensed under the Open Government Licence v3.0")
+_WALES_LONLAT = (-5.6, 51.3, -2.6, 53.5)
 _GRID_LETTERS = "ABCDEFGHJKLMNOPQRSTUVWXYZ"
 _GDAL_ENV = dict(GDAL_DISABLE_READDIR_ON_OPEN="EMPTY_DIR", GDAL_HTTP_USERAGENT=USER_AGENT["User-Agent"],
                  GDAL_HTTP_MAX_RETRY="4", GDAL_HTTP_RETRY_DELAY="10", CPL_VSIL_CURL_ALLOWED_EXTENSIONS=".tif")
@@ -83,11 +92,13 @@ def _inside(bbox: BBox, lonlat: Rect) -> bool:
 
 
 def detect_source(bbox: BBox) -> str:
-    """The source for a box: ahn in the Netherlands, scotland in Scotland, france in France, 3dep elsewhere."""
+    """The source for a box: ahn in the Netherlands, scotland in Scotland, wales in Wales, france in France, 3dep elsewhere."""
     if _inside(bbox, _NL_LONLAT):
         return "ahn"
     if _inside(bbox, _SCOTLAND_LONLAT):
         return "scotland"
+    if _inside(bbox, _WALES_LONLAT):
+        return "wales"
     if _inside(bbox, _FRANCE_LONLAT):
         return "france"
     return "3dep"
@@ -356,6 +367,67 @@ def fetch_scotland(bbox: BBox, cache_dir: Path) -> Fetched:
     return Fetched(files, SCOTLAND_EPSG, rect, meta)
 
 
+# --- Wales ---------------------------------------------------------------------------------------
+
+def wales_tiles(cache_dir: Path, max_age_s: float = 30 * 86400) -> List[Dict[str, Any]]:
+    """Every 1 km DTM tile in the Welsh Government's LiDAR catalogue: its square, link and year."""
+    path = cache_dir / "wales" / "dtm_tiles.json"
+    if not path.exists() or time.time() - path.stat().st_mtime > max_age_s:
+        tiles: List[Dict[str, Any]] = []
+        page = 10000
+        while True:
+            query = urllib.parse.urlencode({
+                "service": "WFS", "version": "2.0.0", "request": "GetFeature", "typeNames": WALES_LAYER,
+                "propertyName": "british_gr,dtm_link,year", "sortBy": "british_gr", "count": page,
+                "startIndex": len(tiles), "outputFormat": "application/json"})
+            feats = json.loads(_get(f"{WALES_WFS}?{query}"))["features"]
+            for f in feats:
+                props = f["properties"]
+                box = grid_box(f"{props.get('british_gr') or ''}_")
+                link = props.get("dtm_link") or ""
+                tiles.append({"square": props.get("british_gr"), "box": list(box) if box else None,
+                              "url": link if link.startswith("http") else "https://" + link,
+                              "year": int(props.get("year") or 0)})
+            if len(feats) < page:
+                break
+        tiles = [t for t in tiles if t["box"] and t["url"].lower().endswith(".tif")]
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(tiles), encoding="utf-8")
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def fetch_wales(bbox: BBox, cache_dir: Path) -> Fetched:
+    """The Welsh 1 km DTM tiles covering the box, the newest where a square was flown twice (cached)."""
+    rect = projected_rect(bbox, WALES_EPSG)
+    newest: Dict[str, Dict[str, Any]] = {}
+    for t in wales_tiles(cache_dir):
+        b = t["box"]
+        if b[0] < rect[2] and rect[0] < b[2] and b[1] < rect[3] and rect[1] < b[3]:
+            if t["square"] not in newest or t["year"] > newest[t["square"]]["year"]:
+                newest[t["square"]] = t
+    folder = cache_dir / "wales" / "dtm"
+    folder.mkdir(parents=True, exist_ok=True)
+
+    def one(t: Dict[str, Any]) -> Optional[Path]:
+        path = folder / t["url"].rsplit("/", 1)[1]
+        if not path.exists():
+            LOG.info("Downloading %s", path.name)
+            data = _get(t["url"])
+            if data[:4] not in (b"II*\x00", b"MM\x00*"):
+                raise RuntimeError(f"Welsh LiDAR tile {t['square']} is not a GeoTIFF: {data[:200]!r}")
+            part = path.with_suffix(".part")
+            part.write_bytes(data)
+            part.rename(path)
+        return path if _has_data(path) else None
+
+    files = [f for f in _in_parallel(one, sorted(newest.values(), key=lambda t: t["square"])) if f is not None]
+    if not files:
+        raise RuntimeError(f"The Welsh Government LiDAR has no DTM in {bbox.as_text()}: it covers Wales only.")
+    meta = {"source": "wales", "catalogue": f"{WALES_WFS} {WALES_LAYER}", "tiles": sorted(newest),
+            "bbox": bbox.as_text(), "licence": WALES_LICENCE}
+    return Fetched(files, WALES_EPSG, rect, meta)
+
+
 def fetch(source: str, bbox: BBox, cache_dir: Path) -> Fetched:
     if source == "ahn":
         return fetch_ahn(bbox, cache_dir)
@@ -363,6 +435,8 @@ def fetch(source: str, bbox: BBox, cache_dir: Path) -> Fetched:
         return fetch_france(bbox, cache_dir)
     if source == "scotland":
         return fetch_scotland(bbox, cache_dir)
+    if source == "wales":
+        return fetch_wales(bbox, cache_dir)
     raise ValueError(f"No DTM download for source {source!r}")
 
 

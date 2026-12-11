@@ -210,3 +210,39 @@ def test_pieces_are_fetched_concurrently_and_returned_in_grid_order(tmp_path, mo
     corners = [tuple(int(v) for v in f.stem.split("_")[-2:]) for f in got.files]
     assert len(corners) >= 4 and corners == sorted(corners)
     assert 1 < peak[0] <= dtm_sources.DOWNLOAD_THREADS
+
+
+def test_wales_is_chosen_in_wales_and_the_newest_tile_of_a_square_is_used(tmp_path, monkeypatch):
+    brecon = BBox(-3.420, 51.860, -3.405, 51.870)
+    assert dtm_sources.detect_source(brecon) == "wales"
+    rect = dtm_sources.projected_rect(brecon, 27700)
+    squares = {"SO0218": (302000, 218000), "SO0219": (302000, 219000), "SO0318": (303000, 218000),
+               "SO0319": (303000, 219000), "SO0220": (302000, 220000), "SO0320": (303000, 220000)}
+    feats = [{"properties": {"british_gr": sq, "year": "2021",
+                             "dtm_link": f"blob.example/dtm/wg_{sq}_2021dtm.tif"}} for sq in squares]
+    feats.append({"properties": {"british_gr": "SO0218", "year": "2022", "dtm_link": "blob.example/dtm/wg_SO0218_2022dtm.tif"}})
+    calls = []
+
+    def get(url, *a, **k):
+        calls.append(url)
+        if "GetFeature" in url:
+            return json.dumps({"features": feats}).encode()
+        sq = url.rsplit("/", 1)[1].split("_")[1]
+        x0, y0 = squares[sq]
+        z = np.full((100, 100), 250.0, "float32")
+        with rasterio.MemoryFile() as mem:
+            with mem.open(driver="GTiff", width=100, height=100, count=1, dtype="float32", crs="EPSG:27700",
+                          transform=from_origin(x0, y0 + 1000, 10, 10), nodata=-9999.0) as dst:
+                dst.write(z, 1)
+            return mem.read()
+
+    monkeypatch.setattr(dtm_sources, "_get", get)
+    got = dtm_sources.fetch_wales(brecon, tmp_path)
+    names = sorted(f.name for f in got.files)
+    assert "wg_SO0218_2022dtm.tif" in names and "wg_SO0218_2021dtm.tif" not in names
+    reaching = {sq for sq, (x, y) in squares.items() if x < rect[2] and rect[0] < x + 1000 and y < rect[3] and rect[1] < y + 1000}
+    assert len(names) == len(reaching) and got.epsg == 27700 and "Open Government Licence" in got.metadata["licence"]
+    assert all(u.startswith("https://") for u in calls)
+    before = len(calls)
+    dtm_sources.fetch_wales(brecon, tmp_path)
+    assert len(calls) == before  # catalogue and tiles come from the cache
