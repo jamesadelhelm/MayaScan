@@ -227,6 +227,27 @@ On the planted mounds of the tuning sites (top 25 per km², all slope classes) t
 
 At 10 candidates per km² it finds two more mapped mounds and puts fewer candidates on roads at every budget. Two test sites changed at 25 per km²: Moundville gains Mound S, and Casper Bluff loses one point-marked mound on its narrow bluff crest, where the crest runs on through the mound (through_ridge 0.61). That is the expected cost, as with the planted linear mounds on slopes: a mound built on a ridge crest, or part of a long mound, can look like a hump on a ridge. Candidates are only reordered, never dropped; `--rank-by-height` restores the previous order. `through_ridge` is exported for every candidate, and the app's map flags values over 0.5.
 
+## Dutch barrows
+
+`benchmarks/nl_barrows.py` checks the detector in another country, on other LiDAR, against an official register instead of OpenStreetMap.
+
+- **Answer key:** every national archaeological monument (rijksmonument) whose register description is a single barrow ("Terrein waarin een grafheuvel", "Grafheuvel met 10 meterzone"), read from the Cultural Heritage Agency's open linked data (CC0): 175 barrows. A monument's polygon is the protected ground, usually the barrow and a zone around it (median 1,060 m²), so each barrow is scored at the polygon's centre with the rule for mapped outlines: found if a candidate lies within the polygon's equivalent radius plus 10 m. Monuments with several barrows ("Terrein waarin 3 grafheuvels") are not scored, because the register does not place each barrow.
+- **Sites:** the barrows grouped as the US sites are (within 800 m of each other), each group's box padded by 200 m, alternately assigned to tuning and test: 110 sites.
+- **Terrain:** AHN's 0.5 m DTM from PDOK (CC0), averaged to 1 m by MayaScan's raster input. AHN grids ground points without interpolating them, so it is close to the DTM MayaScan builds from points.
+- Budgets, chance and the footprint rule are the US benchmark's.
+
+Protected barrows are mostly on heath and in woodland and many were restored, so they are better preserved on average than barrows in farmland, and they are 0.5–2 m high on flat sandy ground: the case the detector handles best. Barrows that are not national monuments are not in the key, so real barrows count as false positives, and precision is not measured.
+
+Release 0.4.0, as tagged, scored once on both halves before any change was made for them:
+
+| Dutch barrows (release 0.4.0) | Top 10 / km² | Top 25 / km² | Top 50 / km² | Default output |
+|---|---|---|---|---|
+| Tuning sites (55 sites, 97 barrows, 20.5 km²) | 59/97 = 61% (chance 4%) | 84/97 = 87% (chance 8%) | 87/97 = 90% (chance 14%) | 91/97 = 94% (chance 19%), 1,473 candidates |
+| Test sites (55 sites, 76 barrows, 13.5 km²) | 47/76 = 62% (chance 3%) | 58/76 = 76% (chance 6%) | 69/76 = 91% (chance 11%) | 72/76 = 95% (chance 17%), 1,164 candidates |
+| Original LRM detector, test sites | 36/76 = 47% (chance 2%) | 47/76 = 62% (chance 5%) | 51/76 = 67% (chance 6%) | 53/76 = 70% (chance 7%), 452 candidates |
+
+The footprint rule gives the same counts. Recall is higher than on the US sites, where many mapped mounds are plowed down or marked off their summits. The default output is dense here (72–86 candidates per km², against about 47 on the US test sites): heath and dune ground carries many low natural knolls, so in such terrain the ranked list matters more than the default cut. The test sites have been scored once with 0.4.0 (two sites first failed to download and were fetched in pieces; both are tuning sites).
+
 ## Mounds on slopes
 
 Prominence is measured against the saddle on the uphill side, so it shrinks on slopes: a 1 m mound 10 m across keeps 0.65 m on a 2% grade and 0.3 m on 6%, and on steeper ground a small mound is not a summit at all. The dome fit was added for these mounds (see [METHODS.md](METHODS.md)). Few mapped mounds sit on slopes, so the US benchmark cannot measure it. `benchmarks/slope_mounds.py` does instead:

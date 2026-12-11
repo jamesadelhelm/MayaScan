@@ -187,6 +187,8 @@ In QGIS: *Plugins → Manage and Install Plugins → Install from ZIP*. If QGIS 
 
 On the tuning sites the default output finds 62 of 97 (64%, chance 11%). The test sites have now been scored eleven times, each time after a change was settled on the tuning sites ([details](docs/VALIDATION.md#tuning-and-testing)). Results vary a lot by site: 13 of 15 mapped mounds at Moundville, but 4 of 11 at Casper Bluff.
 
+**Dutch barrows** ([details](docs/VALIDATION.md#dutch-barrows)): a second, independent check in another country, on other LiDAR (AHN), against the national register of protected monuments instead of OpenStreetMap. On the held-out half (55 sites, 76 single-barrow monuments), release 0.4.0 finds 58 (76%, chance 6%) in its top 25 candidates per km² and 72 (95%, chance 17%) in its default output, which is dense on heath and dune ground (about 86 candidates per km²).
+
 **Mounds on slopes** ([details](docs/VALIDATION.md#mounds-on-slopes)): few mapped mounds sit on slopes, so synthetic mounds 8–16 m across were planted into the real DTMs of the tuning sites. Share found in the default output:
 
 | Slope | 0–3% | 3–7% | 7–12% | 12–20% | 20–35% |
