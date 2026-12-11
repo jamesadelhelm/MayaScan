@@ -294,7 +294,7 @@ def _find_mounds_by_lrm(
 
 def _candidate_from_mound(
     m: Mound, cand_id: int, density: np.ndarray, terrain: Terrain, to_lonlat: Transformer, shape_ranking: bool = False,
-    ridge_demotion: bool = True,
+    ridge_demotion: bool = True, points: Optional[np.ndarray] = None,
 ) -> Candidate:
     res = float(terrain.res_m)
     regularity = m.regularity(res)
@@ -339,7 +339,22 @@ def _candidate_from_mound(
         through_ridge=m.through_ridge,
         linear_m=m.linear_m if m.source == "linear" else None,
         crest_length_m=m.crest_length_m if m.source == "linear" else None,
+        point_density=None if points is None else round(float(points[m.peak_row, m.peak_col]), 2),
     )
+
+
+POINT_DENSITY_TIF = "point_density.tif"  # points per m² around each cell, written when the DTM is built from points
+
+
+def _read_point_density(path: Path, shape: Tuple[int, ...]) -> Optional[np.ndarray]:
+    """The run's point density raster, if it was written for this grid."""
+    if not path.exists():
+        return None
+    import rasterio
+
+    with rasterio.open(path) as src:
+        a = src.read(1)
+    return a if a.shape == shape else None
 
 
 def _find_mounds_by_prominence(
@@ -368,9 +383,10 @@ def _find_mounds_by_prominence(
     density = build_density_from_regions(
         footprints, list(range(1, len(mounds) + 1)), terrain.profile, params, out_dir / "mound_density.tif"
     )
+    points = _read_point_density(out_dir / POINT_DENSITY_TIF, terrain.dtm.shape)
     candidates = [
         _candidate_from_mound(m, i, density, terrain, to_lonlat, bool(params.mound_shape_ranking),
-                              bool(params.mound_ridge_demotion))
+                              bool(params.mound_ridge_demotion), points)
         for i, m in enumerate(mounds, start=1)
     ]
     candidates.sort(key=lambda c: -c.score)  # stable: equal scores keep relief order
@@ -600,6 +616,7 @@ def run_pipeline(
                 smrf_threshold=params.smrf_threshold,
                 smrf_window=params.smrf_window,
                 sparse_fill=params.dtm_sparse_fill,
+                density_tif=out_dir / POINT_DENSITY_TIF,
             )
     if converted is not None:
         converted.unlink(missing_ok=True)

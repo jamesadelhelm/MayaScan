@@ -46,6 +46,7 @@ from mayascan.log import LOG, configure_runtime_cache_dirs, setup_logging
 from mayascan.mounds import set_threads
 from mayascan.params import Params
 from mayascan.pipeline import (
+    POINT_DENSITY_TIF,
     InputError,
     _build_terrain,
     _cluster_mounds,
@@ -332,7 +333,7 @@ def _process_tile(
             laz_path=laz, out_dtm_tif=dtm_path, tmp_dir=tile_dir / "_tmp", resolution_m=params.dtm_resolution_m,
             try_smrf=try_smrf, smrf_scalar=params.smrf_scalar, smrf_slope=params.smrf_slope,
             smrf_threshold=params.smrf_threshold, smrf_window=params.smrf_window, bounds=tile.extent,
-            sparse_fill=params.dtm_sparse_fill,
+            sparse_fill=params.dtm_sparse_fill, density_tif=tile_dir / POINT_DENSITY_TIF,
         )
         if tile_dir.resolve() in laz.resolve().parents:  # a crop made for this tile, not a cached download
             laz.unlink(missing_ok=True)
@@ -542,7 +543,10 @@ def _survey_tiles(
         raise RuntimeError(f"No tile of {label} had usable points.")
 
     crs = plan.crs
-    for name in ("dtm", "lrm", "mound_density"):
+    names = ["dtm", "lrm", "mound_density"]
+    if (out_dir / "tiles" / done[0]["tile"] / POINT_DENSITY_TIF).exists():  # point clouds, not DTM rasters
+        names.append(Path(POINT_DENSITY_TIF).stem)
+    for name in names:
         write_vrt(out_dir / f"{name}.vrt", plan, [(out_dir / "tiles" / t.name / f"{name}.tif", t) for t in plan.tiles], crs.to_wkt())
     first_views = out_dir / "tiles" / done[0]["tile"] / "views"
     for view in sorted(first_views.glob("*.tif")) if first_views.exists() else []:

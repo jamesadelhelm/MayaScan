@@ -115,3 +115,13 @@ def test_classified_points_grid_their_ground_class_and_unclassified_all_but_nois
     assert "--try-smrf" in capsys.readouterr().err
     monkeypatch.setattr(P, "point_classes", lambda path: None)
     assert P._ground_stages(Path("odd.laz")) == noise
+
+
+def test_point_density_is_points_per_square_metre():
+    from mayascan.pointcloud import SPARSE_RADIUS_CELLS, point_density
+
+    # Two points per m²: the count within the wide radius of a 1 m cell is 2·π·r².
+    count = np.full((40, 40), 2 * np.pi * SPARSE_RADIUS_CELLS ** 2, np.float32)
+    assert np.allclose(point_density(count, 1.0)[10:30, 10:30], 2.0, atol=1e-3)
+    # At 2 m cells the same points give four times the count per cell, and the same density.
+    assert np.allclose(point_density(count * 4, 2.0)[10:30, 10:30], 2.0, atol=1e-3)

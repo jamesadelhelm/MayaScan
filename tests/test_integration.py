@@ -203,8 +203,13 @@ def test_sample_tile_writes_all_outputs(tmp_path):
     for name in (
         "dtm.tif", "lrm.tif", "tpi.tif", "mound_density.tif", "candidates.csv", "candidates.geojson",
         "candidate_regions.geojson", "candidates.kml", "report.html", "report.md", "run_params.json",
+        "point_density.tif",
     ):
         assert (out / name).stat().st_size > 0, name
+    import csv
+
+    rows = list(csv.DictReader((out / "candidates.csv").open()))
+    assert rows and all(1.0 < float(r["point_density"]) < 10.0 for r in rows)  # the sample has about 3 ground points per m²
     params = json.loads((out / "run_params.json").read_text())
     assert params["suspected_height_normalized"] is False
     assert params["candidate_accounting"]["kept_candidates"] > 0

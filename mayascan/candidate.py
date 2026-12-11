@@ -52,4 +52,5 @@ class Candidate:
     through_ridge: Optional[float] = None  # a ridge running on through the footprint (roads, levees), / own relief
     linear_m: Optional[float] = None  # linear candidates (detected_by "linear"): fitted ridge height above the ground
     crest_length_m: Optional[float] = None  # ...and the length of its crest
+    point_density: Optional[float] = None  # points per m² gridded around the peak (DTMs built from points); thin data is less certain
 

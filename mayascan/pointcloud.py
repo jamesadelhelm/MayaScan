@@ -220,6 +220,7 @@ def build_dtm_from_laz(
     smrf_window: float = 16.0,
     bounds: Optional[Tuple[float, float, float, float]] = None,
     sparse_fill: bool = True,
+    density_tif: Optional[Path] = None,
 ) -> None:
     """
     Robust PDAL approach:
@@ -233,6 +234,8 @@ def build_dtm_from_laz(
     whatever the exact coordinates of its outermost points.
     With ``sparse_fill``, empty cells where the ground is sparse take the lowest
     point within a wider radius (see fill_sparse_cells).
+    ``density_tif`` (with ``sparse_fill``) receives the points per m² around each
+    cell, so a reviewer can see where the data is thin.
     """
     if not laz_path.exists():
         raise FileNotFoundError(
@@ -342,20 +345,33 @@ def build_dtm_from_laz(
     if not out_dtm_tif.exists():
         raise RuntimeError(f"DTM did not get written (expected {out_dtm_tif})")
     if sparse_fill:
-        _fill_sparse_dtm(out_dtm_tif, wide_tif, resolution_m)
+        _fill_sparse_dtm(out_dtm_tif, wide_tif, resolution_m, density_tif)
 
 
-def _fill_sparse_dtm(dtm_tif: Path, wide_tif: Path, resolution_m: float) -> None:
-    """Apply fill_sparse_cells to a written DTM; the file is rewritten only if a cell is filled."""
+def point_density(wide_count: np.ndarray, res_m: float) -> np.ndarray:
+    """Points per m² around each cell (smoothed over SPARSE_SIGMA_M), from the counts within SPARSE_RADIUS_CELLS."""
+    from scipy import ndimage as ndi
+
+    per_m2 = np.nan_to_num(wide_count.astype(np.float64), nan=0.0) / (np.pi * (SPARSE_RADIUS_CELLS * res_m) ** 2)
+    return ndi.gaussian_filter(per_m2, SPARSE_SIGMA_M / res_m).astype(np.float32)
+
+
+def _fill_sparse_dtm(dtm_tif: Path, wide_tif: Path, resolution_m: float, density_tif: Optional[Path] = None) -> None:
+    """Apply fill_sparse_cells to a written DTM; the file is rewritten only if a cell is filled.
+    With ``density_tif``, also write the points per m² around each cell there."""
     import rasterio
 
     with rasterio.open(dtm_tif) as src, rasterio.open(wide_tif) as wide:
         nodata = src.nodata
+        profile = src.profile
         dtm = src.read(1).astype(np.float32)
         dtm[dtm == nodata] = np.nan
         wide_min, wide_count = wide.read(1).astype(np.float32), wide.read(2).astype(np.float32)
         wide_min[wide_min == wide.nodata] = np.nan
         wide_count[wide_count == wide.nodata] = 0
+    if density_tif is not None:
+        with rasterio.open(density_tif, "w", **{**profile, "nodata": None}) as dst:
+            dst.write(point_density(wide_count, resolution_m), 1)
     filled = fill_sparse_cells(dtm, wide_min, wide_count, resolution_m)
     wide_tif.unlink(missing_ok=True)
     if not filled:
