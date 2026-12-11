@@ -4,6 +4,10 @@ Recall figures are from the US mound benchmark's held-out test sites at the defa
 
 ## Unreleased
 
+QGIS
+- Each run's QGIS project has a hidden *Ground points per m²* layer that shows where the DTM rests on thin data (red under about 1 point per m², clear from 2).
+- The plugin's point-cloud tool can classify ground with SMRF, for files without a ground class.
+
 ## 0.4.0 (2026-12-10)
 
 Project
