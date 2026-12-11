@@ -109,9 +109,11 @@ def render_sidebar() -> SimpleNamespace:
             ),
         )
         try_smrf = st.checkbox(
-            "Ground classification (SMRF)",
-            value=True,
-            help="Attempts to classify ground points before building the terrain model (DTM). Can help in vegetation-heavy areas.",
+            "Reclassify ground (SMRF)",
+            value=False,
+            help="Classify ground points with PDAL's SMRF before building the terrain model (DTM). Only needed for files "
+            "without a ground class: a classified file is gridded from its own ground points (class 2), which did better "
+            "than SMRF on the benchmark. A file with no classification is gridded from the lowest of all its points.",
         )
         if try_smrf:
             with st.expander("SMRF tuning (advanced)", expanded=False):

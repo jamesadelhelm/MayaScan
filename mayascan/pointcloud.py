@@ -132,6 +132,50 @@ def snapped_bounds(laz_path: Path, resolution_m: float) -> Optional[Tuple[float,
             (math.floor(x1 / r) + 2) * r, (math.floor(y1 / r) + 2) * r)
 
 
+NOISE_CLASSES = (7, 18)  # ASPRS low and high noise
+
+
+def _drop_noise() -> List[Dict[str, Any]]:
+    """PDAL stages that remove noise points. One negated range per stage: ranges of the
+    same dimension within one filters.range are ORed, so "not 7 or not 18" would keep all."""
+    return [{"type": "filters.range", "limits": f"Classification![{c}:{c}]"} for c in NOISE_CLASSES]
+
+
+def point_classes(laz_path: Path) -> Optional[List[int]]:
+    """The classification codes present in a point cloud (reads every point), or None if unknown."""
+    try:
+        out = subprocess.run(
+            ["pdal", "info", "--stats", "--dimensions", "Classification", "--enumerate", "Classification", str(laz_path)],
+            capture_output=True, text=True, check=True,
+        ).stdout
+        values = json.loads(out)["stats"]["statistic"][0]["values"]
+        return sorted(int(v) for v in values)
+    except (subprocess.CalledProcessError, OSError, ValueError, KeyError, IndexError, TypeError):
+        return None
+
+
+def _ground_stages(laz_path: Path) -> List[Dict[str, Any]]:
+    """Which points to grid when SMRF is not run.
+
+    A classified file (any class other than 0 "never classified" and 1 "unclassified")
+    gives its ground class (2) only: the minimum of all points would keep roofs, and low
+    vegetation wherever the canopy hides the ground. A file that was never classified
+    gives every point except noise, with a warning to try SMRF.
+    """
+    classes = point_classes(laz_path)
+    if classes is None:
+        LOG.warning("Could not read the point classes of %s; gridding all points except noise.", laz_path.name)
+        return _drop_noise()
+    if any(c not in (0, 1) for c in classes):
+        LOG.info("Point classes %s: gridding the ground class (2) only", classes)
+        return [{"type": "filters.range", "limits": "Classification[2:2]"}]
+    msg = (f"{laz_path.name} has no ground classification (classes {classes}); gridding the lowest of all points. "
+           "In vegetated or built-up areas use --try-smrf to classify ground first.")
+    LOG.warning(msg)
+    print(f"WARNING: {msg}", file=sys.stderr)
+    return _drop_noise()
+
+
 # Sparse ground (old LiDAR near one point per m², or ground under dense canopy) leaves cells
 # with no point within √2 cells. Unfilled, they chain into networks that cut the data into
 # pieces and keep summits out. Such cells take the lowest point within SPARSE_RADIUS_CELLS
@@ -210,9 +254,12 @@ def build_dtm_from_laz(
         smrf_json = {
             "pipeline": [
                 {"type": "readers.las", "filename": str(in_path)},
+                *_drop_noise(),
+                # Some datasets (several 3DEP projects) store return number 0 for some points, which SMRF refuses.
+                {"type": "filters.assign", "value": ["ReturnNumber = 1 WHERE ReturnNumber < 1",
+                                                     "NumberOfReturns = 1 WHERE NumberOfReturns < 1"]},
                 {
                     "type": "filters.smrf",
-                    "ignore": "Classification[7:7]",
                     "scalar": float(smrf_scalar),
                     "slope": float(smrf_slope),
                     "threshold": float(smrf_threshold),
@@ -230,6 +277,8 @@ def build_dtm_from_laz(
     pipeline: List[Dict[str, Any]] = [{"type": "readers.las", "filename": str(in_path)}]
     if try_smrf:
         pipeline.append({"type": "filters.range", "limits": "Classification[2:2]"})
+    else:
+        pipeline.extend(_ground_stages(in_path))
 
     grid_bounds = (
         {}

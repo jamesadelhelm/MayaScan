@@ -153,6 +153,30 @@ def test_sparse_ground_gives_a_dtm_without_gaps(tmp_path):
     assert not (tmp_path / "tmp" / "dtm_wide.tif").exists()
 
 
+def test_a_classified_file_is_gridded_from_its_ground_class(tmp_path):
+    """Roof points (class 6) with no ground under them must not become a 10 m block in the DTM."""
+    import numpy as np
+    import rasterio
+
+    from mayascan.pointcloud import build_dtm_from_laz
+
+    roofed = tmp_path / "roofed.laz"
+    spec = tmp_path / "roof.json"
+    block = "X > 647800 && X < 647840 && Y > 4772700 && Y < 4772740"
+    spec.write_text(json.dumps({"pipeline": [
+        str(REPO / "data" / "lidar" / "sample.laz"),
+        {"type": "filters.assign", "value": [f"Classification = 6 WHERE {block}", "Z = Z + 10 WHERE Classification == 6"]},
+        str(roofed)]}))
+    subprocess.run(["pdal", "pipeline", str(spec)], check=True, capture_output=True)
+    build_dtm_from_laz(roofed, tmp_path / "dtm.tif", tmp_path / "tmp", resolution_m=1.0, try_smrf=False)
+    with rasterio.open(tmp_path / "dtm.tif") as src:
+        dtm = src.read(1, masked=True)
+        rows, cols = rasterio.transform.rowcol(src.transform, [647810, 647830], [4772730, 4772710])
+    inside = dtm[min(rows):max(rows) + 1, min(cols):max(cols) + 1]
+    assert inside.mask.all()  # no ground there: a void, not a roof
+    assert np.isfinite(dtm.compressed()).all() and dtm.count() > 0.8 * dtm.size
+
+
 def test_a_survey_gives_exactly_the_candidates_of_one_run(tmp_path):
     import csv
 

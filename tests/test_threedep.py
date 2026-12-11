@@ -89,7 +89,9 @@ def test_ept_pipeline_streams_ground_points_into_utm(tmp_path):
     assert stages[1]["limits"] == "Classification[2:2]"
     assert stages[-1]["a_srs"] == "EPSG:32615"
     all_classes = ept_pipeline(EFFIGY, ds, tmp_path / "out.laz", 32615, ground_only=False)["pipeline"]
-    assert "Classification![7:7]" in all_classes[1]["limits"]
+    noise = [st["limits"] for st in all_classes if st["type"] == "filters.range"]
+    # One negated range per stage: in one filters.range, "![7:7],![18:18]" is ORed and keeps every point.
+    assert noise == ["Classification![7:7]", "Classification![18:18]"]
 
 
 def test_download_name_is_stable_and_filesystem_safe():

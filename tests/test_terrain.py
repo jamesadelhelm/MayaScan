@@ -1,3 +1,5 @@
+from pathlib import Path
+
 import numpy as np
 import pytest
 
@@ -96,3 +98,20 @@ def test_sparse_ground_gaps_are_filled_but_voids_in_dense_ground_are_not():
     count = np.where(void, 0.0, 3 * per_cell).astype(np.float32)
     assert fill_sparse_cells(building, wide_min, count, 1.0) == 0
     assert np.isnan(building[void]).all()
+
+
+def test_classified_points_grid_their_ground_class_and_unclassified_all_but_noise(monkeypatch, capsys):
+    from mayascan import pointcloud as P
+
+    monkeypatch.setattr(P, "point_classes", lambda path: [1, 2, 5, 6, 7, 18])
+    assert P._ground_stages(Path("vendor.laz")) == [{"type": "filters.range", "limits": "Classification[2:2]"}]
+    monkeypatch.setattr(P, "point_classes", lambda path: [9])  # a classified tile of open water: no ground, no DTM
+    assert P._ground_stages(Path("lake.laz")) == [{"type": "filters.range", "limits": "Classification[2:2]"}]
+
+    noise = [{"type": "filters.range", "limits": "Classification![7:7]"},
+             {"type": "filters.range", "limits": "Classification![18:18]"}]
+    monkeypatch.setattr(P, "point_classes", lambda path: [0, 1])
+    assert P._ground_stages(Path("raw.laz")) == noise
+    assert "--try-smrf" in capsys.readouterr().err
+    monkeypatch.setattr(P, "point_classes", lambda path: None)
+    assert P._ground_stages(Path("odd.laz")) == noise

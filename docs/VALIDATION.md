@@ -300,6 +300,20 @@ Held-out test sites (11th scoring):
 
 At full density the fill has a cost on the test sites that the tuning sites barely showed: 9% more candidates and one or two fewer mapped mounds at 10 and 50 per km². Most of it is at two wooded bluff sites, Casper Bluff (49 → 64 candidates) and the central Pinson Mounds (45 → 62), whose native ground has sparse patches under forest. Gaps used to keep the detector out of those patches; now it looks there, and some of what it finds outranks a mapped mound. Planted mounds on the test sites barely move (round 255 → 256 of 364–365 at the default output, 138 → 134 at the top 25 per km²; linear 225 → 222 of 341–342). Fewer top candidates sit on mapped roads, rails and buildings (24 of 459 at 50 per km² against 27 of 448). The fill was kept because without it, data with half a ground point per m² loses about a third of its mounds at the default output, and data with one loses a tenth; `--no-sparse-fill` gives the previous DTM. It doubles the time PDAL takes to grid (Cahokia, 4.8 km²: 6 s → 13 s).
 
+## Point classes
+
+The benchmark downloads USGS-classified ground points only. A delivered LAZ file usually holds every class: ground, vegetation, buildings, water, noise. Until December 2026 MayaScan gridded a local file from the lowest of all its points unless `--try-smrf` was given. To measure what that did, the tuning sites were downloaded with every class except noise and gridded three ways (default settings otherwise):
+
+| Gridding | Mapped, 10 / 25 / 50 per km² (of 97) | Default output | On roads, rails or buildings at 50 per km² |
+|---|---|---|---|
+| Lowest of all points (the old default for local files) | 6 / 14 / 29 (chance 2 / 5 / 9%) | 66/97 (chance 29%), 2,520 candidates | 26/484 |
+| **The file's ground class (2), the default now** | **40 / 58 / 66 (chance 3 / 6 / 11%)** | **62/97 (chance 11%), 389 candidates** | **4/454** |
+| SMRF reclassification (`--try-smrf`) | 41 / 52 / 65 (chance 3 / 6 / 11%) | 61/97 (chance 12%), 547 candidates | 11/479 |
+
+The lowest of all points keeps roofs, where no ground point lies under them, and low vegetation wherever the canopy hides the ground; the ranking is then little better than chance. Gridding the ground class gives the same DTM, cell for cell, as the ground-only download, so every other number in this document applies to classified files too. SMRF found fewer mapped mounds at 25 per km² and reported 40% more candidates than the data provider's own classification, so it is now only for files without one; the app's SMRF box is off by default.
+
+Two bugs were found on the way. The download filter that was meant to drop noise (`Classification![7:7],Classification![18:18]` in one `filters.range`) kept every point, because PDAL ORs ranges of the same dimension; each class is now dropped in its own stage. And SMRF stopped on some 3DEP datasets that store return number 0 for some points, so `--all-classes` failed there; return numbers of 0 are now set to 1 first.
+
 ## Synthetic tile
 
 `benchmarks/run_synthetic.py` builds a 500 × 500 m point cloud and scores each shipped preset against it. A mound counts as found if a candidate lies within 8 m. The tile contains:

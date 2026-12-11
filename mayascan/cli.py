@@ -155,7 +155,11 @@ def build_parser() -> argparse.ArgumentParser:
     fetch.add_argument("--cache-dir", default=None, help="Where downloads are kept (default ~/.cache/mayascan)")
 
     ap.add_argument("--resolution-m", type=arg_positive_float, default=None, help="DTM raster resolution in meters (default 1.0)")
-    ap.add_argument("--try-smrf", action="store_true", help="Try PDAL SMRF ground classification before DTM")
+    ap.add_argument(
+        "--try-smrf", action="store_true",
+        help="Classify ground with PDAL SMRF before building the DTM. For files without a ground class; a classified file "
+        "is gridded from its own ground points (class 2) by default",
+    )
     ap.add_argument(
         "--no-sparse-fill", action="store_true",
         help="Leave DTM cells with no point within 1.4 cells empty. By default, where ground points are sparse "

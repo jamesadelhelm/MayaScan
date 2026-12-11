@@ -187,7 +187,8 @@ def ept_pipeline(bbox: BBox, dataset: Dataset, out_path: Path, out_epsg: int, gr
         stages.append({"type": "filters.range", "limits": "Classification[2:2]"})
     else:
         # Drop low and high noise; keep everything else for ground classification.
-        stages.append({"type": "filters.range", "limits": "Classification![7:7],Classification![18:18]"})
+        # One negated range per stage: within one filters.range, ranges of a dimension are ORed.
+        stages.extend({"type": "filters.range", "limits": f"Classification![{c}:{c}]"} for c in (7, 18))
     stages += [
         {"type": "filters.reprojection", "in_srs": EPT_SRS, "out_srs": f"EPSG:{out_epsg}"},
         {"type": "writers.las", "filename": str(out_path), "compression": "laszip", "a_srs": f"EPSG:{out_epsg}"},
