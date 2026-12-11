@@ -70,7 +70,8 @@ Default settings. USGS 3DEP ground points, 1 m DTM.
 
 | Detector | Top 10 / km² | Top 25 / km² | Top 50 / km² | Default output | 95% CI at 25 / km² |
 |---|---|---|---|---|---|
-| Prominence + dome + ridge fit (default) | 33/80 = 41% (chance 2%) | 50/80 = 62% (chance 5%) | 59/80 = 74% (chance 10%) | 56/80 = 70% (chance 10%), 429 candidates | 51%–75% |
+| Prominence + dome + ridge fit (default) | 37/80 = 46% (chance 2%) | 52/80 = 65% (chance 5%) | 59/80 = 74% (chance 10%) | 56/80 = 70% (chance 10%), 429 candidates | 54%–80% |
+| Same, logistic likeness (before the 18th scoring) | 33/80 = 41% (chance 2%) | 50/80 = 62% (chance 5%) | 59/80 = 74% (chance 10%) | 56/80 = 70% (chance 10%), 429 candidates | 51%–75% |
 | Same, without the likeness ranking (before the 17th scoring) | 31/80 = 39% (chance 2%) | 50/80 = 62% (chance 5%) | 56/80 = 70% (chance 10%) | 56/80 = 70% (chance 10%), 429 candidates | 47%–78% |
 | Same, steep-faced tops not ranked lower (before the 15th scoring) | 30/80 = 38% (chance 2%) | 49/80 = 61% (chance 5%) | 54/80 = 68% (chance 9%) | 56/80 = 70% (chance 10%), 429 candidates | 46%–76% |
 | Same, placed at the footprint's centroid (before the 14th scoring) | 33/80 = 41% (chance 2%) | 51/80 = 64% (chance 5%) | 55/80 = 69% (chance 9%) | 57/80 = 71% (chance 10%), 429 candidates | 46%–81% |
@@ -84,7 +85,8 @@ Default settings. USGS 3DEP ground points, 1 m DTM.
 
 | Detector | Top 10 / km² | Top 25 / km² | Top 50 / km² | Default output | 95% CI at 25 / km² |
 |---|---|---|---|---|---|
-| Prominence + dome + ridge fit (default) | 43/97 = 44% (chance 3%) | 59/97 = 61% (chance 6%) | 67/97 = 69% (chance 12%) | 63/97 = 65% (chance 11%), 386 candidates | 48%–76% |
+| Prominence + dome + ridge fit (default; the likeness was fitted on these sites) | 55/97 = 57% (chance 3%) | 71/97 = 73% (chance 6%) | 74/97 = 76% (chance 11%) | 63/97 = 65% (chance 11%), 386 candidates | 62%–87% |
+| Same, logistic likeness | 43/97 = 44% (chance 3%) | 59/97 = 61% (chance 6%) | 67/97 = 69% (chance 12%) | 63/97 = 65% (chance 11%), 386 candidates | 48%–76% |
 | Same, without the likeness ranking | 41/97 = 42% (chance 3%) | 59/97 = 61% (chance 6%) | 67/97 = 69% (chance 11%) | 63/97 = 65% (chance 11%), 386 candidates | 48%–76% |
 | Same, steep-faced tops not ranked lower | 39/97 = 40% (chance 3%) | 59/97 = 61% (chance 6%) | 67/97 = 69% (chance 11%) | 63/97 = 65% (chance 11%), 386 candidates | 48%–76% |
 | Same, placed at the footprint's centroid | 40/97 = 41% (chance 3%) | 58/97 = 60% (chance 6%) | 66/97 = 68% (chance 11%) | 62/97 = 64% (chance 11%), 386 candidates | 45%–74% |
@@ -96,7 +98,7 @@ Default settings. USGS 3DEP ground points, 1 m DTM.
 
 At its default output the detector reports about 45 candidates per km². Roughly one in seven of them is a mapped mound. The rest are mostly natural knolls, levee and road-embankment ends, spoil piles, house pads, and real mounds that are not mapped.
 
-Under the footprint rule (a mound inside a candidate's outline grown by 10 m also counts) the default finds 41 / 53 / 62 of 80 test mounds at 10 / 25 / 50 candidates per km² (chance 3 / 7 / 12%), and 52 / 66 / 71 of 97 tuning mounds (chance 4 / 9 / 14%).
+Under the footprint rule (a mound inside a candidate's outline grown by 10 m also counts) the default finds 40 / 55 / 62 of 80 test mounds at 10 / 25 / 50 candidates per km² (chance 3 / 7 / 11%), and 62 / 74 / 77 of 97 tuning mounds (chance 4 / 9 / 14%).
 
 On mapped mounds the dome fit changes little: most were mapped on level ground, where prominence already works. On the test sites it gains 6 mounds at 25 candidates/km² and 3 at the default output; on the tuning sites it loses 2 at 10 per km² and gains 2–4 at the others. Its value shows on slopes, below.
 
@@ -265,10 +267,11 @@ Release 0.4.0, as tagged, scored once on both halves before any change was made 
 | Tuning sites, steep domes dropped | 59/97 = 61% (chance 4%) | 83/97 = 86% (chance 8%) | 87/97 = 90% (chance 14%) | 91/97 = 94% (chance 19%), 1,472 candidates |
 | Test sites, steep domes dropped | 47/76 = 62% (chance 3%) | 59/76 = 78% (chance 6%) | 69/76 = 91% (chance 11%) | 72/76 = 95% (chance 17%), 1,162 candidates |
 | Tuning sites, small gaps filled | 70/98 = 71% (chance 4%) | 87/98 = 89% (chance 8%) | 92/98 = 94% (chance 14%) | 97/98 = 99% (chance 23%), 1,969 candidates |
-| Tuning sites, placed at the highest point (current) | 70/98 = 71% (chance 4%) | 87/98 = 89% (chance 8%) | 92/98 = 94% (chance 14%) | 98/98 = 100% (chance 23%), 1,969 candidates |
+| Tuning sites, placed at the highest point | 70/98 = 71% (chance 4%) | 87/98 = 89% (chance 8%) | 92/98 = 94% (chance 14%) | 98/98 = 100% (chance 23%), 1,969 candidates |
 | Test sites, small gaps filled; the same placed at the highest point | 50/77 = 65% (chance 3%) | 63/77 = 82% (chance 6%) | 70/77 = 91% (chance 11%) | 74/77 = 96% (chance 21%), 1,486 candidates |
 | Test sites, steep-faced tops ranked lower | 51/77 = 66% (chance 3%) | 64/77 = 83% (chance 6%) | 70/77 = 91% (chance 11%) | 74/77 = 96% (chance 21%), 1,486 candidates |
-| Test sites, likeness ranking (current; [details](#likeness-of-being-a-mound)) | 60/77 = 78% (chance 3%) | 69/77 = 90% (chance 6%) | 73/77 = 95% (chance 11%) | 74/77 = 96% (chance 21%), 1,486 candidates |
+| Test sites, learned likeness (current; [details](#learned-likeness)) | 67/77 = 87% (chance 3%) | 69/77 = 90% (chance 6%) | 73/77 = 95% (chance 11%) | 74/77 = 96% (chance 21%), 1,486 candidates |
+| Test sites, logistic likeness ([details](#likeness-of-being-a-mound)) | 60/77 = 78% (chance 3%) | 69/77 = 90% (chance 6%) | 73/77 = 95% (chance 11%) | 74/77 = 96% (chance 21%), 1,486 candidates |
 | Original LRM detector, test sites, small gaps filled | 36/77 = 47% (chance 3%) | 49/77 = 64% (chance 5%) | 53/77 = 69% (chance 7%) | 55/77 = 71% (chance 7%), 458 candidates |
 | Original LRM detector, test sites | 36/76 = 47% (chance 2%) | 47/76 = 62% (chance 5%) | 51/76 = 67% (chance 6%) | 53/76 = 70% (chance 7%), 452 candidates |
 
@@ -283,7 +286,7 @@ The footprint rule gives the same counts. Recall is higher than on the US sites,
 | Prominence, steep domes dropped | 84/214 = 39% (random 3%) | 131/515 = 25% (random 3%) | 163/1026 = 16% (random 3%) |
 | Same, test sites | 55/144 = 38% (random 3%) | 82/343 = 24% (random 3%) | 104/678 = 15% (random 3%) |
 | Prominence, small gaps filled | 93/223 = 42% (random 3%) | 140/525 = 27% (random 3%) | 174/1047 = 17% (random 3%) |
-| Prominence, placed at the highest point (current) | 94/223 = 42% (random 3%) | 144/525 = 27% (random 3%) | 180/1047 = 17% (random 3%) |
+| Prominence, placed at the highest point | 94/223 = 42% (random 3%) | 144/525 = 27% (random 3%) | 180/1047 = 17% (random 3%) |
 | Same, test sites (unchanged by the placement) | 57/151 = 38% (random 3%) | 82/345 = 24% (random 3%) | 103/690 = 15% (random 3%) |
 
 At 10 candidates per km², at least 2 in 5 of the default detector's candidates are on a protected barrow, 13 times the random rate. The share falls as the budget grows because each site holds only a few registered barrows.
@@ -335,10 +338,11 @@ Many scheduled cairns are robbed, spread or overgrown, and many stand on slopes 
 |---|---|---|---|---|
 | Tuning sites (165 sites, 200 monuments, 37.0 km²) | 108/200 = 54% (chance 3%) | 135/200 = 68% (chance 6%) | 156/200 = 78% (chance 11%) | 159/200 = 80% (chance 15%), 3,016 candidates |
 | Test sites (158 sites, 188 monuments, 34.1 km²) | 107/188 = 57% (chance 3%) | 133/188 = 71% (chance 7%) | 146/188 = 78% (chance 11%) | 149/188 = 79% (chance 17%), 2,632 candidates |
-| Tuning sites, placed at the highest point (current) | 112/200 = 56% (chance 3%) | 139/200 = 70% (chance 6%) | 159/200 = 80% (chance 11%) | 162/200 = 81% (chance 15%), 3,016 candidates |
+| Tuning sites, placed at the highest point | 112/200 = 56% (chance 3%) | 139/200 = 70% (chance 6%) | 159/200 = 80% (chance 11%) | 162/200 = 81% (chance 15%), 3,016 candidates |
 | Test sites, placed at the highest point | 114/188 = 61% (chance 3%) | 142/188 = 76% (chance 7%) | 156/188 = 83% (chance 11%) | 159/188 = 85% (chance 17%), 2,632 candidates |
 | Test sites, steep-faced tops ranked lower | 117/188 = 62% (chance 3%) | 145/188 = 77% (chance 7%) | 157/188 = 84% (chance 11%) | 159/188 = 85% (chance 17%), 2,632 candidates |
-| Test sites, likeness ranking (current) | 116/188 = 62% (chance 3%) | 143/188 = 76% (chance 7%) | 159/188 = 85% (chance 12%) | 159/188 = 85% (chance 17%), 2,632 candidates |
+| Test sites, learned likeness (current; [details](#learned-likeness)) | 132/188 = 70% (chance 3%) | 143/188 = 76% (chance 7%) | 159/188 = 85% (chance 11%) | 159/188 = 85% (chance 17%), 2,632 candidates |
+| Test sites, logistic likeness | 116/188 = 62% (chance 3%) | 143/188 = 76% (chance 7%) | 159/188 = 85% (chance 12%) | 159/188 = 85% (chance 17%), 2,632 candidates |
 | Original LRM detector, test sites | 54/188 = 29% (chance 3%) | 76/188 = 40% (chance 5%) | 90/188 = 48% (chance 7%) | 91/188 = 48% (chance 8%), 1,076 candidates |
 
 Under the footprint rule the test sites give 121 / 147 / 159 of 188 (chance 5 / 8 / 13%), and 120 / 147 / 159 with candidates at their highest point.
@@ -347,8 +351,9 @@ Under the footprint rule the test sites give 121 / 147 / 159 of 188 (chance 5 / 
 |---|---|---|---|
 | Tuning sites | 114/415 = 27% (random 2%) | 163/902 = 18% (random 2%) | 207/1702 = 12% (random 2%) |
 | Test sites | 117/389 = 30% (random 2%) | 156/834 = 19% (random 2%) | 191/1568 = 12% (random 2%) |
-| Tuning sites, placed at the highest point (current) | 118/415 = 28% (random 2%) | 168/902 = 19% (random 2%) | 213/1702 = 13% (random 2%) |
-| Test sites, placed at the highest point (current) | 124/389 = 32% (random 2%) | 164/834 = 20% (random 2%) | 199/1568 = 13% (random 2%) |
+| Tuning sites, placed at the highest point | 118/415 = 28% (random 2%) | 168/902 = 19% (random 2%) | 213/1702 = 13% (random 2%) |
+| Test sites, placed at the highest point | 124/389 = 32% (random 2%) | 164/834 = 20% (random 2%) | 199/1568 = 13% (random 2%) |
+| Test sites, learned likeness (current) | 144/389 = 37% (random 2%) | 166/834 = 20% (random 2%) | 213/1568 = 14% (random 2%) |
 | Original LRM detector, test sites | 58/344 = 17% (random 2%) | 87/660 = 13% (random 2%) | 110/963 = 11% (random 2%) |
 
 The misses on the tuning sites (65 at 25 per km²) are mostly cairns that are found but ranked lower (30–70 per km²): low spread cairns, cairns on slopes, and robbed cairns whose centre was dug out, leaving a ring of stones around a hollow, which the dome does not fit. About a third have no candidate: cairns under forestry ploughing or on broken ground, and a few whose polygon centre lies off the cairn. A template for robbed cairns (a ring around a hollow) was considered and not built: measured against a plane fitted 18–30 m out, only 5 of the 65 missed cairns have a ring profile (centre over 0.15 m below a rim at least 0.2 m high), and 6 of the 135 found ones. The missed cairns stand a median 1 m above that plane at their centre; the detector measures them at a median 0.67 m (2.06 m for those found), and natural knolls of that height outrank them.
@@ -368,10 +373,11 @@ Both halves were scored once with the detector as it stood when the benchmark wa
 |---|---|---|---|---|
 | Tuning sites (270 sites, 320 monuments, 58.4 km²) | 137/320 = 43% (chance 2%) | 186/320 = 58% (chance 4%) | 216/320 = 68% (chance 8%) | 217/320 = 68% (chance 9%), 3,374 candidates |
 | Test sites (270 sites, 323 monuments, 63.6 km²) | 163/323 = 50% (chance 2%) | 189/323 = 59% (chance 4%) | 208/323 = 64% (chance 8%) | 213/323 = 66% (chance 10%), 3,713 candidates |
-| Tuning sites, placed at the highest point (current) | 153/320 = 48% (chance 2%) | 201/320 = 63% (chance 4%) | 229/320 = 72% (chance 8%) | 230/320 = 72% (chance 9%), 3,374 candidates |
+| Tuning sites, placed at the highest point | 153/320 = 48% (chance 2%) | 201/320 = 63% (chance 4%) | 229/320 = 72% (chance 8%) | 230/320 = 72% (chance 9%), 3,374 candidates |
 | Test sites, placed at the highest point | 192/323 = 59% (chance 2%) | 219/323 = 68% (chance 4%) | 236/323 = 73% (chance 8%) | 242/323 = 75% (chance 10%), 3,713 candidates |
 | Test sites, steep-faced tops ranked lower | 195/323 = 60% (chance 2%) | 219/323 = 68% (chance 4%) | 238/323 = 74% (chance 8%) | 242/323 = 75% (chance 10%), 3,713 candidates |
-| Test sites, likeness ranking (current) | 206/323 = 64% (chance 2%) | 231/323 = 72% (chance 4%) | 243/323 = 75% (chance 8%) | 242/323 = 75% (chance 10%), 3,713 candidates |
+| Test sites, learned likeness (current; [details](#learned-likeness)) | 208/323 = 64% (chance 2%) | 234/323 = 72% (chance 4%) | 243/323 = 75% (chance 8%) | 242/323 = 75% (chance 10%), 3,713 candidates |
+| Test sites, logistic likeness | 206/323 = 64% (chance 2%) | 231/323 = 72% (chance 4%) | 243/323 = 75% (chance 8%) | 242/323 = 75% (chance 10%), 3,713 candidates |
 | Original LRM detector, test sites | 102/323 = 32% (chance 2%) | 132/323 = 41% (chance 3%) | 145/323 = 45% (chance 4%) | 145/323 = 45% (chance 5%), 1,656 candidates |
 
 Under the footprint rule the tuning sites give 168 / 214 / 239 of 320 (chance 4 / 6 / 10%) and the test sites 206 / 229 / 245 of 323 (the same with candidates at their highest point): before that change, many more than under the point rule.
@@ -380,10 +386,11 @@ Under the footprint rule the tuning sites give 168 / 214 / 239 of 320 (chance 4 
 |---|---|---|---|
 | Tuning sites | 148/672 = 22% (random 1%) | 206/1432 = 14% (random 1%) | 250/2614 = 10% (random 1%) |
 | Test sites | 166/714 = 23% (random 1%) | 202/1506 = 13% (random 1%) | 240/2815 = 9% (random 1%) |
-| Tuning sites, placed at the highest point (current) | 166/672 = 25% (random 1%) | 223/1432 = 16% (random 1%) | 272/2614 = 10% (random 1%) |
+| Tuning sites, placed at the highest point | 166/672 = 25% (random 1%) | 223/1432 = 16% (random 1%) | 272/2614 = 10% (random 1%) |
 | Test sites, placed at the highest point | 194/714 = 27% (random 1%) | 231/1506 = 15% (random 1%) | 271/2815 = 10% (random 1%) |
 | Test sites, steep-faced tops ranked lower | 198/714 = 28% (random 1%) | 230/1506 = 15% (random 1%) | 271/2815 = 10% (random 1%) |
-| Test sites, likeness ranking (current) | 211/714 = 30% (random 1%) | 245/1506 = 16% (random 1%) | 279/2815 = 10% (random 1%) |
+| Test sites, learned likeness (current) | 214/714 = 30% (random 1%) | 254/1506 = 17% (random 1%) | 288/2815 = 10% (random 1%) |
+| Test sites, logistic likeness | 211/714 = 30% (random 1%) | 245/1506 = 16% (random 1%) | 279/2815 = 10% (random 1%) |
 
 Of the 134 tuning-site monuments missed at 25 per km², 57 have a candidate ranked lower and 77 have none within their radius. The cutouts of the second kind showed many clear round mounds on hilltops: the cairn is the summit of its hill, so the candidate is the hill (prominence 9 m, ranked first), placed at the centroid of the hill's footprint, 20–30 m from the cairn. Measured against a plane fitted 18–30 m out, the missed monuments stand a median 1.05 m above it within 8 m of their centre (found ones: 2.04 m); 13 of 134 show less than 0.2 m. Placing candidates at their highest point found 15 more of them at 25 per km² ([next section](#candidates-placed-at-their-highest-point)).
 
@@ -567,6 +574,8 @@ Both halves were scored once with the detector as it stood when the check was ad
 |---|---|---|---|---|
 | Tuning sites (19 sites, 23 tumuli, 3.9 km²) | 9/23 = 39% (chance 2%) | 12/23 = 52% (chance 5%) | 12/23 = 52% (chance 8%) | 15/23 = 65% (chance 25%), 685 candidates |
 | Test sites (21 sites, 24 tumuli, 4.2 km²) | 15/24 = 62% (chance 2%) | 15/24 = 62% (chance 4%) | 16/24 = 67% (chance 8%) | 17/24 = 71% (chance 19%), 515 candidates |
+| Tuning sites, learned likeness (current; [details](#learned-likeness)) | 8/23 = 35% (chance 2%) | 11/23 = 48% (chance 5%) | 14/23 = 61% (chance 8%) | 16/23 = 70% (chance 25%), 685 candidates |
+| Test sites, learned likeness (current; 6th scoring) | 14/24 = 58% (chance 2%) | 15/24 = 62% (chance 5%) | 16/24 = 67% (chance 8%) | 16/24 = 67% (chance 19%), 515 candidates |
 
 The samples are small (95% interval at 25 per km² on the test sites: 38–81%). Hillshades of the 20 misses at 25 per km² show what the key measures:
 
@@ -594,7 +603,8 @@ Both halves were scored once with the detector as it stood when the benchmark wa
 | Tuning sites (125 sites, 597 mounds, 64.9 km²) | 65/597 = 11% (chance 1%) | 129/597 = 22% (chance 2%) | 210/597 = 35% (chance 4%) | 341/597 = 57% (chance 9%), 9,160 candidates |
 | Test sites (122 sites, 446 mounds, 51.6 km²) | 56/446 = 13% (chance 1%) | 86/446 = 19% (chance 2%) | 122/446 = 27% (chance 4%) | 234/446 = 52% (chance 12%), 9,203 candidates |
 | Test sites, steep-faced tops ranked lower ([details](#steep-faced-knolls)) | 66/446 = 15% (chance 1%) | 104/446 = 23% (chance 2%) | 133/446 = 30% (chance 4%) | 234/446 = 52% (chance 12%), 9,203 candidates |
-| Test sites, likeness ranking (current; [details](#likeness-of-being-a-mound)) | 75/446 = 17% (chance 1%) | 110/446 = 25% (chance 2%) | 137/446 = 31% (chance 4%) | 234/446 = 52% (chance 12%), 9,203 candidates |
+| Test sites, learned likeness (current; [details](#learned-likeness)) | 85/446 = 19% (chance 1%) | 119/446 = 27% (chance 2%) | 158/446 = 35% (chance 4%) | 234/446 = 52% (chance 12%), 9,203 candidates |
+| Test sites, logistic likeness ([details](#likeness-of-being-a-mound)) | 75/446 = 17% (chance 1%) | 110/446 = 25% (chance 2%) | 137/446 = 31% (chance 4%) | 234/446 = 52% (chance 12%), 9,203 candidates |
 | Original LRM detector, test sites | 18/446 = 4% (chance 1%) | 29/446 = 7% (chance 1%) | 36/446 = 8% (chance 1%) | 36/446 = 8% (chance 1%), 998 candidates |
 
 Under the footprint rule the test sites give 90 / 121 / 161 of 446 (chance 4 / 6 / 8%). At 10 candidates per km², at least 9% of candidates lie on a registered burial mound or cairn on both halves (random 1%).
