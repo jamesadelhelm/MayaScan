@@ -301,18 +301,18 @@ def _candidate_from_mound(
     shape = m.shape_metrics(res)
     x0, y0, x1, y1 = shape["bbox"]
     area_px = max(1.0, m.area_m2 / (res * res))
-    x_map, y_map = pix2map_xy(terrain.transform, m.row, m.col)
+    # A candidate is placed at its highest point, not its footprint's centroid: on a mound they coincide,
+    # and on a hill or ridge end carrying a cairn or barrow the highest point is the monument.
+    x_map, y_map = pix2map_xy(terrain.transform, float(m.peak_row), float(m.peak_col))
     lon, lat = to_lonlat.transform(x_map, y_map)
-    row = min(density.shape[0] - 1, max(0, int(round(m.row))))
-    col = min(density.shape[1] - 1, max(0, int(round(m.col))))
     return Candidate(
         cand_id=cand_id,
-        px_x=m.col,
-        px_y=m.row,
+        px_x=float(m.peak_col),
+        px_y=float(m.peak_row),
         peak_relief_m=m.prominence_m,
         mean_relief_m=m.dome_m,
         area_m2=m.area_m2,
-        density=float(density[row, col]),
+        density=float(density[m.peak_row, m.peak_col]),
         extent=shape["extent"],
         aspect=m.elongation,
         consensus_support=1,

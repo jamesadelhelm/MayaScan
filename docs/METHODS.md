@@ -56,7 +56,7 @@
 
 7. **Terrain views** — Unless `--no-views` is set, MayaScan writes standard LiDAR-prospection visualizations to `views/` as GeoTIFFs: hillshade (315°, 35° sun), a 16-direction mean hillshade, slope, sky-view factor, and positive and negative openness (Kokalj & Hesse, *Airborne laser scanning raster data visualization: a guide to good practice*, 2017). Sky-view factor and openness search 16 directions out to `--view-radius-m` (default 10 m), stepping pixel by pixel as the Relief Visualization Toolbox does. On a plane, openness is 90°; mounds read above 90° in positive openness and below 90° in negative openness. These views do not depend on the detector, so features it misses can still be found by eye.
 
-8. **Reporting** — Every run writes a run folder with GIS exports (GeoPackage with centroid and footprint layers, GeoJSON, KML, CSV), diagnostic plots, a `run_params.json` for reproducibility, and an HTML report with an interactive Leaflet map.
+8. **Reporting** — Every run writes a run folder with GIS exports (GeoPackage with point and footprint layers, GeoJSON, KML, CSV), diagnostic plots, a `run_params.json` for reproducibility, and an HTML report with an interactive Leaflet map.
 
 ## Scoring
 

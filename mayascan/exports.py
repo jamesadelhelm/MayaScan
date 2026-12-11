@@ -17,7 +17,7 @@ from mayascan.review import REVIEW_COLUMNS
 
 
 def point_features(candidates: List[Candidate]) -> List[Dict[str, Any]]:
-    """Candidate centroids as GeoJSON Point features (WGS84)."""
+    """Candidate positions as GeoJSON Point features (WGS84): the highest point of a mound, or an LRM region's centroid."""
     feats = []
     for c in candidates:
         feats.append(
@@ -137,9 +137,9 @@ def write_candidates_gpkg(
     transformer_ll: Transformer,
     out_path: Path,
 ) -> Path:
-    """GeoPackage with a centroid layer and a footprint layer, for QGIS or ArcGIS.
+    """GeoPackage with a point layer (candidate positions) and a footprint layer, for QGIS or ArcGIS.
 
-    The centroid layer has empty review columns (see mayascan.review) for a reviewer to fill in.
+    The point layer has empty review columns (see mayascan.review) for a reviewer to fill in.
     """
     points = point_features(candidates)
     for f in points:
@@ -147,7 +147,7 @@ def write_candidates_gpkg(
     return write_gpkg(
         out_path,
         [
-            Layer("candidates", "Point", points, "MayaScan candidate centroids"),
+            Layer("candidates", "Point", points, "MayaScan candidate positions"),
             Layer(
                 "candidate_footprints",
                 "Polygon",

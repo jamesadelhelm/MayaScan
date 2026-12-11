@@ -267,8 +267,8 @@ KML labels: top <b>{params.kml_label_top_n}</b>
 <h2>Top candidates</h2>
 <div class='small'>
   Coordinates: <b>WGS84 (EPSG:4326)</b>.
-  Reported positions are region centroids; horizontal accuracy is typically
-  <b>±2–5&times; the input resolution</b> and degrades for large or irregular regions.
+  Reported positions are each candidate's highest point (mound prominence detector) or region centroid
+  (LRM detector); horizontal accuracy is typically <b>±2–5&times; the input resolution</b>.
   Do not use for sub-meter field navigation.
   Click a coordinate link to open in Google Maps.
   Images show LRM + hillshade panels when available.

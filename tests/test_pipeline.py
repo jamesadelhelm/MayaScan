@@ -164,3 +164,30 @@ def test_lrm_detector_without_views_or_html(tmp_path, no_pdal):
 def test_pipeline_needs_exactly_one_source(tmp_path):
     with pytest.raises(ValueError):
         pipeline.run_pipeline(params=Params(), input_path=None, runs_dir=tmp_path, run_name="x")
+
+
+def test_a_cairn_on_a_hill_is_reported_where_the_cairn_is(tmp_path, monkeypatch, no_pdal):
+    """The candidate for a hill whose summit carries a cairn sits on the cairn, not in the middle of the hill."""
+    y, x = np.mgrid[0:SIZE, 0:SIZE].astype(float)
+    hill = 6.0 * np.exp(-((x - 120) ** 2 + (y - 120) ** 2) / (2 * 45.0**2))  # broad and lopsided:
+    hill += 3.0 * np.exp(-((x - 90) ** 2 + (y - 120) ** 2) / (2 * 30.0**2))  # its top is west of its middle
+    z = 200.0 + hill
+    top = np.unravel_index(np.argmax(z), z.shape)
+    z += 1.0 * np.exp(-((x - top[1]) ** 2 + (y - top[0]) ** 2) / (2 * 3.0**2))  # a cairn on the summit
+
+    def build(laz_path, out_dtm_tif, tmp_dir, resolution_m, try_smrf, **kwargs):
+        with rasterio.open(out_dtm_tif, "w", driver="GTiff", height=SIZE, width=SIZE, count=1, dtype="float32",
+                           crs="EPSG:32615", transform=from_origin(ORIGIN_X, ORIGIN_Y, 1.0, 1.0), nodata=-9999.0) as dst:
+            dst.write(z.astype("float32"), 1)
+
+    monkeypatch.setattr(pipeline, "build_dtm_from_laz", build)
+    laz = tmp_path / "hill.laz"
+    laz.write_bytes(b"stub")
+    out = pipeline.run_pipeline(params=Params(terrain_views=False, html_report=False), input_path=laz,
+                                runs_dir=tmp_path / "runs", run_name="hill")
+    best = max(csv.DictReader((out / "candidates.csv").open()), key=lambda r: float(r["score"]))
+    to_utm = Transformer.from_crs("EPSG:4326", "EPSG:32615", always_xy=True)
+    cx, cy = to_utm.transform(float(best["lon"]), float(best["lat"]))
+    col, row = cx - ORIGIN_X - 0.5, ORIGIN_Y - cy - 0.5
+    assert float(best["prominence_m"]) > 5  # the hill's summit, with the cairn on it
+    assert np.hypot(row - top[0], col - top[1]) < 2.0  # placed on the cairn
