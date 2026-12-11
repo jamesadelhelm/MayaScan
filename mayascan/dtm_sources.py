@@ -34,6 +34,7 @@ from mayascan.threedep import BBox
 LOG = logging.getLogger("maya_scan")
 USER_AGENT = {"User-Agent": "mayascan"}
 SOURCES = ("3dep", "ahn", "france", "scotland")
+DOWNLOAD_THREADS = 4  # pieces fetched at once: faster, and still light on the public services
 
 AHN_WCS = "https://service.pdok.nl/rws/ahn/wcs/v1_0"
 AHN_EPSG = 28992  # Amersfoort / RD New
@@ -142,19 +143,31 @@ def _fetch_pieces(rect: Rect, piece_m: int, folder: Path, prefix: str,
                   download: Callable[[int, int, int, int], bytes]) -> List[Path]:
     """The cached square pieces (``piece_m`` on a side, on a ``piece_m`` grid) that hold data in ``rect``."""
     folder.mkdir(parents=True, exist_ok=True)
-    files = []
     x0, y0 = int(rect[0] // piece_m * piece_m), int(rect[1] // piece_m * piece_m)
-    for px in range(x0, int(math.ceil(rect[2])), piece_m):
-        for py in range(y0, int(math.ceil(rect[3])), piece_m):
-            path = folder / f"{prefix}_{px}_{py}.tif"
-            if not path.exists():
-                LOG.info("Downloading %s", path.name)
-                part = path.with_suffix(".part")
-                part.write_bytes(download(px, py, px + piece_m, py + piece_m))
-                part.rename(path)
-            if _has_data(path):
-                files.append(path)
-    return files
+    corners = [(px, py) for px in range(x0, int(math.ceil(rect[2])), piece_m)
+               for py in range(y0, int(math.ceil(rect[3])), piece_m)]
+
+    def one(corner: Tuple[int, int]) -> Optional[Path]:
+        px, py = corner
+        path = folder / f"{prefix}_{px}_{py}.tif"
+        if not path.exists():
+            LOG.info("Downloading %s", path.name)
+            part = path.with_suffix(".part")
+            part.write_bytes(download(px, py, px + piece_m, py + piece_m))
+            part.rename(path)
+        return path if _has_data(path) else None
+
+    return [p for p in _in_parallel(one, corners) if p is not None]
+
+
+def _in_parallel(work: Callable[[Any], Any], items: Sequence[Any]) -> List[Any]:
+    """``work`` on every item, DOWNLOAD_THREADS at a time, results in the items' order."""
+    if len(items) <= 1:
+        return [work(i) for i in items]
+    from concurrent.futures import ThreadPoolExecutor
+
+    with ThreadPoolExecutor(max_workers=min(DOWNLOAD_THREADS, len(items))) as pool:
+        return list(pool.map(work, items))
 
 
 def fetch_ahn(bbox: BBox, cache_dir: Path) -> Fetched:
@@ -319,20 +332,23 @@ def fetch_scotland(bbox: BBox, cache_dir: Path) -> Fetched:
     rect = projected_rect(bbox, SCOTLAND_EPSG, snap_m=10.0)
     used = choose_tiles(rect, scotland_tiles(cache_dir))
     folder = cache_dir / "scotland" / "windows"
-    files = []
-    for t in used:
+
+    def one(t: Dict[str, Any]) -> Optional[Path]:
         name = t["key"].rsplit("/", 1)[1][:-4]
         out = folder / f"r{t['rank']}_{name}_{int(rect[0])}_{int(rect[1])}_{int(rect[2])}_{int(rect[3])}.tif"
         empty = out.with_suffix(".empty")
         if out.exists():
-            files.append(out)
-        elif not empty.exists():
-            LOG.info("Reading %s", t["key"])
-            if read_tile_window(t["key"], rect, out):
-                files.append(out)
-            else:
-                empty.parent.mkdir(parents=True, exist_ok=True)
-                empty.touch()
+            return out
+        if empty.exists():
+            return None
+        LOG.info("Reading %s", t["key"])
+        if read_tile_window(t["key"], rect, out):
+            return out
+        empty.parent.mkdir(parents=True, exist_ok=True)
+        empty.touch()
+        return None
+
+    files = [f for f in _in_parallel(one, used) if f is not None]  # most preferred survey first
     if not files:
         raise RuntimeError(f"The Scottish LiDAR has no DTM in {bbox.as_text()}.")
     meta = {"source": "scotland", "bucket": SCOTLAND_BUCKET, "tiles": [t["key"] for t in used],

@@ -329,7 +329,7 @@ Under the footprint rule the test sites give 121 / 147 / 159 of 188 (chance 5 / 
 | Test sites | 117/389 = 30% (random 2%) | 156/834 = 19% (random 2%) | 191/1568 = 12% (random 2%) |
 | Original LRM detector, test sites | 58/344 = 17% (random 2%) | 87/660 = 13% (random 2%) | 110/963 = 11% (random 2%) |
 
-The misses on the tuning sites (65 at 25 per km²) are mostly cairns that are found but ranked lower (30–70 per km²): low spread cairns, cairns on slopes, and robbed cairns whose centre was dug out, leaving a ring of stones around a hollow, which the dome does not fit. About a third have no candidate: cairns under forestry ploughing or on broken ground, and a few whose polygon centre lies off the cairn.
+The misses on the tuning sites (65 at 25 per km²) are mostly cairns that are found but ranked lower (30–70 per km²): low spread cairns, cairns on slopes, and robbed cairns whose centre was dug out, leaving a ring of stones around a hollow, which the dome does not fit. About a third have no candidate: cairns under forestry ploughing or on broken ground, and a few whose polygon centre lies off the cairn. A template for robbed cairns (a ring around a hollow) was considered and not built: measured against a plane fitted 18–30 m out, only 5 of the 65 missed cairns have a ring profile (centre over 0.15 m below a rim at least 0.2 m high), and 6 of the 135 found ones. The missed cairns stand a median 1 m above that plane at their centre; the detector measures them at a median 0.67 m (2.06 m for those found), and natural knolls of that height outrank them.
 
 ## French tumuli (spot-check)
 

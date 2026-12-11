@@ -187,3 +187,26 @@ def test_france_is_chosen_in_france_and_its_pieces_get_their_epsg_code(tmp_path,
     with rasterio.open(got.files[0]) as src:
         assert src.crs.to_epsg() == 2154 and src.res == (0.5, 0.5) and src.width == 2000
         assert src.bounds.left % 1000 == 0 and src.read(1, masked=True).mask[:10].all()
+
+
+def test_pieces_are_fetched_concurrently_and_returned_in_grid_order(tmp_path, monkeypatch):
+    import threading
+    import time
+
+    active, peak, lock = [0], [0], threading.Lock()
+
+    def slow(x0, y0, x1, y1):
+        with lock:
+            active[0] += 1
+            peak[0] = max(peak[0], active[0])
+        time.sleep(0.05)
+        with lock:
+            active[0] -= 1
+        return _ahn_tiff(x0, y0, x1, y1)
+
+    monkeypatch.setattr(dtm_sources, "ahn_piece", slow)
+    box = BBox(5.380, 52.150, 5.400, 52.165)  # about 1.4 by 1.7 km: several pieces
+    got = dtm_sources.fetch_ahn(box, tmp_path)
+    corners = [tuple(int(v) for v in f.stem.split("_")[-2:]) for f in got.files]
+    assert len(corners) >= 4 and corners == sorted(corners)
+    assert 1 < peak[0] <= dtm_sources.DOWNLOAD_THREADS

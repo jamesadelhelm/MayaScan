@@ -8,6 +8,7 @@ Data
 - `--bbox` works in the Netherlands and Scotland: a box there downloads AHN's 0.5 m DTM (PDOK, CC0) or the Scottish public-sector LiDAR DTMs (Open Government Licence v3.0, newest survey first) and runs on it as a DTM raster, tiled like a 3DEP box when large. `--source auto|3dep|ahn|scotland` (default auto, by the box's location). The source and licence are recorded in `run_params.json`.
 - `--bbox` works in France too (`--source france`): IGN's LiDAR HD 0.5 m DTM from the Géoplateforme, in cached 1 km pieces (Licence Ouverte 2.0). A small spot-check measures detection on it (below).
 - The app's bounding-box source and the QGIS plugin's area tool say so: *Area by bounding box (US, Netherlands, France, Scotland)* and *Find mounds in an area (USGS 3DEP, AHN, France, Scotland)*; the app's run list names AHN, French and Scottish surveys.
+- AHN and IGN pieces and Scottish tile windows download four at a time: 9 AHN pieces took 42 s instead of 162 s.
 - Every HTML report credits its terrain data in its header and on its map (USGS 3DEP, AHN, IGN LiDAR HD or the Scottish LiDAR's Open Government Licence attribution), and `run_params.json` records the licence.
 
 Detector
