@@ -103,14 +103,25 @@ def looks_height_normalized(dtm: np.ndarray) -> bool:
 
 
 def hillshade(dtm: np.ndarray, res_m: float, azimuth_deg: float = 315.0, altitude_deg: float = 45.0) -> np.ndarray:
+    return shade(*surface_angles(dtm, res_m), azimuth_deg, altitude_deg)
+
+
+def surface_angles(dtm: np.ndarray, res_m: float) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """What hillshading needs of the surface, computed once for any number of lights: (sin, cos of the
+    angle of the surface's normal above the horizon, and aspect). Gaps take the DTM's median."""
     fill = np.nanmedian(dtm)
     z = np.where(np.isnan(dtm), fill, dtm).astype("float32")
     dy, dx = np.gradient(z, res_m, res_m)
     slope = np.pi / 2.0 - np.arctan(np.sqrt(dx * dx + dy * dy))
-    aspect = np.arctan2(-dx, dy)
+    return np.sin(slope), np.cos(slope), np.arctan2(-dx, dy)
+
+
+def shade(sin_slope: np.ndarray, cos_slope: np.ndarray, aspect: np.ndarray, azimuth_deg: float,
+          altitude_deg: float) -> np.ndarray:
+    """Hillshade (0..1) from surface_angles for one light."""
     az = np.deg2rad(azimuth_deg)
     alt = np.deg2rad(altitude_deg)
-    hs = np.sin(alt) * np.sin(slope) + np.cos(alt) * np.cos(slope) * np.cos(az - aspect)
+    hs = np.sin(alt) * sin_slope + np.cos(alt) * cos_slope * np.cos(az - aspect)
     return np.clip(hs, 0, 1).astype("float32")
 
 

@@ -52,6 +52,24 @@ def test_multi_hillshade_is_bounded():
     assert np.nanmin(hs) >= 0.0 and np.nanmax(hs) <= 1.0
 
 
+def test_views_do_not_depend_on_the_number_of_threads(monkeypatch):
+    from mayascan import mounds, terrain
+
+    rng = np.random.default_rng(1)
+    dtm = rng.normal(0, 0.3, (60, 70)).cumsum(0) * 0.1
+    dtm[5:9, 10:20] = np.nan
+    runs = []
+    for n in (1, 3, 16):
+        monkeypatch.setattr(mounds, "_THREAD_LIMIT", n)
+        runs.append(compute_views(dtm, 1.0))
+    for other in runs[1:]:
+        for (_, a), (_, b) in zip(runs[0].items(), other.items()):
+            assert np.array_equal(a, b, equal_nan=True)
+    # one light from the shared surface angles is the single hillshade
+    assert np.array_equal(terrain.shade(*terrain.surface_angles(dtm, 1.0), 315.0, 35.0),
+                          terrain.hillshade(dtm, 1.0, 315.0, 35.0))
+
+
 def test_write_views_creates_georeferenced_tiffs(tmp_path):
     profile = {"driver": "GTiff", "height": 60, "width": 60, "crs": "EPSG:32615",
                "transform": from_origin(600000, 4800000, 1.0, 1.0)}
