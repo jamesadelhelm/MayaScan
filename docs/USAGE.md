@@ -111,6 +111,27 @@ Recall and precision need a map of the structures in an area, including the ones
 
 The key is GeoJSON in WGS84, so it also opens and edits in QGIS. Treat it like any site record: it holds structure locations.
 
+[LABELLING.md](LABELLING.md) is a protocol for a specialist building a key that MayaScan can be measured and trained on.
+
+### Scoring and training on mapped structures
+
+`benchmarks/maya_labels.py` scores MayaScan against structures mapped on any 1 m DTMs. The labels can be an answer key, or points or footprint polygons as GeoJSON, GeoPackage or shapefile.
+
+The labelled area is split into tuning and test cells (200 m, fixed by position). The script prints, next to chance:
+- recall among the top 10, 25 and 50 candidates per km² and in the default output;
+- precision;
+- recall by structure type.
+
+`--certain-only` and `--blind-only` limit recall to structures marked certain, or marked with the candidates hidden.
+
+`--record FILE` saves the tuning cells' candidates. `python benchmarks/fit_likeness.py --extra maya=FILE` then refits the ranking with them as a further benchmark. It also reports how they rank when left out.
+
+```bash
+python benchmarks/maya_labels.py --dtm runs/transect/dtm.tif --labels structures.shp --split tune
+python benchmarks/maya_labels.py --dtm runs/transect/dtm.tif --labels structures.shp --record ~/maya_tune.json
+python benchmarks/fit_likeness.py --extra maya=$HOME/maya_tune.json --no-write
+```
+
 ## In QGIS
 
 The QGIS plugin adds **MayaScan** to the Processing toolbox: *Find mounds in a DTM raster*, *in a point cloud (LAZ/LAS)* and *in an area (USGS 3DEP, AHN, France, Scotland, Wales, Norway)*. It runs the `mayascan` command, shows its progress, and adds the run to the open project as one styled group. For a point cloud without a ground class, tick *Classify ground with SMRF*. It works in QGIS 3.28 and later, including QGIS 4.

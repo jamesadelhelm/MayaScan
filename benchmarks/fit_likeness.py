@@ -28,6 +28,8 @@ Run (benchmark data cached as by the benchmarks themselves; features cached in
 ~/.cache/mayascan/likeness/<benchmark>.json, delete them after a detector change):
     python benchmarks/fit_likeness.py
 or record each benchmark's features in parallel first with --only us, --only nl, ...
+With --extra NAME=PATH (repeatable), candidates recorded elsewhere, such as mapped Maya structures from
+benchmarks/maya_labels.py --record, are fitted on as a further benchmark and left out in turn like the others.
 """
 from __future__ import annotations
 
@@ -262,6 +264,9 @@ def main() -> None:
     ap.add_argument("--cache-dir", type=Path, default=default_cache_dir())
     ap.add_argument("--only", choices=BENCHMARKS, help="Only record this benchmark's features (to run them in parallel)")
     ap.add_argument("--no-write", action="store_true", help=f"Do not write {L.MODEL_PATH.name}")
+    ap.add_argument("--extra", action="append", default=[], metavar="NAME=PATH",
+                    help="Also fit on candidates recorded elsewhere, as a further benchmark (such as "
+                         "benchmarks/maya_labels.py --record); repeatable")
     args = ap.parse_args()
     logging.getLogger("maya_scan").setLevel(logging.WARNING)
 
@@ -269,21 +274,30 @@ def main() -> None:
         benchmark_terms(args.only, args.cache_dir, args.cache_dir / "likeness" / f"{args.only}.json")
         return
     data = {b: benchmark_terms(b, args.cache_dir, args.cache_dir / "likeness" / f"{b}.json") for b in BENCHMARKS}
+    benches = list(BENCHMARKS)
+    for spec in args.extra:
+        name, _, path = spec.partition("=")
+        stored = json.loads(Path(path).read_text(encoding="utf-8"))
+        if stored.get("version") != CACHE_VERSION:
+            raise SystemExit(f"{path} was recorded with other features (version {stored.get('version')}, "
+                             f"now {CACHE_VERSION}): record it again")
+        data[name] = stored["sites"]
+        benches.append(name)
     names = feature_names(data)
     print("Leaving one benchmark out (tuning sites; top 10 / 25 / 50 candidates per km²):\n")
-    print("| Benchmark | Mounds | Without likeness | Height × P(mound), fitted on the other four |")
+    print("| Benchmark | Mounds | Without likeness | Height × P(mound), fitted on the others |")
     print("|---|---|---|---|")
-    for b in BENCHMARKS:
+    for b in benches:
         n = sum(len(s["truth"]) for s in data[b])
         before = recall(data[b])
-        after = recall(data[b], names, fit(data, [o for o in BENCHMARKS if o != b], names))
+        after = recall(data[b], names, fit(data, [o for o in benches if o != b], names))
         print(f"| {b} | {n} | {' / '.join(map(str, before))} | {' / '.join(map(str, after))} |", flush=True)
-    model = fit(data, list(BENCHMARKS), names)
+    model = fit(data, benches, names)
     spec = export(model, names)
-    x = np.vstack([matrix(data[b], names)[0][:2000] for b in BENCHMARKS])
+    x = np.vstack([matrix(data[b], names)[0][:2000] for b in benches])
     ours = L.TreeModel(spec).probability(x)
     assert np.allclose(ours, model.predict_proba(x)[:, 1], atol=1e-9), "tree export does not match scikit-learn"
-    print(f"\nFitted on all five: {len(spec['trees'])} trees over {len(names)} features.")
+    print(f"\nFitted on all {len(benches)}: {len(spec['trees'])} trees over {len(names)} features.")
     if not args.no_write:
         L.MODEL_PATH.write_text(json.dumps(spec, separators=(",", ":")), encoding="utf-8")
         print(f"Wrote {L.MODEL_PATH}")
