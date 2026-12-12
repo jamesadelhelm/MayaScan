@@ -232,15 +232,20 @@ def _correlate(z: np.ndarray, kernel: np.ndarray) -> np.ndarray:
     return fftconvolve(z, kernel[::-1, ::-1], mode="same")
 
 
-def _dome_design(radius_px: float) -> Tuple[np.ndarray, List[np.ndarray], np.ndarray]:
-    """Window mask, regressor images (1, x, y, x², xy, y², dome) and (XᵀX)⁻¹ for one dome radius."""
+def _dome_mask_cols(radius_px: float) -> Tuple[np.ndarray, List[np.ndarray]]:
+    """Window mask and regressor images (1, x, y, x², xy, y², dome) for one dome radius."""
     rho = int(math.ceil(_DOME_MARGIN * radius_px))
     yy, xx = np.mgrid[-rho:rho + 1, -rho:rho + 1].astype(float)
     d = np.hypot(yy, xx)
     mask = d <= _DOME_MARGIN * radius_px
     dome = np.where(d < radius_px, np.cos(np.pi * d / (2 * radius_px)) ** 2, 0.0)
     x, y = xx / rho, yy / rho
-    cols = [np.ones_like(x), x, y, x * x, x * y, y * y, dome]
+    return mask, [np.ones_like(x), x, y, x * x, x * y, y * y, dome]
+
+
+def _dome_design(radius_px: float) -> Tuple[np.ndarray, List[np.ndarray], np.ndarray]:
+    """Window mask, regressor images (1, x, y, x², xy, y², dome) and (XᵀX)⁻¹ for one dome radius."""
+    mask, cols = _dome_mask_cols(radius_px)
     X = np.stack([c[mask] for c in cols], 1)
     return mask, cols, np.linalg.inv(X.T @ X)
 
@@ -397,13 +402,20 @@ def best_dome(
         return height, fit, radius
     pad = int(math.ceil(_DOME_MARGIN * max(radii) / res_m)) + 1
     zp = np.pad(z.astype(np.float64), pad, mode="reflect", reflect_type="odd")  # continues planes exactly
+    designs = []  # (mask, orthonormal kernels, R_last) per radius
+    for rm in radii:
+        mask, cols = _dome_mask_cols(rm / res_m)
+        designs.append((mask, *_orthonormal(mask, cols)))
     for r0 in range(0, h, _BLOCK_ROWS):
         r1 = min(h, r0 + _BLOCK_ROWS)
         block = zp[r0:r1 + 2 * pad]  # rows r0 - pad .. r1 + pad of the raster
         block = block - float(block.mean())
+        spectra = _Spectra(block, pad)  # one forward transform of the block, shared by every radius
+        with ThreadPoolExecutor(max_workers=max(1, min(len(radii), _threads()))) as pool:
+            fitted = list(pool.map(lambda d, sp=spectra: _orthonormal_fit(sp, *d), designs))
         best_t = np.full((r1 - r0, w), -np.inf, np.float32)
-        for rm in radii:
-            hh, tt, ss = (arr[pad:pad + r1 - r0, pad:pad + w] for arr in dome_fit(block, rm / res_m))
+        for rm, arrs in zip(radii, fitted):  # in order, so ties go to the smaller radius as before
+            hh, tt, ss = (arr[pad:pad + r1 - r0, pad:pad + w] for arr in arrs)
             fits = room[r0:r1] > _DOME_MARGIN * rm / res_m  # the window (cells within 2.5 R) is all data
             better = (tt > best_t) & fits
             best_t[better] = tt[better]
